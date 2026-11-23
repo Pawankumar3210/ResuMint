@@ -4,6 +4,7 @@ import type {
   AtsKeyword,
   AtsReadinessStatus,
 } from "@/types/ats";
+import { buildAtsProgressComparison } from "./progress";
 
 export interface AtsReportOptions {
   analysis: AtsAnalysis;
@@ -66,6 +67,11 @@ export function buildAtsReportText({
   if (checkpoint) {
     heading("Progress checkpoint");
     lines.push(`Saved: ${formatDate(checkpoint.createdAt)}`);
+    if (checkpoint.source) {
+      lines.push(
+        `Source: ${checkpoint.source === "auto" ? "automatic baseline" : "manual checkpoint"}`
+      );
+    }
 
     if (!checkpointMatchesJob) {
       lines.push(
@@ -97,6 +103,17 @@ export function buildAtsReportText({
       lines.push(
         `Missing must-haves: ${checkpoint.missingCritical.length} -> ${currentMissing} (${missingChange})`
       );
+
+      const progress = buildAtsProgressComparison(checkpoint, analysis);
+      if (progress.fixed.length > 0) {
+        lines.push(`Fixed must-haves: ${progress.fixed.join(", ")}`);
+      }
+      if (progress.remaining.length > 0) {
+        lines.push(`Still missing: ${progress.remaining.join(", ")}`);
+      }
+      if (progress.newlyMissing.length > 0) {
+        lines.push(`Newly missing: ${progress.newlyMissing.join(", ")}`);
+      }
     }
   }
 
@@ -131,11 +148,34 @@ export function buildAtsReportText({
     if (check.suggestion) lines.push(`  Suggestion: ${check.suggestion}`);
   }
 
-  heading("Recommended next steps");
-  if (analysis.suggestions.length === 0) {
-    lines.push("No urgent changes were detected.");
+  heading("Fix plan");
+  if (analysis.actionPlan.length === 0) {
+    lines.push("No must-have or preferred gaps need a fix right now.");
   } else {
-    for (const suggestion of analysis.suggestions) {
+    for (const step of analysis.actionPlan) {
+      lines.push(`- ${step.title}`);
+      lines.push(`  Add to: ${step.targetLabel}`);
+      if (step.existingEvidence && step.coverage !== "skills") {
+        const label = step.coverage === "none" ? "Related evidence" : "Existing evidence";
+        lines.push(`  ${label}: ${step.existingEvidence}`);
+      }
+      lines.push(`  Example structure: ${step.draft}`);
+    }
+  }
+
+  const actionLabels = new Set(
+    analysis.actionPlan.map((step) => step.keywordLabel)
+  );
+  const additionalSuggestions = analysis.suggestions.filter(
+    (suggestion) =>
+      !suggestion.keywordLabel || !actionLabels.has(suggestion.keywordLabel)
+  );
+
+  heading("Other improvements");
+  if (additionalSuggestions.length === 0) {
+    lines.push("No additional improvements were detected.");
+  } else {
+    for (const suggestion of additionalSuggestions) {
       lines.push(`- ${suggestion.title}: ${suggestion.detail}`);
     }
   }

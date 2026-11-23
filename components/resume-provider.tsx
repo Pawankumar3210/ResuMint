@@ -12,6 +12,7 @@ import type {
   Declaration,
   CustomSection,
   ReorderableSectionId,
+  SkillItem,
   SkillCategory,
   SkillCategoryConfig,
   ResumeTemplate,
@@ -64,9 +65,11 @@ export interface ResumeContextValue {
   moveProject: (id: string, direction: "up" | "down") => void;
   duplicateProject: (id: string) => void;
 
-  addSkill: (label: string, category: SkillCategory) => void;
-  addSkills: (skills: { label: string; category: SkillCategory }[]) => void;
+  addSkill: (label: string, category: SkillCategory) => string | null;
+  addSkills: (skills: { label: string; category: SkillCategory }[]) => SkillItem[];
+  updateSkill: (id: string, patch: Partial<SkillItem>) => void;
   removeSkill: (id: string) => void;
+  removeSkills: (ids: string[]) => void;
 
   /** Skill category CRUD -- allows users to rename, reorder, add, and
    *  delete categories beyond (or instead of) the four defaults. */
@@ -489,29 +492,51 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       duplicateProject: (id) => duplicateEntry("projects", id),
 
       addSkill: (label, category) => {
-        if (!label.trim()) return;
-        addEntry("skills", { id: createId(), label: label.trim(), category });
+        const trimmed = label.trim();
+        if (!trimmed) return null;
+        const entry = { id: createId(), label: trimmed, category };
+        addEntry("skills", entry);
+        return entry.id;
       },
       addSkills: (skills) => {
+        const existing = new Set(
+          resume.skills.map((skill) => skill.label.trim().replace(/\s+/g, " ").toLowerCase())
+        );
+        const additions: SkillItem[] = [];
+
+        for (const skill of skills) {
+          const label = skill.label.trim().replace(/\s+/g, " ");
+          const key = label.toLowerCase();
+          if (!label || existing.has(key)) continue;
+          existing.add(key);
+          additions.push({ id: createId(), label, category: skill.category });
+        }
+
+        if (additions.length === 0) return [];
+
         commit((prev) => {
-          const existing = new Set(
+          const prevLabels = new Set(
             prev.skills.map((skill) => skill.label.trim().replace(/\s+/g, " ").toLowerCase())
           );
-          const additions = [];
-
-          for (const skill of skills) {
-            const label = skill.label.trim().replace(/\s+/g, " ");
-            const key = label.toLowerCase();
-            if (!label || existing.has(key)) continue;
-            existing.add(key);
-            additions.push({ id: createId(), label, category: skill.category });
-          }
-
-          if (additions.length === 0) return prev;
-          return { ...prev, skills: [...prev.skills, ...additions] };
+          const finalAdditions = additions.filter(
+            (skill) => !prevLabels.has(skill.label.toLowerCase())
+          );
+          if (finalAdditions.length === 0) return prev;
+          return { ...prev, skills: [...prev.skills, ...finalAdditions] };
         }, { discrete: true });
+
+        return additions;
       },
+      updateSkill: (id, patch) => updateEntry("skills", id, patch),
       removeSkill: (id) => removeEntry("skills", id),
+      removeSkills: (ids) => {
+        if (ids.length === 0) return;
+        const targetIds = new Set(ids);
+        commit((prev) => ({
+          ...prev,
+          skills: prev.skills.filter((skill) => !targetIds.has(skill.id)),
+        }), { discrete: true });
+      },
 
       addSkillCategory: (label) => {
         const trimmed = label.trim();

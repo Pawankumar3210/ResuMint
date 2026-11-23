@@ -65,6 +65,8 @@ export interface AtsJobRequirements {
 
 export type AtsSuggestionTone = "critical" | "improve" | "tip";
 
+export type AtsConfidence = "high" | "medium" | "low";
+
 export interface AtsKeywordLocation {
   section: AtsSection;
   sectionLabel: string;
@@ -87,6 +89,10 @@ export interface AtsKeyword {
   coverage: AtsCoverage;
   /** The resume wording that matched, when match is "related". */
   matchedAlias?: string;
+  /** How much direct evidence supports this keyword. Exact wording in
+   *  experience/projects is high; related or supporting evidence is
+   *  medium; skills-only or missing evidence is low. */
+  confidence: AtsConfidence;
   /** Related tools or concepts already visible in the resume. These are
    *  hints only -- they do not increase the match score and never imply
    *  the exact keyword is present. */
@@ -103,6 +109,22 @@ export interface AtsReadinessCheck {
   detail: string;
   suggestion?: string;
   weight: number;
+}
+
+export interface AtsActionStep {
+  id: string;
+  keywordLabel: string;
+  priority: AtsPriority;
+  coverage: AtsCoverage;
+  confidence: AtsConfidence;
+  tone: AtsSuggestionTone;
+  title: string;
+  detail: string;
+  targetSection: AtsSection;
+  targetLabel: string;
+  existingEvidence?: string;
+  relatedSkills?: string[];
+  draft: string;
 }
 
 export interface AtsSuggestion {
@@ -138,6 +160,7 @@ export interface AtsAnalysis {
   priority: AtsPriorityBreakdown;
   readiness: AtsReadinessCheck[];
   suggestions: AtsSuggestion[];
+  actionPlan: AtsActionStep[];
   scores: AtsScores;
 }
 
@@ -147,6 +170,9 @@ export interface AtsCheckpoint {
   id: string;
   createdAt: number;
   jobFingerprint: string;
+  /** Whether this baseline was captured automatically when analysis first
+   *  completed, or explicitly saved by the user. */
+  source?: "auto" | "manual";
   jobMatch: number;
   readiness: number;
   criticalMatched: number;

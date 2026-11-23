@@ -12,6 +12,8 @@ import { findRelatedSkills } from "./related";
 import { buildAtsRequirements } from "./requirements";
 import { buildResumeEvidence, matchKeywordInResume } from "./resumeIndex";
 import { buildAtsSuggestions } from "./suggestions";
+import { buildAtsActionPlan } from "./actionPlan";
+import { keywordConfidence } from "./confidence";
 
 const PRIORITY_WEIGHT = {
   critical: 3,
@@ -100,6 +102,7 @@ export function analyzeResumeAgainstJob(
         match: match.match,
         matchedAlias: match.matchedAlias,
         coverage: match.coverage,
+        confidence: keywordConfidence(match.match, match.coverage),
         relatedSkills:
           match.coverage === "none"
             ? findRelatedSkills(keyword.id, keyword.label, evidence)
@@ -113,6 +116,7 @@ export function analyzeResumeAgainstJob(
   const readiness = buildAtsReadiness(resume);
   const scores = buildScores(keywords, scoreReadiness(readiness), priority);
   const suggestions = buildAtsSuggestions(keywords, readiness);
+  const actionPlan = buildAtsActionPlan(keywords, resume, evidence);
   const requirements = buildAtsRequirements(extraction.requirements, resume);
 
   return {
@@ -123,6 +127,7 @@ export function analyzeResumeAgainstJob(
     priority,
     readiness,
     suggestions,
+    actionPlan,
     scores,
   };
 }

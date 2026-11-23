@@ -1,6 +1,5 @@
 import { ATS_TAXONOMY, type AtsTaxonomyEntry } from "@/constants/ats-taxonomy";
 import type {
-  AtsDegreeLevel,
   AtsJobRequirements,
   AtsKeywordCategory,
   AtsPriority,
@@ -13,6 +12,7 @@ import {
   isNegatedTerm,
   sentenceBounds,
 } from "./context";
+import { findDegreeLevel, findCertificationHints } from "./credentials";
 import { findTermSpans, makeSnippet, normalizeSearch, slugify } from "./normalize";
 
 type JobSection =
@@ -595,66 +595,30 @@ function extractUnknownCandidates(
     }));
 }
 
-const DEGREE_PATTERNS: { level: AtsDegreeLevel; pattern: RegExp }[] = [
-  {
-    level: "doctorate",
-    pattern: /\b(?:ph\.?\s?d\.?|doctorate|doctoral degree)\b/i,
-  },
-  {
-    level: "master",
-    pattern: /\b(?:master['’]?s?(?:\s+degree)?|m\.?\s?tech|mba|postgraduate degree)\b/i,
-  },
-  {
-    level: "master",
-    pattern: /\bM\.?\s?E\.?\b/,
-  },
-  {
-    level: "master",
-    pattern: /\bM\.?\s?S\.?\b/,
-  },
-  {
-    level: "master",
-    pattern: /\bM\.?\s?Sc\b/i,
-  },
-  {
-    level: "bachelor",
-    pattern:
-      /\b(?:bachelor['’]?s?(?:\s+degree)?|b\.?\s?tech|undergraduate degree)\b/i,
-  },
-  {
-    level: "bachelor",
-    pattern: /\bB\.?\s?E\.?\b/,
-  },
-  {
-    level: "bachelor",
-    pattern: /\bB\.?\s?S\.?\b/,
-  },
-  {
-    level: "bachelor",
-    pattern: /\bB\.?\s?Sc\b/i,
-  },
-  {
-    level: "associate",
-    pattern: /\b(?:associate['’]?s?\s+degree|associate degree)\b/i,
-  },
-];
+const SPELLED_NUMBERS: Record<string, number> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+};
 
-const CERTIFICATION_HINTS: { label: string; pattern: RegExp }[] = [
-  { label: "AWS certification", pattern: /\baws\s+(?:certified|certification|certificate)\b/i },
-  { label: "Azure certification", pattern: /\bazure\s+(?:certified|certification|certificate)\b/i },
-  {
-    label: "Google Cloud certification",
-    pattern: /\b(?:google cloud|gcp)\s+(?:certified|certification|certificate)\b/i,
-  },
-  { label: "PMP", pattern: /\bpmp\b/i },
-  { label: "Scrum Master", pattern: /\bscrum master\b/i },
-  { label: "CISSP", pattern: /\bcissp\b/i },
-  { label: "CompTIA Security+", pattern: /\bcomptia\s+security\+/i },
-  { label: "CCNA", pattern: /\bccna\b/i },
-  { label: "Oracle certification", pattern: /\boracle\s+(?:certified|certification|certificate)\b/i },
-];
+function replaceSpelledYearNumbers(text: string): string {
+  return text.replace(
+    /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b(?=\s*(?:\+|plus)?\s*(?:to|[-–]|years?|yrs?)\b)/gi,
+    (word) => String(SPELLED_NUMBERS[word.toLowerCase()] ?? word)
+  );
+}
 
-function extractExperienceYears(text: string): number | undefined {
+function extractExperienceYears(source: string): number | undefined {
+  const text = replaceSpelledYearNumbers(source);
   const rangePattern =
     /\b(?:at least\s+|minimum(?:\s+of)?\s+|over\s+)?(\d{1,2})\s*(?:\+|plus)?\s*(?:to|[-–])\s*\d{1,2}\s*(?:\+|plus)?\s*(?:years?|yrs?)\b/i;
   const singlePattern =
@@ -683,36 +647,60 @@ function extractJobRequirements(lines: JobLine[]): AtsJobRequirements {
     (line) => line.priority === "critical"
   );
   const experienceLines = criticalLines.length > 0 ? criticalLines : contentLines;
-  const text = contentLines.map((line) => line.text).join(" ");
-
-  let degreeLevel: AtsDegreeLevel | undefined;
-  for (const degree of DEGREE_PATTERNS) {
-    if (degree.pattern.test(text)) {
-      degreeLevel = degree.level;
-      break;
-    }
-  }
+  const degreeLines = criticalLines.length > 0 ? criticalLines : contentLines;
+  const contentTexts = contentLines.map((line) => line.text);
 
   return {
     minExperienceYears: extractExperienceYears(
       experienceLines.map((line) => line.text).join(" ")
     ),
-    degreeLevel,
-    certifications: CERTIFICATION_HINTS.filter((certification) =>
-      certification.pattern.test(text)
-    ).map((certification) => certification.label),
+    degreeLevel:
+      findDegreeLevel(degreeLines.map((line) => line.text)) ??
+      findDegreeLevel(contentTexts),
+    certifications: findCertificationHints(contentTexts),
   };
 }
 
+const ROLE_WORD_RE =
+  /\b(engineer|developer|designer|analyst|manager|scientist|consultant|architect|administrator|specialist|director|intern|lead)\b/i;
+const ROLE_TITLE_REJECT_RE =
+  /\b(requirements?|responsibilities|qualifications?|about|company|benefits?|salary|location|remote|hybrid|description|summary|apply|join|looking)\b/i;
+
+function cleanRoleTitle(value: string): string | undefined {
+  const title = value
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^[#*•·\-\u2013\u2014\s]+/, "")
+    .replace(/[.,;:]+$/, "");
+  if (!title || title.length < 3 || title.length > 80) return undefined;
+  if (ROLE_TITLE_REJECT_RE.test(title)) return undefined;
+  return title;
+}
+
 function extractRoleTitle(jd: string): string | undefined {
-  const match = jd.match(
+  const explicit = jd.match(
     /^\s*(?:job title|position title|role title|position|role)\s*[:\-–—]\s*([^\n]{2,80})/im
   );
-  if (!match) return undefined;
+  if (explicit) {
+    const title = cleanRoleTitle(explicit[1]);
+    if (title) return title;
+  }
 
-  const title = match[1].replace(/\s+/g, " ").trim().replace(/[.,;:]+$/, "");
-  if (!title || /description|summary/i.test(title)) return undefined;
-  return title;
+  const candidates = jd
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 12);
+
+  for (const line of candidates) {
+    if (/^[#*•·\-\u2013\u2014]/.test(line)) continue;
+    if (!ROLE_WORD_RE.test(line)) continue;
+    if (line.split(/\s+/).length > 9) continue;
+    const title = cleanRoleTitle(line);
+    if (title) return title;
+  }
+
+  return undefined;
 }
 
 export function extractJobDescription(jd: string): JobDescriptionExtraction {

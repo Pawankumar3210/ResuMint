@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   AlertTriangle,
   ListFilter,
@@ -19,8 +20,12 @@ import { downloadBlob, suggestedFilename } from "@/lib/download-file";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { AtsKeyword, AtsSection } from "@/types/ats";
-import type { SkillCategory } from "@/types/resume";
-import { checkpointMatchesJob, createAtsCheckpoint } from "@/utils/ats/checkpoint";
+import type { SkillCategory, SkillItem } from "@/types/resume";
+import {
+  checkpointMatchesJob,
+  createAtsCheckpoint,
+  jobDescriptionFingerprint,
+} from "@/utils/ats/checkpoint";
 import { canAddKeywordToSkills, skillCategoryForKeyword } from "@/utils/ats/keyword-actions";
 import { buildAtsReportText } from "@/utils/ats/report";
 import { cn } from "@/lib/utils";
@@ -38,7 +43,15 @@ export function AtsInsightsDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const { resume, resumes, activeResumeId, addSkill, addSkills, undo } = useResume();
+  const {
+    resume,
+    resumes,
+    activeResumeId,
+    addSkill,
+    addSkills,
+    updateSkill,
+    removeSkills,
+  } = useResume();
   const { checkpoint, saveCheckpoint, clearCheckpoint } =
     useAtsCheckpoints(activeResumeId);
   const getActions = useAppActions();
@@ -57,7 +70,11 @@ export function AtsInsightsDialog({
   } = useAtsAnalysis(resume, open);
 
   const [activeTab, setActiveTab] = useState<AtsTab>("overview");
+  const [addedSkills, setAddedSkills] = useState<SkillItem[]>([]);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const tabListRef = useRef<HTMLDivElement>(null);
+  const autoBaselineFingerprintRef = useRef<string | null>(null);
+  const skippedAutoBaselineFingerprintRef = useRef<string | null>(null);
 
   const resumeName =
     resumes.find((saved) => saved.id === activeResumeId)?.name ?? "My Resume";
@@ -75,6 +92,27 @@ export function AtsInsightsDialog({
       document.body.style.overflow = previousOverflow;
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !analysis || !submittedJobDescription) return;
+
+    const fingerprint = jobDescriptionFingerprint(submittedJobDescription);
+    if (checkpoint && checkpointMatchesJob(checkpoint, submittedJobDescription)) {
+      return;
+    }
+    if (checkpoint && checkpoint.source !== "auto") return;
+    if (
+      autoBaselineFingerprintRef.current === fingerprint ||
+      skippedAutoBaselineFingerprintRef.current === fingerprint
+    ) {
+      return;
+    }
+
+    autoBaselineFingerprintRef.current = fingerprint;
+    saveCheckpoint(
+      createAtsCheckpoint(analysis, submittedJobDescription, "auto")
+    );
+  }, [analysis, checkpoint, open, saveCheckpoint, submittedJobDescription]);
 
   const handleAnalyze = () => {
     const ok = analyze();
@@ -109,19 +147,21 @@ export function AtsInsightsDialog({
   );
 
   const handleAddSkill = useCallback(
-    (keyword: AtsKeyword) => {
-      if (!canAddKeywordToSkills(keyword, resume)) return false;
+    (keyword: AtsKeyword): SkillItem | null => {
+      if (!canAddKeywordToSkills(keyword, resume)) return null;
       const category = skillCategoryForKeyword(keyword.category);
-      if (!category) return false;
+      if (!category) return null;
 
-      addSkill(keyword.label, category);
-      return true;
+      const label = keyword.label.trim();
+      const id = addSkill(label, category);
+      if (!id) return null;
+      return { id, label, category };
     },
     [addSkill, resume]
   );
 
   const handleAddSkills = useCallback(
-    (keywords: AtsKeyword[]) => {
+    (keywords: AtsKeyword[]): SkillItem[] => {
       const additions: { label: string; category: SkillCategory }[] = [];
       const seen = new Set(
         resume.skills.map((skill) => skill.label.trim().replace(/\s+/g, " ").toLowerCase())
@@ -141,15 +181,24 @@ export function AtsInsightsDialog({
       }
 
       if (additions.length === 0) return [];
-      addSkills(additions);
-      return additions.map((addition) => addition.label);
+      return addSkills(additions);
     },
     [addSkills, resume]
   );
 
-  const handleUndoAddSkill = useCallback(() => {
-    undo();
-  }, [undo]);
+  const handleUpdateAddedSkillCategory = useCallback(
+    (id: string, category: string) => {
+      updateSkill(id, { category });
+    },
+    [updateSkill]
+  );
+
+  const handleRemoveAddedSkills = useCallback(
+    (ids: string[]) => {
+      removeSkills(ids);
+    },
+    [removeSkills]
+  );
 
   const handleSaveCheckpoint = useCallback(() => {
     if (!analysis || !submittedJobDescription) return;
@@ -158,9 +207,13 @@ export function AtsInsightsDialog({
   }, [analysis, saveCheckpoint, showToast, submittedJobDescription]);
 
   const handleClearCheckpoint = useCallback(() => {
+    if (submittedJobDescription) {
+      skippedAutoBaselineFingerprintRef.current =
+        jobDescriptionFingerprint(submittedJobDescription);
+    }
     clearCheckpoint();
     showToast("Checkpoint cleared");
-  }, [clearCheckpoint, showToast]);
+  }, [clearCheckpoint, showToast, submittedJobDescription]);
 
   const buildCurrentReport = useCallback(() => {
     if (!analysis || !submittedJobDescription) return null;
@@ -213,6 +266,32 @@ export function AtsInsightsDialog({
   const currentWords = jobDescription.trim()
     ? jobDescription.trim().split(/\s+/).length
     : 0;
+
+  const handleTabKeyDown = (
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) => {
+    let nextIndex: number | null = null;
+
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabs.length - 1;
+    }
+
+    if (nextIndex === null) return;
+    event.preventDefault();
+    setActiveTab(tabs[nextIndex].id);
+    window.requestAnimationFrame(() => {
+      tabListRef.current
+        ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+        [nextIndex]?.focus();
+    });
+  };
 
   return (
     <Dialog
@@ -394,11 +473,12 @@ export function AtsInsightsDialog({
                 </div>
 
                 <div
+                  ref={tabListRef}
                   role="tablist"
                   aria-label="ATS Insights sections"
-                  className="flex overflow-x-auto rounded-input border border-glass-border bg-muted/40 p-1"
+                  className="sticky top-0 z-20 flex overflow-x-auto rounded-input border border-glass-border bg-muted/95 p-1 shadow-xs backdrop-blur supports-[backdrop-filter]:bg-muted/80"
                 >
-                  {tabs.map((tab) => {
+                  {tabs.map((tab, index) => {
                     const isActive = activeTab === tab.id;
                     return (
                       <button
@@ -408,7 +488,9 @@ export function AtsInsightsDialog({
                         role="tab"
                         aria-selected={isActive}
                         aria-controls={`ats-panel-${tab.id}`}
+                        tabIndex={isActive ? 0 : -1}
                         onClick={() => setActiveTab(tab.id)}
+                        onKeyDown={(event) => handleTabKeyDown(event, index)}
                         className={cn(
                           "relative shrink-0 rounded-button px-3 py-1.5 text-xs font-medium transition-colors",
                           isActive
@@ -437,7 +519,8 @@ export function AtsInsightsDialog({
                   id={`ats-panel-${activeTab}`}
                   role="tabpanel"
                   aria-labelledby={`ats-tab-${activeTab}`}
-                  className="ats-tab-panel"
+                  tabIndex={0}
+                  className="ats-tab-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
                 >
                   {activeTab === "overview" && (
                     <AtsOverviewPanel
@@ -447,7 +530,11 @@ export function AtsInsightsDialog({
                       canAddSkill={canAddSkill}
                       onAddSkill={handleAddSkill}
                       onAddSkills={handleAddSkills}
-                      onUndoAddSkill={handleUndoAddSkill}
+                      onUpdateAddedSkillCategory={handleUpdateAddedSkillCategory}
+                      onRemoveAddedSkills={handleRemoveAddedSkills}
+                      addedSkills={addedSkills}
+                      onAddedSkillsChange={setAddedSkills}
+                      skillCategories={resume.skillCategories ?? []}
                       onJumpToSection={handleJumpToSection}
                       onSaveCheckpoint={handleSaveCheckpoint}
                       onClearCheckpoint={handleClearCheckpoint}

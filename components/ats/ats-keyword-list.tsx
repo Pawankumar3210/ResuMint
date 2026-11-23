@@ -8,9 +8,13 @@ import {
   Search,
   XCircle,
 } from "lucide-react";
-import { ATS_CATEGORY_LABELS } from "@/constants/ats-taxonomy";
+import {
+  ATS_CATEGORY_LABELS,
+  ATS_CONFIDENCE_DESCRIPTIONS,
+} from "@/constants/ats-taxonomy";
 import type { AtsKeyword, AtsPriority } from "@/types/ats";
 import { cn } from "@/lib/utils";
+import { AtsConfidenceBadge } from "./ats-confidence-badge";
 
 type KeywordFilter = "all" | "critical" | "preferred" | "missing" | "skills";
 
@@ -164,6 +168,7 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
                       >
                         {PRIORITY_LABELS[keyword.priority]}
                       </span>
+                      <AtsConfidenceBadge confidence={keyword.confidence} />
                       <span className="text-[10px] text-foreground-secondary">
                         {keyword.frequency} {keyword.frequency === 1 ? "mention" : "mentions"}
                       </span>
@@ -222,6 +227,11 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
                         “{keyword.jdSnippet}”
                       </p>
                     )}
+
+                    <p className="mt-2 text-[11px] leading-relaxed text-foreground-secondary">
+                      <span className="font-semibold text-foreground">Evidence confidence: </span>
+                      {ATS_CONFIDENCE_DESCRIPTIONS[keyword.confidence]}
+                    </p>
 
                     {keyword.locations.length > 0 && (
                       <ul className="mt-3 space-y-2">

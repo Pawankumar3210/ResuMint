@@ -1,4 +1,4 @@
-import type { AtsKeywordCategory } from "@/types/ats";
+import type { AtsConfidence, AtsKeywordCategory } from "@/types/ats";
 
 export interface AtsTaxonomyEntry {
   id: string;
@@ -17,7 +17,7 @@ export interface AtsTaxonomyEntry {
  *  terms in the job description are still captured as "other" terms. */
 export const ATS_TAXONOMY: AtsTaxonomyEntry[] = [
   // Languages ---------------------------------------------------------
-  { id: "javascript", label: "JavaScript", category: "language", aliases: ["JS", "ECMAScript"] },
+  { id: "javascript", label: "JavaScript", category: "language", aliases: ["JS", "ECMAScript", "ES6", "ES2015", "ECMAScript 6"] },
   { id: "typescript", label: "TypeScript", category: "language", aliases: [] },
   { id: "python", label: "Python", category: "language", aliases: [] },
   { id: "java", label: "Java", category: "language", aliases: [] },
@@ -33,7 +33,7 @@ export const ATS_TAXONOMY: AtsTaxonomyEntry[] = [
   { id: "scala", label: "Scala", category: "language", aliases: [] },
   { id: "r", label: "R", category: "language", aliases: ["R programming", "R language"], ambiguous: true },
   { id: "matlab", label: "MATLAB", category: "language", aliases: [] },
-  { id: "sql", label: "SQL", category: "language", aliases: [] },
+  { id: "sql", label: "SQL", category: "language", aliases: ["Structured Query Language"] },
   { id: "nosql", label: "NoSQL", category: "language", aliases: ["No SQL"] },
   { id: "html", label: "HTML", category: "language", aliases: ["HTML5"] },
   { id: "css", label: "CSS", category: "language", aliases: ["CSS3"] },
@@ -69,7 +69,7 @@ export const ATS_TAXONOMY: AtsTaxonomyEntry[] = [
   { id: "threejs", label: "Three.js", category: "framework", aliases: ["ThreeJS"] },
 
   // Backend -----------------------------------------------------------
-  { id: "nodejs", label: "Node.js", category: "framework", aliases: ["NodeJS", "Node"], ambiguous: true },
+  { id: "nodejs", label: "Node.js", category: "framework", aliases: ["NodeJS", "Node JS", "Node"], ambiguous: true },
   { id: "express", label: "Express", category: "framework", aliases: ["Express.js"], ambiguous: true },
   { id: "nestjs", label: "NestJS", category: "framework", aliases: ["Nest.js"] },
   { id: "django", label: "Django", category: "framework", aliases: [] },
@@ -96,7 +96,7 @@ export const ATS_TAXONOMY: AtsTaxonomyEntry[] = [
   { id: "api", label: "API Development", category: "concept", aliases: ["APIs", "Application Programming Interface"] },
 
   // Databases ---------------------------------------------------------
-  { id: "postgresql", label: "PostgreSQL", category: "database", aliases: ["Postgres"] },
+  { id: "postgresql", label: "PostgreSQL", category: "database", aliases: ["Postgres", "Postgre SQL", "Postgres SQL"] },
   { id: "mysql", label: "MySQL", category: "database", aliases: [] },
   { id: "mongodb", label: "MongoDB", category: "database", aliases: ["Mongo"] },
   { id: "sqlite", label: "SQLite", category: "database", aliases: [] },
@@ -122,9 +122,9 @@ export const ATS_TAXONOMY: AtsTaxonomyEntry[] = [
   { id: "kubernetes", label: "Kubernetes", category: "cloud", aliases: ["K8s"] },
   { id: "terraform", label: "Terraform", category: "cloud", aliases: [] },
   { id: "jenkins", label: "Jenkins", category: "tool", aliases: [] },
-  { id: "github-actions", label: "GitHub Actions", category: "tool", aliases: [] },
+  { id: "github-actions", label: "GitHub Actions", category: "tool", aliases: ["GH Actions"] },
   { id: "gitlab-ci", label: "GitLab CI", category: "tool", aliases: ["GitLab CI/CD"] },
-  { id: "cicd", label: "CI/CD", category: "methodology", aliases: ["Continuous Integration", "Continuous Delivery", "Continuous Deployment"] },
+  { id: "cicd", label: "CI/CD", category: "methodology", aliases: ["CI CD", "Continuous Integration", "Continuous Delivery", "Continuous Deployment"] },
   { id: "linux", label: "Linux", category: "tool", aliases: [] },
   { id: "nginx", label: "Nginx", category: "tool", aliases: ["NGINX"] },
   { id: "apache", label: "Apache", category: "tool", aliases: [] },
@@ -207,6 +207,11 @@ export const ATS_TAXONOMY: AtsTaxonomyEntry[] = [
   { id: "unit-testing", label: "Unit Testing", category: "methodology", aliases: ["Unit Tests"] },
   { id: "integration-testing", label: "Integration Testing", category: "methodology", aliases: [] },
   { id: "automated-testing", label: "Test Automation", category: "methodology", aliases: ["Automated Testing"] },
+  { id: "jest", label: "Jest", category: "tool", aliases: [] },
+  { id: "vitest", label: "Vitest", category: "tool", aliases: [] },
+  { id: "cypress", label: "Cypress", category: "tool", aliases: [] },
+  { id: "playwright", label: "Playwright", category: "tool", aliases: [] },
+  { id: "selenium", label: "Selenium", category: "tool", aliases: [] },
   { id: "debugging", label: "Debugging", category: "concept", aliases: [] },
   { id: "code-review", label: "Code Review", category: "methodology", aliases: ["Code Reviews"] },
   { id: "version-control", label: "Version Control", category: "methodology", aliases: [] },
@@ -216,7 +221,7 @@ export const ATS_TAXONOMY: AtsTaxonomyEntry[] = [
   { id: "scalability", label: "Scalability", category: "concept", aliases: ["Scalable Systems"] },
   { id: "accessibility", label: "Accessibility", category: "concept", aliases: ["a11y", "WCAG"] },
   { id: "responsive-design", label: "Responsive Design", category: "concept", aliases: ["Responsive Web Design"] },
-  { id: "ui-ux", label: "UI/UX", category: "concept", aliases: ["UI/UX Design", "User Experience", "UX Design"] },
+  { id: "ui-ux", label: "UI/UX", category: "concept", aliases: ["UI/UX Design", "UI UX", "User Experience", "UX Design"] },
   { id: "api-design", label: "API Design", category: "concept", aliases: [] },
   { id: "design-patterns", label: "Design Patterns", category: "concept", aliases: [] },
   { id: "sdlc", label: "SDLC", category: "methodology", aliases: ["Software Development Life Cycle"] },
@@ -283,4 +288,16 @@ export const ATS_CATEGORY_LABELS: Record<AtsKeywordCategory, string> = {
   domain: "Domain",
   credential: "Credential",
   other: "Other",
+};
+
+export const ATS_CONFIDENCE_LABELS: Record<AtsConfidence, string> = {
+  high: "High confidence",
+  medium: "Medium confidence",
+  low: "Low confidence",
+};
+
+export const ATS_CONFIDENCE_DESCRIPTIONS: Record<AtsConfidence, string> = {
+  high: "Exact wording appears in experience, projects, or your summary.",
+  medium: "Related wording, or exact wording in a supporting section.",
+  low: "Only listed as a skill, or not found in the resume.",
 };

@@ -731,6 +731,59 @@ body,
   }
 }
 
+.ats-skill-review {
+  container-type: inline-size;
+}
+
+.ats-skill-review-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.375rem 0.5rem;
+}
+
+.ats-skill-review-label {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  align-self: center;
+  overflow-wrap: anywhere;
+}
+
+.ats-skill-review-remove {
+  grid-column: 2;
+  grid-row: 1;
+  flex-shrink: 0;
+}
+
+.ats-skill-review-select {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+}
+
+@container (min-width: 28rem) {
+  .ats-skill-review-row {
+    grid-template-columns: minmax(0, 1fr) minmax(9rem, 14rem) auto;
+    align-items: center;
+  }
+
+  .ats-skill-review-label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .ats-skill-review-select {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ats-skill-review-remove {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
 .ats-card {
   transition:
     border-color 240ms ease,
@@ -801,7 +854,60 @@ body,
     animation: none;
   }
 
-  .ats-card {
+  .ats-skill-review {
+  container-type: inline-size;
+}
+
+.ats-skill-review-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.375rem 0.5rem;
+}
+
+.ats-skill-review-label {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  align-self: center;
+  overflow-wrap: anywhere;
+}
+
+.ats-skill-review-remove {
+  grid-column: 2;
+  grid-row: 1;
+  flex-shrink: 0;
+}
+
+.ats-skill-review-select {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+}
+
+@container (min-width: 28rem) {
+  .ats-skill-review-row {
+    grid-template-columns: minmax(0, 1fr) minmax(9rem, 14rem) auto;
+    align-items: center;
+  }
+
+  .ats-skill-review-label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .ats-skill-review-select {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ats-skill-review-remove {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
+.ats-card {
     transition: none;
   }
 

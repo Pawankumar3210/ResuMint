@@ -29,7 +29,7 @@ export interface ResumeKeywordMatch {
   locations: AtsKeywordLocation[];
 }
 
-const SECTION_LABELS: Record<AtsSection, string> = {
+export const ATS_SECTION_LABELS: Record<AtsSection, string> = {
   summary: "Professional Summary",
   experience: "Experience",
   projects: "Projects",
@@ -67,7 +67,7 @@ export function buildResumeEvidence(resume: Resume): ResumeEvidenceSegment[] {
     if (!clean) return;
     segments.push({
       section,
-      sectionLabel: SECTION_LABELS[section],
+      sectionLabel: ATS_SECTION_LABELS[section],
       entryLabel,
       text: clean,
       coverage,

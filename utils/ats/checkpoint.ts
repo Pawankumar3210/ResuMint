@@ -14,12 +14,14 @@ export function jobDescriptionFingerprint(jobDescription: string): string {
 
 export function createAtsCheckpoint(
   analysis: AtsAnalysis,
-  jobDescription: string
+  jobDescription: string,
+  source: "auto" | "manual" = "manual"
 ): AtsCheckpoint {
   return {
     id: createId(),
     createdAt: Date.now(),
     jobFingerprint: jobDescriptionFingerprint(jobDescription),
+    source,
     jobMatch: analysis.scores.jobMatch,
     readiness: analysis.scores.readiness,
     criticalMatched: analysis.scores.criticalMatched,

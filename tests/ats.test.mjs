@@ -14,6 +14,7 @@ const {
   createAtsCheckpoint,
 } = await load("utils/ats/checkpoint.ts");
 const { buildAtsReportText } = await load("utils/ats/report.ts");
+const { buildAtsProgressComparison } = await load("utils/ats/progress.ts");
 const { EMPTY_RESUME } = await load("constants/resume-defaults.ts");
 const { buildResumePlainText } = await load("utils/plainTextExport.ts");
 
@@ -190,4 +191,84 @@ test("plain-text preview keeps section headings and content readable", () => {
   assert.match(text, /EXPERIENCE/);
   assert.match(text, /SKILLS/);
   assert.match(text, /React/);
+});
+
+test("infers a role title, reads spelled years, and respects a negated degree", () => {
+  const extraction = extractJobDescription(
+    "Senior Backend Engineer\nRequirements:\n- We need three to five years building APIs.\n- No degree required for this role.\n- Experience with AWS is a plus."
+  );
+
+  assert.equal(extraction.roleTitle, "Senior Backend Engineer");
+  assert.equal(extraction.requirements.minExperienceYears, 3);
+  assert.equal(extraction.requirements.degreeLevel, undefined);
+});
+
+test("matches recognized certifications and exposed confidence honestly", () => {
+  const resume = makeResume({
+    ...SAMPLE_RESUME,
+    certifications: [
+      {
+        id: "cert-1",
+        name: "AWS Certified Developer",
+        organization: "Amazon Web Services",
+        month: "Jan",
+        year: "2024",
+      },
+    ],
+  });
+  const certified = analyzeResumeAgainstJob(resume, SAMPLE_JD);
+  const certCheck = certified.requirements.find(
+    (check) => check.id === "certifications"
+  );
+  assert.equal(certCheck?.status, "pass");
+
+  const analysis = analyzeResumeAgainstJob(SAMPLE_RESUME, SAMPLE_JD);
+  const keywords = byLabel(analysis);
+  assert.equal(keywords.get("React")?.confidence, "high");
+  assert.equal(keywords.get("PostgreSQL")?.confidence, "low");
+  assert.equal(keywords.get("AWS")?.confidence, "low");
+});
+
+test("builds truthful action steps and tracks fixed must-haves", () => {
+  const analysis = analyzeResumeAgainstJob(SAMPLE_RESUME, SAMPLE_JD);
+  const postgres = analysis.actionPlan.find(
+    (step) => step.keywordLabel === "PostgreSQL"
+  );
+  const aws = analysis.actionPlan.find((step) => step.keywordLabel === "AWS");
+  assert.ok(postgres);
+  assert.ok(aws);
+  assert.match(postgres.detail, /SQL/);
+  assert.match(postgres.draft, /PostgreSQL/);
+  assert.equal(postgres.targetSection, "experience");
+
+  const checkpoint = createAtsCheckpoint(analysis, SAMPLE_JD, "auto");
+  assert.equal(checkpoint.source, "auto");
+
+  const improved = makeResume({
+    ...SAMPLE_RESUME,
+    skills: [
+      ...SAMPLE_RESUME.skills,
+      { id: "skill-3", label: "PostgreSQL", category: "tools" },
+    ],
+  });
+  const improvedAnalysis = analyzeResumeAgainstJob(improved, SAMPLE_JD);
+  const progress = buildAtsProgressComparison(checkpoint, improvedAnalysis);
+  assert.ok(progress.fixed.includes("PostgreSQL"));
+  assert.ok(progress.remaining.includes("REST APIs"));
+  assert.deepEqual(progress.newlyMissing, []);
+});
+
+test("includes the fix plan and progress labels in the report", () => {
+  const analysis = analyzeResumeAgainstJob(SAMPLE_RESUME, SAMPLE_JD);
+  const checkpoint = createAtsCheckpoint(analysis, SAMPLE_JD);
+  const report = buildAtsReportText({
+    analysis,
+    resumeName: "Test Resume",
+    checkpoint,
+    checkpointMatchesJob: true,
+  });
+
+  assert.match(report, /FIX PLAN/);
+  assert.match(report, /Draft|Example structure/);
+  assert.match(report, /Still missing: PostgreSQL/);
 });

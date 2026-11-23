@@ -6,76 +6,17 @@ import type {
   AtsRequirementStatus,
 } from "@/types/ats";
 import type { Resume } from "@/types/resume";
+import {
+  DEGREE_LABELS,
+  DEGREE_RANK,
+  DEGREE_REQUEST_LABELS,
+  findDegreeLevel,
+  resumeHasCertification,
+} from "./credentials";
 
 const MONTH_INDEX = new Map(
   MONTH_OPTIONS.map((month, index) => [month.toLowerCase(), index])
 );
-
-const DEGREE_RANK: Record<AtsDegreeLevel, number> = {
-  associate: 1,
-  bachelor: 2,
-  master: 3,
-  doctorate: 4,
-};
-
-const DEGREE_LABELS: Record<AtsDegreeLevel, string> = {
-  associate: "an associate degree",
-  bachelor: "a bachelor's degree",
-  master: "a master's degree",
-  doctorate: "a doctorate",
-};
-
-const DEGREE_REQUEST_LABELS: Record<AtsDegreeLevel, string> = {
-  associate: "Associate degree requested",
-  bachelor: "Bachelor's degree requested",
-  master: "Master's degree requested",
-  doctorate: "Doctorate requested",
-};
-
-const DEGREE_PATTERNS: { level: AtsDegreeLevel; pattern: RegExp }[] = [
-  {
-    level: "doctorate",
-    pattern: /\b(?:ph\.?\s?d\.?|doctorate|doctoral degree)\b/i,
-  },
-  {
-    level: "master",
-    pattern:
-      /\b(?:master['’]?s?(?:\s+degree)?|m\.?\s?tech|mba|postgraduate degree)\b/i,
-  },
-  {
-    level: "master",
-    pattern: /\bM\.?\s?E\.?\b/,
-  },
-  {
-    level: "master",
-    pattern: /\bM\.?\s?S\.?\b/,
-  },
-  {
-    level: "master",
-    pattern: /\bM\.?\s?Sc\b/i,
-  },
-  {
-    level: "bachelor",
-    pattern:
-      /\b(?:bachelor['’]?s?(?:\s+degree)?|b\.?\s?tech|undergraduate degree)\b/i,
-  },
-  {
-    level: "bachelor",
-    pattern: /\bB\.?\s?E\.?\b/,
-  },
-  {
-    level: "bachelor",
-    pattern: /\bB\.?\s?S\.?\b/,
-  },
-  {
-    level: "bachelor",
-    pattern: /\bB\.?\s?Sc\b/i,
-  },
-  {
-    level: "associate",
-    pattern: /\b(?:associate['’]?s?\s+degree|associate degree)\b/i,
-  },
-];
 
 function parseMonth(value: string): number | null {
   const clean = value.trim().toLowerCase();
@@ -168,15 +109,10 @@ export function estimateExperienceMonths(resume: Resume): {
 function inferResumeDegree(resume: Resume): AtsDegreeLevel | undefined {
   if (!resume.educationEnabled) return undefined;
 
-  const text = resume.education
-    .map((entry) => `${entry.degree} ${entry.branch}`)
-    .join(" ");
-
-  for (const degree of DEGREE_PATTERNS) {
-    if (degree.pattern.test(text)) return degree.level;
-  }
-
-  return undefined;
+  const lines = resume.education.map(
+    (entry) => `${entry.degree} ${entry.branch}`
+  );
+  return findDegreeLevel(lines);
 }
 
 function formatMonths(months: number): string {
@@ -253,12 +189,36 @@ export function buildAtsRequirements(
   }
 
   if (requirements.certifications.length > 0) {
-    checks.push({
-      id: "certifications",
-      label: "Certifications mentioned",
-      status: "info",
-      detail: `${requirements.certifications.join(", ")}. Add a certification only if you actually hold it.`,
-    });
+    const certificationText = resume.certificationsEnabled
+      ? resume.certifications
+          .map((entry) => `${entry.name} ${entry.organization}`)
+          .join(" ")
+      : "";
+    const matched = requirements.certifications.filter((label) =>
+      resumeHasCertification(label, certificationText)
+    );
+    const missing = requirements.certifications.filter(
+      (label) => !matched.includes(label)
+    );
+
+    if (missing.length === 0) {
+      checks.push({
+        id: "certifications",
+        label: "Certifications matched",
+        status: "pass",
+        detail: `Your certifications cover ${matched.join(", ")}.`,
+      });
+    } else {
+      checks.push({
+        id: "certifications",
+        label: matched.length > 0 ? "Certifications partly matched" : "Certifications mentioned",
+        status: "info",
+        detail:
+          matched.length > 0
+            ? `Found ${matched.join(", ")}. The job also mentions ${missing.join(", ")}. Add those only if you actually hold them.`
+            : `${missing.join(", ")}. Add a certification only if you actually hold it.`,
+      });
+    }
   }
 
   return checks;
