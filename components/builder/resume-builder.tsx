@@ -41,7 +41,7 @@ export function ResumeBuilder() {
   useRegisterAppAction("jumpToSection", jumpToSection);
 
   return (
-    <GlassCard className="flex h-full min-h-0 flex-col overflow-hidden">
+    <GlassCard className="glass-panel flex h-full min-h-0 flex-col overflow-hidden">
       <BuilderHeader />
       {/* min-h-0 is required here: a flex item's default min-height is
           "auto" (fit-to-content), which silently defeats flex-1 +

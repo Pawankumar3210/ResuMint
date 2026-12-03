@@ -77,7 +77,7 @@ export function BuilderPreviewPanels() {
             mobileTab === "preview" ? "block animate-slide-in-right" : "hidden"
           )}
         >
-          <GlassCard className="h-full min-h-0 overflow-hidden">
+          <GlassCard className="glass-panel h-full min-h-0 overflow-hidden">
             <ResumePreview />
           </GlassCard>
         </motion.div>
