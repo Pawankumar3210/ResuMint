@@ -128,7 +128,8 @@ export function ResumePaper({ resume }: { resume: Resume }) {
       : isRelaxed
       ? "border-b-[2px] border-black pb-[10px] text-[13.5px] font-bold uppercase tracking-[0.14em] text-black"
       : "border-b-[2px] border-black pb-[8px] text-[13px] font-bold uppercase tracking-[0.14em] text-black";
-  const dateClass = isCompact ? "shrink-0 text-right text-[8.5px] text-zinc-500" : isRelaxed ? "shrink-0 text-right text-[10px] text-zinc-500" : "shrink-0 text-right text-[9.5px] text-zinc-500";
+  const dateClass = isCompact ? "whitespace-nowrap text-right text-[8.5px] text-zinc-500" : isRelaxed ? "whitespace-nowrap text-right text-[10px] text-zinc-500" : "whitespace-nowrap text-right text-[9.5px] text-zinc-500";
+  const linkClass = isCompact ? "text-[8.5px] text-zinc-500" : isRelaxed ? "text-[10px] text-zinc-500" : "text-[9.5px] text-zinc-500";
   const gradeClass = isCompact ? "text-[9px] text-zinc-600" : isRelaxed ? "text-[10.5px] text-zinc-600" : "text-[10px] text-zinc-600";
   const expTypeClass = isCompact ? "text-[9px] text-zinc-500" : isRelaxed ? "text-[10.5px] text-zinc-500" : "text-[10px] text-zinc-500";
   const techStackClass = isCompact ? "text-[9.5px] text-zinc-600" : isRelaxed ? "text-[11px] text-zinc-600" : "text-[10.5px] text-zinc-600";
@@ -196,9 +197,13 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                     <p className="min-w-0 text-zinc-700 font-medium text-[9px]">
                       {e.institution || "Institution"}
                     </p>
-                    <div className="flex items-baseline justify-between gap-1 text-[8px] text-zinc-500">
-                      <span>{formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}</span>
-                      {e.grade && <span className="font-medium text-zinc-600">{e.grade}</span>}
+                    <div className="flex items-baseline justify-between gap-[6px] text-[8px] text-zinc-500">
+                      <span className="min-w-0 break-words">
+                        {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
+                      </span>
+                      {e.grade && (
+                        <span className="shrink-0 whitespace-nowrap font-medium text-zinc-600">{e.grade}</span>
+                      )}
                     </div>
                   </>
                 ) : (
@@ -263,7 +268,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
             <div key={p.id} className={`flex flex-col ${entryInnerGap}`}>
               <div className="flex items-baseline justify-between gap-[16px]">
                 <p className="min-w-0 flex-1 break-words font-bold text-black">{p.name || "Project"}</p>
-                <span className={`shrink-0 text-right break-all ${dateClass}`}>
+                <span className={`min-w-0 max-w-[45%] break-all text-right ${linkClass}`}>
                   {joinNonEmpty([p.githubUrl, p.liveUrl])}
                 </span>
               </div>
@@ -333,9 +338,9 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                     <p className="min-w-0 font-bold text-zinc-950 text-[9.5px] leading-tight">
                       {c.name || "Certification"}
                     </p>
-                    <div className="flex items-baseline justify-between gap-1 text-[8px] text-zinc-500">
-                      <span>{c.organization}</span>
-                      <span>{joinNonEmpty([c.month, c.year])}</span>
+                    <div className="flex items-baseline justify-between gap-[6px] text-[8px] text-zinc-500">
+                      <span className="min-w-0 break-words">{c.organization}</span>
+                      <span className="shrink-0 whitespace-nowrap">{joinNonEmpty([c.month, c.year])}</span>
                     </div>
                   </>
                 ) : (

@@ -9,6 +9,7 @@ import {
   TableCell,
   WidthType,
   VerticalAlign,
+  AlignmentType,
 } from "docx";
 import type { Resume, ReorderableSectionId } from "@/types/resume";
 import type { PageLayout } from "@/types/export";
@@ -19,6 +20,28 @@ const COLOR_MUTED = "52525B";
 const COLOR_BODY = "3F3F46";
 
 type DocxNode = Paragraph | Table;
+
+const NO_BORDER = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+const NO_TABLE_BORDERS = {
+  top: NO_BORDER,
+  bottom: NO_BORDER,
+  left: NO_BORDER,
+  right: NO_BORDER,
+  insideHorizontal: NO_BORDER,
+  insideVertical: NO_BORDER,
+};
+
+/**
+ * Word requires a paragraph as the last element of a table cell (and a
+ * document body shouldn't end on a table either), so append an empty one
+ * whenever a table is the final node.
+ */
+function ensureClosingParagraph(nodes: DocxNode[]): (Paragraph | Table)[] {
+  if (nodes.length > 0 && nodes[nodes.length - 1] instanceof Table) {
+    return [...nodes, new Paragraph({})];
+  }
+  return nodes;
+}
 
 /**
  * Builds a real, editable .docx Document -- opens correctly in Word and
@@ -141,13 +164,43 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     });
   };
 
+  /**
+   * A borderless two-cell table instead of a right-tab stop: the date gets
+   * its own fixed-width column, so a long title wraps inside the left cell
+   * instead of running underneath the date.
+   */
   const entryHeadPara = (title: string, date: string) =>
-    new Paragraph({
-      tabStops: [{ type: "right", position: 9500 }],
-      spacing: { after: 20 },
-      children: [
-        new TextRun({ text: title, bold: true, size: bodySize, color: COLOR_BLACK }),
-        ...(date ? [new TextRun({ text: `\t${date}`, size: bodySize - 2, color: COLOR_MUTED })] : []),
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: NO_TABLE_BORDERS,
+      rows: [
+        new TableRow({
+          children: [
+            new TableCell({
+              width: { size: 70, type: WidthType.PERCENTAGE },
+              margins: { top: 0, bottom: 20, left: 0, right: 120 },
+              children: [
+                new Paragraph({
+                  children: [
+                    new TextRun({ text: title, bold: true, size: bodySize, color: COLOR_BLACK }),
+                  ],
+                }),
+              ],
+            }),
+            new TableCell({
+              width: { size: 30, type: WidthType.PERCENTAGE },
+              margins: { top: 0, bottom: 20, left: 120, right: 0 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  children: date
+                    ? [new TextRun({ text: date, size: bodySize - 2, color: COLOR_MUTED })]
+                    : [],
+                }),
+              ],
+            }),
+          ],
+        }),
       ],
     });
 
@@ -503,12 +556,12 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
           children: [
             new TableCell({
               width: { size: 35, type: WidthType.PERCENTAGE },
-              children: (sidebarNodes.length > 0 ? sidebarNodes : [new Paragraph({})]) as Paragraph[],
+              children: ensureClosingParagraph(sidebarNodes.length > 0 ? sidebarNodes : [new Paragraph({})]),
               margins: { right: 160 },
             }),
             new TableCell({
               width: { size: 65, type: WidthType.PERCENTAGE },
-              children: (mainNodes.length > 0 ? mainNodes : [new Paragraph({})]) as Paragraph[],
+              children: ensureClosingParagraph(mainNodes.length > 0 ? mainNodes : [new Paragraph({})]),
               margins: { left: 160 },
             }),
           ],
@@ -520,6 +573,9 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     sectionOrder.forEach((id) => {
       children.push(...sectionBuilders[id]());
     });
+    if (children.length > 0 && children[children.length - 1] instanceof Table) {
+      children.push(new Paragraph({}));
+    }
   }
 
   return new Document({

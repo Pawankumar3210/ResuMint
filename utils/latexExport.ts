@@ -14,6 +14,14 @@ function escapeLatex(text: string): string {
 }
 
 /**
+ * Entry header row: a flexible wrapping column for the title and a
+ * natural-width column for the date, so a long title can never run into
+ * the date on the right.
+ */
+const ENTRY_ROW_START = "\\begin{tabularx}{\\textwidth}{@{}X r@{}}";
+const ENTRY_ROW_END = "\\end{tabularx}\\vspace{-4pt}";
+
+/**
  * Formats a month/year pair into a clean string (e.g. "Jun 2024").
  */
 function formatDate(month?: string, year?: string): string {
@@ -139,11 +147,11 @@ export function generateLatexResume(resume: Resume): string {
           formatDate(edu.endMonth, edu.endYear),
         ].filter(Boolean).join(" -- ");
 
-        lines.push("\\begin{tabular*}{1.0\\textwidth}[t]{l@{\\extracolsep{\\fill}}r}");
+        lines.push(ENTRY_ROW_START);
         lines.push(`    \\textbf{${escapeLatex(edu.institution || "Institution")}} & ${dateRange || ""} \\\\`);
         const degreeBranch = [edu.degree, edu.branch].filter(Boolean).join(" in ");
         lines.push(`    \\textit{\\small ${escapeLatex(degreeBranch)}} ${edu.grade ? `& \\small Grade: ${escapeLatex(edu.grade)}` : ""} \\\\`);
-        lines.push("\\end{tabular*}\\vspace{-4pt}", "");
+        lines.push(ENTRY_ROW_END, "");
       });
     },
 
@@ -156,9 +164,9 @@ export function generateLatexResume(resume: Resume): string {
         const end = exp.current ? "Present" : formatDate(exp.endMonth, exp.endYear);
         const dateRange = [start, end].filter(Boolean).join(" -- ");
 
-        lines.push("\\begin{tabular*}{1.0\\textwidth}[t]{l@{\\extracolsep{\\fill}}r}");
+        lines.push(ENTRY_ROW_START);
         lines.push(`    \\textbf{${escapeLatex(exp.role || "Role")}} $|$ \\textbf{${escapeLatex(exp.organization || "Organization")}} & ${dateRange} \\\\`);
-        lines.push("\\end{tabular*}\\vspace{-4pt}");
+        lines.push(ENTRY_ROW_END);
 
         if (exp.description?.trim()) {
           lines.push("\\begin{itemize}[leftmargin=0.15in, label={$\\bullet$}]");
@@ -180,12 +188,10 @@ export function generateLatexResume(resume: Resume): string {
       lines.push("%-----------PROJECTS-----------");
       lines.push("\\section{Projects}");
       projects.forEach((proj) => {
-        lines.push("\\begin{tabular*}{1.0\\textwidth}[t]{l@{\\extracolsep{\\fill}}r}");
         const tech = proj.techStack?.trim() ? ` $|$ \\emph{\\small ${escapeLatex(proj.techStack.trim())}}` : "";
         const link = proj.liveUrl || proj.githubUrl;
         const linkText = link ? ` $|$ \\href{${escapeLatex(link)}}{\\underline{Link}}` : "";
-        lines.push(`    \\textbf{${escapeLatex(proj.name || "Project")}}${tech}${linkText} & \\\\`);
-        lines.push("\\end{tabular*}\\vspace{-4pt}");
+        lines.push(`    \\textbf{${escapeLatex(proj.name || "Project")}}${tech}${linkText}`);
 
         if (proj.description?.trim()) {
           lines.push("\\begin{itemize}[leftmargin=0.15in, label={$\\bullet$}]");
@@ -257,7 +263,7 @@ export function generateLatexResume(resume: Resume): string {
       lines.push(`\\small{${escapeLatex(declaration.text)}}`, "");
       if (declaration.showPlace || declaration.showDate || declaration.showSignature) {
         lines.push("\\vspace{6pt}");
-        lines.push("\\begin{tabular*}{\\textwidth}{l@{\\extracolsep{\\fill}}r}");
+        lines.push("\\begin{tabularx}{\\textwidth}{@{}X r@{}}");
         const leftParts = [];
         if (declaration.showPlace) leftParts.push(`Place: ${escapeLatex(declaration.place || "________")}`);
         if (declaration.showDate) leftParts.push(`Date: ${escapeLatex(declaration.date || "________")}`);
@@ -267,7 +273,7 @@ export function generateLatexResume(resume: Resume): string {
             : "Signature: ________"
           : "";
         lines.push(`    \\small ${leftParts.join(" \\quad ")} & \\small ${rightPart} \\\\`);
-        lines.push("\\end{tabular*}", "");
+        lines.push("\\end{tabularx}", "");
       }
     },
 

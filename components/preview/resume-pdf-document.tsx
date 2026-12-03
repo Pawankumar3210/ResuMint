@@ -8,6 +8,20 @@ import { formatDateRange, joinNonEmpty } from "@/utils/helpers";
 Font.registerHyphenationCallback((word) => [word]);
 
 /**
+ * Project links are plain text in the PDF (not clickable). react-pdf can't
+ * break an unbroken URL, so cap the displayed length -- otherwise a very
+ * long link overflows past the page margin instead of wrapping.
+ */
+function formatProjectLinks(githubUrl?: string, liveUrl?: string): string[] {
+  return [githubUrl, liveUrl]
+    .filter((link): link is string => Boolean(link && link.trim()))
+    .map((link) => {
+      const clean = link.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+      return clean.length > 54 ? `${clean.slice(0, 53)}…` : clean;
+    });
+}
+
+/**
  * Mirrors ResumePaper's section-by-section data mapping, but targets
  * @react-pdf/renderer's own primitives (Text/View, not DOM) since PDF
  * generation can't reuse regular HTML. Kept as close to ResumePaper's
@@ -104,21 +118,21 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                     {e.branch ? `, ${e.branch}` : ""}
                   </Text>
                   <Text style={s.entrySub}>{e.institution}</Text>
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 1 }}>
-                    <Text style={s.entryDate}>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 6, marginTop: 1 }}>
+                    <Text style={[s.entryDate, base.dateCell]}>
                       {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
                     </Text>
-                    {e.grade && <Text style={s.entryDate}>{e.grade}</Text>}
+                    {e.grade && <Text style={[s.entryDate, base.dateCell]}>{e.grade}</Text>}
                   </View>
                 </View>
               ) : (
                 <>
                   <View style={base.entryHeadRow}>
-                    <Text style={s.entryTitle}>
+                    <Text style={[s.entryTitle, base.headTitle]}>
                       {e.institution || "Institution"}
                       {e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}
                     </Text>
-                    <Text style={s.entryDate}>
+                    <Text style={[s.entryDate, base.dateCell]}>
                       {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
                     </Text>
                   </View>
@@ -136,11 +150,11 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
           {experience.map((e) => (
             <View key={e.id} style={s.entry} wrap={false}>
               <View style={base.entryHeadRow}>
-                <Text style={s.entryTitle}>
+                <Text style={[s.entryTitle, base.headTitle]}>
                   {e.role || "Role"}
                   {e.organization ? ` — ${e.organization}` : ""}
                 </Text>
-                <Text style={s.entryDate}>
+                <Text style={[s.entryDate, base.dateCell]}>
                   {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current)}
                 </Text>
               </View>
@@ -156,12 +170,12 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
         <Section key="projects" title="Projects" s={s}>
           {projects.map((p) => (
             <View key={p.id} style={s.entry} wrap={false}>
-              <View style={base.entryHeadRow}>
-                <Text style={s.entryTitle}>{p.name || "Project"}</Text>
-                {(p.githubUrl || p.liveUrl) && (
-                  <Text style={s.entryDate}>{joinNonEmpty([p.githubUrl, p.liveUrl])}</Text>
-                )}
-              </View>
+              <Text style={s.entryTitle}>{p.name || "Project"}</Text>
+              {formatProjectLinks(p.githubUrl, p.liveUrl).map((link, index) => (
+                <Text key={index} style={s.entryDate}>
+                  {link}
+                </Text>
+              ))}
               {p.description && <Text style={s.body}>{p.description}</Text>}
               {p.techStack?.trim() && (
                 <Text style={s.body}>
@@ -205,18 +219,18 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
               {isModern ? (
                 <View>
                   <Text style={s.entryTitle}>{c.name || "Certification"}</Text>
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 1 }}>
-                    <Text style={s.entrySub}>{c.organization}</Text>
-                    <Text style={s.entryDate}>{joinNonEmpty([c.month, c.year])}</Text>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 6, marginTop: 1 }}>
+                    <Text style={[s.entrySub, base.headTitle]}>{c.organization}</Text>
+                    <Text style={[s.entryDate, base.dateCell]}>{joinNonEmpty([c.month, c.year])}</Text>
                   </View>
                 </View>
               ) : (
                 <>
-                  <Text style={s.entryTitle}>
+                  <Text style={[s.entryTitle, base.headTitle]}>
                     {c.name || "Certification"}
                     {c.organization ? <Text style={s.body}> — {c.organization}</Text> : null}
                   </Text>
-                  <Text style={s.entryDate}>{joinNonEmpty([c.month, c.year])}</Text>
+                  <Text style={[s.entryDate, base.dateCell]}>{joinNonEmpty([c.month, c.year])}</Text>
                 </>
               )}
             </View>
@@ -387,7 +401,17 @@ const base = StyleSheet.create({
   mainCol: {
     flex: 1,
   },
-  entryHeadRow: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
+  entryHeadRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: 8,
+  },
+  /* A flex child with basis 0 is what actually forces a long title to wrap
+     within the space left over by the date. Without it, react-pdf measures
+     the full unwrapped text width and paints the date on top of the title. */
+  headTitle: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
+  dateCell: { flexShrink: 0, textAlign: "right" },
   signatureRow: {
     flexDirection: "row",
     justifyContent: "space-between",
