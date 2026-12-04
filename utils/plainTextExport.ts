@@ -85,8 +85,13 @@ export function buildResumePlainText(resume: Resume): string {
       heading("Projects");
       projects.forEach((p, i) => {
         if (i > 0) blank();
+        const title = p.name || "Project";
+        const date = p.showDates
+          ? formatDateRange(p.startMonth, p.startYear, p.endMonth, p.endYear, p.current)
+          : "";
         const links = joinNonEmpty([p.githubUrl, p.liveUrl]);
-        lines.push(links ? `${p.name || "Project"} (${links})` : p.name || "Project");
+        lines.push(date ? `${title} (${date})` : links ? `${title} (${links})` : title);
+        if (date && links) lines.push(links);
         if (p.description) lines.push(p.description);
         if (p.techStack?.trim()) lines.push(`Tech Stack: ${p.techStack.trim()}`);
       });

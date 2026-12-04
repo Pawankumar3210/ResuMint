@@ -188,10 +188,24 @@ export function generateLatexResume(resume: Resume): string {
       lines.push("%-----------PROJECTS-----------");
       lines.push("\\section{Projects}");
       projects.forEach((proj) => {
-        const tech = proj.techStack?.trim() ? ` $|$ \\emph{\\small ${escapeLatex(proj.techStack.trim())}}` : "";
+        const tech = proj.techStack?.trim() ? `\\emph{\\small ${escapeLatex(proj.techStack.trim())}}` : "";
         const link = proj.liveUrl || proj.githubUrl;
-        const linkText = link ? ` $|$ \\href{${escapeLatex(link)}}{\\underline{Link}}` : "";
-        lines.push(`    \\textbf{${escapeLatex(proj.name || "Project")}}${tech}${linkText}`);
+        const linkText = link ? `\\href{${escapeLatex(link)}}{\\underline{Link}}` : "";
+        const meta = [tech, linkText].filter(Boolean).join(" $|$ ");
+        const name = `\\textbf{${escapeLatex(proj.name || "Project")}}`;
+
+        const start = formatDate(proj.startMonth, proj.startYear);
+        const end = proj.current ? "Present" : formatDate(proj.endMonth, proj.endYear);
+        const dateRange = proj.showDates && start ? [start, end].filter(Boolean).join(" -- ") : "";
+
+        if (dateRange) {
+          lines.push(ENTRY_ROW_START);
+          lines.push(`    ${name} & ${dateRange} \\\\`);
+          lines.push(ENTRY_ROW_END);
+          if (meta) lines.push(`    ${meta}`);
+        } else {
+          lines.push(`    ${name}${meta ? ` $|$ ${meta}` : ""}`);
+        }
 
         if (proj.description?.trim()) {
           lines.push("\\begin{itemize}[leftmargin=0.15in, label={$\\bullet$}]");

@@ -1,5 +1,6 @@
 import type {
   Resume,
+  ProjectEntry,
   ReorderableSectionId,
   SectionId,
   SkillCategory,
@@ -195,6 +196,8 @@ export const MAX_PROJECT_DESCRIPTION_LENGTH = 500;
  * (education, experience, ...) are trusted wholesale if present and an
  * array, since each entry already carries its own complete shape from
  * when it was created and partial entries aren't a realistic concern.
+ * `projects` is the exception -- per-entry fields were added to it after
+ * it shipped, so see normalizeProjects below.
  */
 /** Valid reorderable section ids, for filtering a loaded sectionOrder. */
 const VALID_REORDERABLE_IDS = new Set<string>(DEFAULT_SECTION_ORDER);
@@ -219,6 +222,26 @@ function normalizeSectionOrder(loaded: unknown): ReorderableSectionId[] {
   return [...cleaned, ...missing];
 }
 
+/** Backfills the fields ProjectEntry gained when optional project dates
+ *  were introduced (showDates, start/end month+year, current). Projects
+ *  saved by an older version of the app don't have those keys, and their
+ *  date Selects would otherwise render uncontrolled once the person ticks
+ *  "Include dates". */
+function normalizeProjects(loaded: unknown, fallback: ProjectEntry[]): ProjectEntry[] {
+  if (!Array.isArray(loaded)) return fallback;
+  return loaded
+    .filter((entry): entry is ProjectEntry => !!entry && typeof entry === "object")
+    .map((entry) => ({
+      ...entry,
+      showDates: typeof entry.showDates === "boolean" ? entry.showDates : false,
+      startMonth: typeof entry.startMonth === "string" ? entry.startMonth : "",
+      startYear: typeof entry.startYear === "string" ? entry.startYear : "",
+      endMonth: typeof entry.endMonth === "string" ? entry.endMonth : "",
+      endYear: typeof entry.endYear === "string" ? entry.endYear : "",
+      current: typeof entry.current === "boolean" ? entry.current : false,
+    }));
+}
+
 export function mergeResumeWithDefaults(loaded: unknown, fallback: Resume): Resume {
   if (!loaded || typeof loaded !== "object") return fallback;
   const l = loaded as Partial<Resume>;
@@ -233,7 +256,7 @@ export function mergeResumeWithDefaults(loaded: unknown, fallback: Resume): Resu
     education: arrayOrFallback("education"),
     educationEnabled: typeof l.educationEnabled === "boolean" ? l.educationEnabled : fallback.educationEnabled,
     experience: arrayOrFallback("experience"),
-    projects: arrayOrFallback("projects"),
+    projects: normalizeProjects(l.projects, fallback.projects),
     skills: arrayOrFallback("skills"),
     skillCategories:
       Array.isArray(l.skillCategories) && l.skillCategories.length > 0

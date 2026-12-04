@@ -125,6 +125,18 @@ export function exportToJsonResume(resume: Resume): Record<string, unknown> {
       description: p.description,
       keywords: p.techStack ? p.techStack.split(",").map((t) => t.trim()).filter(Boolean) : [],
       url: p.liveUrl || p.githubUrl || undefined,
+      startDate:
+        p.showDates && p.startYear
+          ? p.startMonth
+            ? `${p.startYear}-${p.startMonth}`
+            : p.startYear
+          : undefined,
+      endDate:
+        p.showDates && !p.current && p.endYear
+          ? p.endMonth
+            ? `${p.endYear}-${p.endMonth}`
+            : p.endYear
+          : undefined,
     })),
     certificates: certificationsEnabled
       ? certifications.map((c) => ({
@@ -476,6 +488,9 @@ function normalizeJsonProjects(value: unknown): ProjectEntry[] {
       const name = asString(record.name);
       const directGithub = normalizeProfileUrl(asString(record.githubUrl));
       const directLive = normalizeProfileUrl(asString(record.liveUrl));
+      const start = readEntryDate(record, "start");
+      const end = readEntryDate(record, "end");
+      const hasDates = start.month !== "" || start.year !== "" || end.month !== "" || end.year !== "";
       if (!name && !description) return null;
       return {
         id: createId(),
@@ -484,6 +499,12 @@ function normalizeJsonProjects(value: unknown): ProjectEntry[] {
         techStack,
         githubUrl: directGithub || (url.includes("github.com") ? normalizeProfileUrl(url) : ""),
         liveUrl: directLive || (url && !url.includes("github.com") ? normalizeProfileUrl(url) : ""),
+        showDates: hasDates,
+        startMonth: start.month,
+        startYear: start.year,
+        endMonth: end.current ? "" : end.month,
+        endYear: end.current ? "" : end.year,
+        current: end.current,
       };
     })
     .filter((entry): entry is ProjectEntry => entry !== null);

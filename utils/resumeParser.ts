@@ -1841,6 +1841,13 @@ function parseProjectEntry(chunk: string[]): ProjectEntry | null {
   const headerLine = chunk.find((line) => line && !isBulletLine(line)) ?? "";
   if (!headerLine) return null;
 
+  const headerText = chunk
+    .filter((line) => line && !isBulletLine(line) && !isUrlOnlyLine(line))
+    .slice(0, 2)
+    .join(" ");
+  const dates = extractDateRange(headerText);
+  const hasDates = dates.startYear !== "" || dates.endYear !== "";
+
   const urls = dedupeCaseInsensitive(
     chunk
       .flatMap((line) => matchAll(line, URL_RE))
@@ -1853,11 +1860,17 @@ function parseProjectEntry(chunk: string[]): ProjectEntry | null {
 
   const name = cleanField(
     headerLine
+      .replace(DATE_RANGE_GLOBAL_RE, " ")
       .replace(URL_RE, " ")
       .replace(/\b(?:github|live|demo|link|website|url)\s*[:\-]?/gi, " ")
   );
 
-  const bodyLines = chunk.filter((line) => line !== headerLine && !isUrlOnlyLine(line));
+  const bodyLines = chunk.filter(
+    (line) =>
+      line !== headerLine &&
+      !isUrlOnlyLine(line) &&
+      !(hasDates && line && extractDateRange(line).startYear !== "" && stripDateTokens(line) === "")
+  );
   const description = formatDescription(
     bodyLines.filter(
       (line) =>
@@ -1877,6 +1890,12 @@ function parseProjectEntry(chunk: string[]): ProjectEntry | null {
     techStack,
     githubUrl,
     liveUrl,
+    showDates: hasDates,
+    startMonth: hasDates ? dates.startMonth : "",
+    startYear: hasDates ? dates.startYear : "",
+    endMonth: hasDates && !dates.current ? dates.endMonth : "",
+    endYear: hasDates && !dates.current ? dates.endYear : "",
+    current: hasDates && dates.current,
   };
 }
 

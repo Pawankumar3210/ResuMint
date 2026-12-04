@@ -5,9 +5,15 @@ import { Plus } from "lucide-react";
 import { useResume } from "@/hooks/use-resume";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { EntryCard } from "@/components/builder/entry-card";
-import { MAX_PROJECTS, MAX_PROJECT_DESCRIPTION_LENGTH } from "@/constants/resume-defaults";
+import {
+  MAX_PROJECTS,
+  MAX_PROJECT_DESCRIPTION_LENGTH,
+  MONTH_OPTIONS,
+  YEAR_OPTIONS,
+} from "@/constants/resume-defaults";
 import { cleanWhitespace, isValidUrl, normalizeProfileUrl } from "@/utils/resumeValidation";
 
 export function ProjectsSection() {
@@ -108,6 +114,62 @@ export function ProjectsSection() {
                 error={entry.liveUrl && !isValidUrl(entry.liveUrl) ? "Enter a valid URL." : undefined}
               />
             </div>
+
+            <label className="flex items-center gap-2 text-sm text-foreground-secondary">
+              <input
+                type="checkbox"
+                checked={entry.showDates}
+                onChange={(e) => updateProject(entry.id, { showDates: e.target.checked })}
+                className="h-4 w-4 rounded accent-primary"
+              />
+              Include start and end dates
+            </label>
+
+            {entry.showDates && (
+              <>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Select
+                    label="Start Month"
+                    options={MONTH_OPTIONS}
+                    value={entry.startMonth}
+                    onChange={(e) => updateProject(entry.id, { startMonth: e.target.value })}
+                  />
+                  <Select
+                    label="Start Year"
+                    options={YEAR_OPTIONS}
+                    value={entry.startYear}
+                    onChange={(e) => updateProject(entry.id, { startYear: e.target.value })}
+                  />
+                </div>
+
+                <label className="flex items-center gap-2 text-sm text-foreground-secondary">
+                  <input
+                    type="checkbox"
+                    checked={entry.current}
+                    onChange={(e) => updateProject(entry.id, { current: e.target.checked })}
+                    className="h-4 w-4 rounded accent-primary"
+                  />
+                  I&apos;m still working on this project
+                </label>
+
+                {!entry.current && (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Select
+                      label="End Month"
+                      options={MONTH_OPTIONS}
+                      value={entry.endMonth}
+                      onChange={(e) => updateProject(entry.id, { endMonth: e.target.value })}
+                    />
+                    <Select
+                      label="End Year"
+                      options={YEAR_OPTIONS}
+                      value={entry.endYear}
+                      onChange={(e) => updateProject(entry.id, { endYear: e.target.value })}
+                    />
+                  </div>
+                )}
+              </>
+            )}
           </EntryCard>
         ))}
       </AnimatePresence>

@@ -264,23 +264,34 @@ export function ResumePaper({ resume }: { resume: Resume }) {
         sectionTitleClass={sectionTitleClass}
       >
         <div className={`flex flex-col ${entryGap}`}>
-          {projects.map((p) => (
-            <div key={p.id} className={`flex flex-col ${entryInnerGap}`}>
-              <div className="flex items-baseline justify-between gap-[16px]">
-                <p className="min-w-0 flex-1 break-words font-bold text-black">{p.name || "Project"}</p>
-                <span className={`min-w-0 max-w-[45%] break-all text-right ${linkClass}`}>
-                  {joinNonEmpty([p.githubUrl, p.liveUrl])}
-                </span>
+          {projects.map((p) => {
+            const dateRange = p.showDates
+              ? formatDateRange(p.startMonth, p.startYear, p.endMonth, p.endYear, p.current)
+              : "";
+            const links = joinNonEmpty([p.githubUrl, p.liveUrl]);
+            return (
+              <div key={p.id} className={`flex flex-col ${entryInnerGap}`}>
+                <div className="flex items-baseline justify-between gap-[16px]">
+                  <p className="min-w-0 flex-1 break-words font-bold text-black">{p.name || "Project"}</p>
+                  {dateRange ? (
+                    <span className={dateClass}>{dateRange}</span>
+                  ) : (
+                    <span className={`min-w-0 max-w-[45%] break-all text-right ${linkClass}`}>{links}</span>
+                  )}
+                </div>
+                {dateRange && links && (
+                  <p className={`break-all ${linkClass}`}>{links}</p>
+                )}
+                {p.description && <p className="whitespace-pre-line">{p.description}</p>}
+                {p.techStack?.trim() && (
+                  <p className={techStackClass}>
+                    <span className="font-semibold text-zinc-700">Tech Stack: </span>
+                    {p.techStack}
+                  </p>
+                )}
               </div>
-              {p.description && <p className="whitespace-pre-line">{p.description}</p>}
-              {p.techStack?.trim() && (
-                <p className={techStackClass}>
-                  <span className="font-semibold text-zinc-700">Tech Stack: </span>
-                  {p.techStack}
-                </p>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       </PlaceholderSection>
     ),

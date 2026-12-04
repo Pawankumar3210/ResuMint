@@ -61,6 +61,15 @@ export interface ProjectEntry {
   techStack: string; // optional -- free text, e.g. "React, Node.js, PostgreSQL"
   githubUrl: string; // optional
   liveUrl: string; // optional
+  /** Dates are opt-in per project -- when false (the default), the date
+   *  fields are hidden in the builder and every export renders the
+   *  project exactly as it did before dates existed. */
+  showDates: boolean;
+  startMonth: string;
+  startYear: string;
+  endMonth: string;
+  endYear: string;
+  current: boolean; // "ongoing" toggle, disables end date
 }
 
 export interface SkillCategoryConfig {

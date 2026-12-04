@@ -168,23 +168,35 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
     projects: () =>
       projects.length > 0 ? (
         <Section key="projects" title="Projects" s={s}>
-          {projects.map((p) => (
-            <View key={p.id} style={s.entry} wrap={false}>
-              <Text style={s.entryTitle}>{p.name || "Project"}</Text>
-              {formatProjectLinks(p.githubUrl, p.liveUrl).map((link, index) => (
-                <Text key={index} style={s.entryDate}>
-                  {link}
-                </Text>
-              ))}
-              {p.description && <Text style={s.body}>{p.description}</Text>}
-              {p.techStack?.trim() && (
-                <Text style={s.body}>
-                  <Text style={s.entryTitle}>Tech Stack: </Text>
-                  {p.techStack}
-                </Text>
-              )}
-            </View>
-          ))}
+          {projects.map((p) => {
+            const dateRange = p.showDates
+              ? formatDateRange(p.startMonth, p.startYear, p.endMonth, p.endYear, p.current)
+              : "";
+            return (
+              <View key={p.id} style={s.entry} wrap={false}>
+                {dateRange ? (
+                  <View style={base.entryHeadRow}>
+                    <Text style={[s.entryTitle, base.headTitle]}>{p.name || "Project"}</Text>
+                    <Text style={[s.entryDate, base.dateCell]}>{dateRange}</Text>
+                  </View>
+                ) : (
+                  <Text style={s.entryTitle}>{p.name || "Project"}</Text>
+                )}
+                {formatProjectLinks(p.githubUrl, p.liveUrl).map((link, index) => (
+                  <Text key={index} style={s.entryDate}>
+                    {link}
+                  </Text>
+                ))}
+                {p.description && <Text style={s.body}>{p.description}</Text>}
+                {p.techStack?.trim() && (
+                  <Text style={s.body}>
+                    <Text style={s.entryTitle}>Tech Stack: </Text>
+                    {p.techStack}
+                  </Text>
+                )}
+              </View>
+            );
+          })}
         </Section>
       ) : null,
 

@@ -272,7 +272,23 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
       if (projects.length === 0) return [];
       const nodes: DocxNode[] = [sectionTitle("Projects")];
       projects.forEach((p) => {
-        nodes.push(entryHeadPara(p.name || "Project", joinNonEmpty([p.githubUrl, p.liveUrl])));
+        const dateRange = p.showDates
+          ? formatDateRange(p.startMonth, p.startYear, p.endMonth, p.endYear, p.current)
+          : "";
+        const links = joinNonEmpty([p.githubUrl, p.liveUrl]);
+        if (dateRange) {
+          nodes.push(entryHeadPara(p.name || "Project", dateRange));
+          if (links) {
+            nodes.push(
+              new Paragraph({
+                spacing: { after: 20 },
+                children: [new TextRun({ text: links, size: bodySize - 2, color: COLOR_MUTED })],
+              })
+            );
+          }
+        } else {
+          nodes.push(entryHeadPara(p.name || "Project", links));
+        }
         if (p.description) nodes.push(bodyPara(p.description, { color: COLOR_BODY }));
         if (p.techStack?.trim()) {
           nodes.push(
