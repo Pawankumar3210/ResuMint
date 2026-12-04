@@ -81,23 +81,10 @@ export function TypingHeadline() {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="relative inline-block"
+      className="inline-block"
     >
-      {/* Soft ambient glow behind the whole line -- purely decorative */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-6 -inset-y-8 -z-10 rounded-full opacity-60 blur-3xl"
-        style={{
-          background:
-            "linear-gradient(90deg, color-mix(in srgb, var(--color-primary) 35%, transparent), color-mix(in srgb, var(--color-accent) 35%, transparent))",
-        }}
-      />
-
       <p className="font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-        <span
-          className="bg-gradient-to-r from-primary via-primary to-accent bg-clip-text text-transparent"
-          style={{ filter: "drop-shadow(0 0 20px color-mix(in srgb, var(--color-primary) 30%, transparent))" }}
-        >
+        <span className="bg-gradient-to-r from-primary via-primary to-accent bg-clip-text text-transparent">
           {fullText.slice(0, visibleChars)}
         </span>
         <span
