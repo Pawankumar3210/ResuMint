@@ -25,6 +25,12 @@ export function isValidPhone(value: string): boolean {
   return digitCount >= 10 && digitCount <= 15;
 }
 
+/** True when the field only contains a country code (e.g. the "+91 "
+ *  prefilled default) and no number has been typed after it yet. */
+export function isPhoneCountryCodeOnly(value: string): boolean {
+  return /^\+\d{1,3}$/.test(value.trim());
+}
+
 export function isValidUrl(value: string): boolean {
   if (value.trim() === "") return true;
   try {

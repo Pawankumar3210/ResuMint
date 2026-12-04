@@ -1,5 +1,6 @@
 import type { Resume, ReorderableSectionId } from "@/types/resume";
 import { formatDateRange, joinNonEmpty } from "@/utils/helpers";
+import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
 /**
  * Plain, unformatted text version of the resume -- for pasting directly
@@ -43,7 +44,14 @@ export function buildResumePlainText(resume: Resume): string {
 
   lines.push((personal.fullName || "Your Name").toUpperCase());
   const contactLine = joinNonEmpty(
-    [personal.email, personal.phone, personal.location, personal.linkedin, personal.github, personal.portfolio],
+    [
+      personal.email,
+      isPhoneCountryCodeOnly(personal.phone) ? "" : personal.phone,
+      personal.location,
+      personal.linkedin,
+      personal.github,
+      personal.portfolio,
+    ],
     " | "
   );
   if (contactLine) lines.push(contactLine);

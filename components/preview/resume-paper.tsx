@@ -3,6 +3,7 @@
 import type { Resume, ReorderableSectionId } from "@/types/resume";
 import { CLASSIC_FONTS, MODERN_FONTS } from "@/constants/resume-defaults";
 import { formatDateRange, joinNonEmpty } from "@/utils/helpers";
+import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
 /**
  * Pure, presentational renderer for a Resume, used ONLY by the live
@@ -156,7 +157,14 @@ export function ResumePaper({ resume }: { resume: Resume }) {
   const mainOrder = sectionOrder.filter((id) => !SIDEBAR_SECTIONS.has(id));
 
   const realContact = joinNonEmpty(
-    [personal.email, personal.phone, personal.location, personal.linkedin, personal.github, personal.portfolio],
+    [
+      personal.email,
+      isPhoneCountryCodeOnly(personal.phone) ? "" : personal.phone,
+      personal.location,
+      personal.linkedin,
+      personal.github,
+      personal.portfolio,
+    ],
     isModern ? "  •  " : "  |  "
   );
 

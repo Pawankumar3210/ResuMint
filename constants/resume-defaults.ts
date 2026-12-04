@@ -28,11 +28,15 @@ export const DEFAULT_SECTION_ORDER: ReorderableSectionId[] = SECTION_IDS.filter(
   (id): id is ReorderableSectionId => id !== "personal"
 );
 
+/** Default country code prefilled into the phone field. It's ordinary
+ *  editable text -- people can delete or replace it with another code. */
+export const DEFAULT_PHONE_PREFIX = "+91 ";
+
 export const EMPTY_RESUME: Resume = {
   personal: {
     fullName: "",
     email: "",
-    phone: "",
+    phone: DEFAULT_PHONE_PREFIX,
     location: "",
     linkedin: "",
     github: "",
@@ -249,8 +253,13 @@ export function mergeResumeWithDefaults(loaded: unknown, fallback: Resume): Resu
   const arrayOrFallback = <K extends keyof Resume>(key: K): Resume[K] =>
     Array.isArray(l[key]) ? (l[key] as Resume[K]) : fallback[key];
 
+  const personal = { ...fallback.personal, ...(l.personal ?? {}) };
+  if (typeof personal.phone !== "string" || !personal.phone.trim()) {
+    personal.phone = DEFAULT_PHONE_PREFIX;
+  }
+
   return {
-    personal: { ...fallback.personal, ...(l.personal ?? {}) },
+    personal,
     summary: { ...fallback.summary, ...(l.summary ?? {}) },
     summaryEnabled: typeof l.summaryEnabled === "boolean" ? l.summaryEnabled : fallback.summaryEnabled,
     education: arrayOrFallback("education"),

@@ -1,4 +1,6 @@
 import type { Resume } from "@/types/resume";
+import { withLinkScheme } from "@/utils/helpers";
+import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
 /**
  * Escapes reserved LaTeX characters so generated documents compile
@@ -108,19 +110,21 @@ export function generateLatexResume(resume: Resume): string {
   lines.push(`    \\textbf{\\Huge \\scshape ${escapeLatex(personal.fullName || "Your Name")}} \\\\ \\vspace{4pt}`);
 
   const contactItems: string[] = [];
-  if (personal.phone?.trim()) contactItems.push(escapeLatex(personal.phone.trim()));
+  if (personal.phone?.trim() && !isPhoneCountryCodeOnly(personal.phone)) {
+    contactItems.push(escapeLatex(personal.phone.trim()));
+  }
   if (personal.email?.trim()) {
     contactItems.push(`\\href{mailto:${escapeLatex(personal.email.trim())}}{\\underline{${escapeLatex(personal.email.trim())}}}`);
   }
   if (personal.location?.trim()) contactItems.push(escapeLatex(personal.location.trim()));
   if (personal.linkedin?.trim()) {
-    contactItems.push(`\\href{${escapeLatex(personal.linkedin.trim())}}{\\underline{LinkedIn}}`);
+    contactItems.push(`\\href{${escapeLatex(withLinkScheme(personal.linkedin.trim()))}}{\\underline{LinkedIn}}`);
   }
   if (personal.github?.trim()) {
-    contactItems.push(`\\href{${escapeLatex(personal.github.trim())}}{\\underline{GitHub}}`);
+    contactItems.push(`\\href{${escapeLatex(withLinkScheme(personal.github.trim()))}}{\\underline{GitHub}}`);
   }
   if (personal.portfolio?.trim()) {
-    contactItems.push(`\\href{${escapeLatex(personal.portfolio.trim())}}{\\underline{Portfolio}}`);
+    contactItems.push(`\\href{${escapeLatex(withLinkScheme(personal.portfolio.trim()))}}{\\underline{Portfolio}}`);
   }
 
   if (contactItems.length > 0) {
@@ -189,9 +193,17 @@ export function generateLatexResume(resume: Resume): string {
       lines.push("\\section{Projects}");
       projects.forEach((proj) => {
         const tech = proj.techStack?.trim() ? `\\emph{\\small ${escapeLatex(proj.techStack.trim())}}` : "";
-        const link = proj.liveUrl || proj.githubUrl;
-        const linkText = link ? `\\href{${escapeLatex(link)}}{\\underline{Link}}` : "";
-        const meta = [tech, linkText].filter(Boolean).join(" $|$ ");
+        const projectLinks = [
+          proj.githubUrl?.trim()
+            ? `\\href{${escapeLatex(withLinkScheme(proj.githubUrl.trim()))}}{\\underline{GitHub}}`
+            : "",
+          proj.liveUrl?.trim()
+            ? `\\href{${escapeLatex(withLinkScheme(proj.liveUrl.trim()))}}{\\underline{Live Demo}}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" $|$ ");
+        const meta = [tech, projectLinks].filter(Boolean).join(" $|$ ");
         const name = `\\textbf{${escapeLatex(proj.name || "Project")}}`;
 
         const start = formatDate(proj.startMonth, proj.startYear);

@@ -1,23 +1,28 @@
-import { Document, Page, Text, View, StyleSheet, Font } from "@react-pdf/renderer";
+import { Fragment } from "react";
+import { Document, Page, Text, View, StyleSheet, Font, Link } from "@react-pdf/renderer";
 import type { Resume, ReorderableSectionId } from "@/types/resume";
 import type { PageLayout } from "@/types/export";
-import { formatDateRange, joinNonEmpty } from "@/utils/helpers";
+import { formatDateRange, getContactItems, joinNonEmpty, withLinkScheme } from "@/utils/helpers";
 
 // react-pdf's hyphenation engine assumes justified text; disabling it
 // keeps word breaks natural (matching the unjustified live preview).
 Font.registerHyphenationCallback((word) => [word]);
 
 /**
- * Project links are plain text in the PDF (not clickable). react-pdf can't
- * break an unbroken URL, so cap the displayed length -- otherwise a very
- * long link overflows past the page margin instead of wrapping.
+ * Project links are clickable but react-pdf can't break an unbroken URL,
+ * so cap the displayed length -- otherwise a very long link overflows
+ * past the page margin instead of wrapping. The href keeps the full URL.
  */
-function formatProjectLinks(githubUrl?: string, liveUrl?: string): string[] {
+function formatProjectLinks(
+  githubUrl?: string,
+  liveUrl?: string
+): { text: string; href: string }[] {
   return [githubUrl, liveUrl]
     .filter((link): link is string => Boolean(link && link.trim()))
     .map((link) => {
+      const href = withLinkScheme(link.trim());
       const clean = link.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-      return clean.length > 54 ? `${clean.slice(0, 53)}…` : clean;
+      return { text: clean.length > 54 ? `${clean.slice(0, 53)}…` : clean, href };
     });
 }
 
@@ -80,10 +85,8 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
     sectionOrder,
   } = resume;
 
-  const contactLine = joinNonEmpty(
-    [personal.email, personal.phone, personal.location, personal.linkedin, personal.github, personal.portfolio],
-    isModern ? "  •  " : "  |  "
-  );
+  const contactItems = getContactItems(personal);
+  const contactSeparator = isModern ? "  •  " : "  |  ";
 
   const SIDEBAR_SECTIONS = new Set<ReorderableSectionId>([
     "education",
@@ -182,9 +185,11 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                 ) : (
                   <Text style={s.entryTitle}>{p.name || "Project"}</Text>
                 )}
-                {formatProjectLinks(p.githubUrl, p.liveUrl).map((link, index) => (
-                  <Text key={index} style={s.entryDate}>
-                    {link}
+                {formatProjectLinks(p.githubUrl, p.liveUrl).map((link) => (
+                  <Text key={link.href} style={s.entryDate}>
+                    <Link src={link.href} style={{ color: "#000000", textDecoration: "none" }}>
+                      {link.text}
+                    </Link>
                   </Text>
                 ))}
                 {p.description && <Text style={s.body}>{p.description}</Text>}
@@ -339,7 +344,22 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
       <Page size="A4" style={[isModern ? base.modernPage : base.page, s.page]} wrap>
         <View style={isModern ? base.modernHeader : base.header}>
           <Text style={s.name}>{personal.fullName || "Your Name"}</Text>
-          {contactLine && <Text style={s.contact}>{contactLine}</Text>}
+          {contactItems.length > 0 && (
+            <Text style={s.contact}>
+              {contactItems.map((item, index) => (
+                <Fragment key={index}>
+                  {index > 0 ? contactSeparator : null}
+                  {item.href ? (
+                    <Link src={item.href} style={{ color: "#000000", textDecoration: "none" }}>
+                      {item.text}
+                    </Link>
+                  ) : (
+                    item.text
+                  )}
+                </Fragment>
+              ))}
+            </Text>
+          )}
         </View>
 
         {isModern ? (

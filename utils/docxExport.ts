@@ -10,10 +10,12 @@ import {
   WidthType,
   VerticalAlign,
   AlignmentType,
+  ExternalHyperlink,
 } from "docx";
+import type { ParagraphChild } from "docx";
 import type { Resume, ReorderableSectionId } from "@/types/resume";
 import type { PageLayout } from "@/types/export";
-import { formatDateRange, joinNonEmpty } from "@/utils/helpers";
+import { formatDateRange, getContactItems, joinNonEmpty, withLinkScheme } from "@/utils/helpers";
 
 const COLOR_BLACK = "000000";
 const COLOR_MUTED = "52525B";
@@ -91,10 +93,24 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     sectionOrder,
   } = resume;
 
-  const contactLine = joinNonEmpty(
-    [personal.email, personal.phone, personal.location, personal.linkedin, personal.github, personal.portfolio],
-    isModern ? "  •  " : "  |  "
-  );
+  const contactSeparator = isModern ? "  •  " : "  |  ";
+  const contactSize = compact ? 16 : 18;
+  const contactChildren: ParagraphChild[] = [];
+  getContactItems(personal).forEach((item, index) => {
+    if (index > 0) {
+      contactChildren.push(
+        new TextRun({ text: contactSeparator, size: contactSize, color: COLOR_MUTED })
+      );
+    }
+    contactChildren.push(
+      item.href
+        ? new ExternalHyperlink({
+            link: item.href,
+            children: [new TextRun({ text: item.text, size: contactSize, color: COLOR_BLACK })],
+          })
+        : new TextRun({ text: item.text, size: contactSize, color: COLOR_MUTED })
+    );
+  });
 
   const children: DocxNode[] = [
     new Paragraph({
@@ -112,7 +128,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     }),
   ];
 
-  if (contactLine) {
+  if (contactChildren.length > 0) {
     children.push(
       new Paragraph({
         alignment: isModern ? "left" : "center",
@@ -120,7 +136,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
         border: isModern
           ? { bottom: { style: BorderStyle.SINGLE, size: 6, color: "CCCCCC", space: 4 } }
           : undefined,
-        children: [new TextRun({ text: contactLine, size: compact ? 16 : 18, color: COLOR_MUTED })],
+        children: contactChildren,
       })
     );
   }
@@ -169,7 +185,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
    * its own fixed-width column, so a long title wraps inside the left cell
    * instead of running underneath the date.
    */
-  const entryHeadPara = (title: string, date: string) =>
+  const entryHeadPara = (title: string, right: string | ParagraphChild[]) =>
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
       borders: NO_TABLE_BORDERS,
@@ -193,9 +209,12 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
               children: [
                 new Paragraph({
                   alignment: AlignmentType.RIGHT,
-                  children: date
-                    ? [new TextRun({ text: date, size: bodySize - 2, color: COLOR_MUTED })]
-                    : [],
+                  children:
+                    typeof right === "string"
+                      ? right
+                        ? [new TextRun({ text: right, size: bodySize - 2, color: COLOR_MUTED })]
+                        : []
+                      : right,
                 }),
               ],
             }),
@@ -203,6 +222,24 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
         }),
       ],
     });
+
+  const projectLinkRuns = (githubUrl?: string, liveUrl?: string): ParagraphChild[] => {
+    const links = [githubUrl, liveUrl].filter((link): link is string => Boolean(link && link.trim()));
+    return links.flatMap((link, index) => {
+      const text = link.trim();
+      const runs: ParagraphChild[] = [];
+      if (index > 0) {
+        runs.push(new TextRun({ text: " · ", size: bodySize - 2, color: COLOR_MUTED }));
+      }
+      runs.push(
+        new ExternalHyperlink({
+          link: withLinkScheme(text),
+          children: [new TextRun({ text, size: bodySize - 2, color: COLOR_BLACK })],
+        })
+      );
+      return runs;
+    });
+  };
 
   const sectionBuilders: Record<ReorderableSectionId, () => DocxNode[]> = {
     summary: () => {
@@ -275,19 +312,14 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
         const dateRange = p.showDates
           ? formatDateRange(p.startMonth, p.startYear, p.endMonth, p.endYear, p.current)
           : "";
-        const links = joinNonEmpty([p.githubUrl, p.liveUrl]);
+        const linkRuns = projectLinkRuns(p.githubUrl, p.liveUrl);
         if (dateRange) {
           nodes.push(entryHeadPara(p.name || "Project", dateRange));
-          if (links) {
-            nodes.push(
-              new Paragraph({
-                spacing: { after: 20 },
-                children: [new TextRun({ text: links, size: bodySize - 2, color: COLOR_MUTED })],
-              })
-            );
+          if (linkRuns.length > 0) {
+            nodes.push(new Paragraph({ spacing: { after: 20 }, children: linkRuns }));
           }
         } else {
-          nodes.push(entryHeadPara(p.name || "Project", links));
+          nodes.push(entryHeadPara(p.name || "Project", linkRuns));
         }
         if (p.description) nodes.push(bodyPara(p.description, { color: COLOR_BODY }));
         if (p.techStack?.trim()) {

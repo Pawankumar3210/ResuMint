@@ -3,6 +3,7 @@
 import { useResume } from "@/hooks/use-resume";
 import { Input } from "@/components/ui/input";
 import {
+  isPhoneCountryCodeOnly,
   isValidEmail,
   isValidPhone,
   isValidUrl,
@@ -14,6 +15,25 @@ import {
 export function PersonalDetailsSection() {
   const { resume, updatePersonal } = useResume();
   const p = resume.personal;
+
+  const normalizePhone = (value: string) => {
+    const cleaned = cleanWhitespace(value);
+    return isPhoneCountryCodeOnly(cleaned) ? `${cleaned} ` : cleaned;
+  };
+
+  /** The phone field is prefilled with a country code, so clicking near
+   *  the start of an otherwise-empty field would otherwise leave the
+   *  caret before the code. Put it after the code so typing continues
+   *  the number instead of prepending to it. */
+  const focusPhoneAfterCountryCode = (input: HTMLInputElement) => {
+    if (!isPhoneCountryCodeOnly(input.value)) return;
+    if (!input.value.endsWith(" ")) {
+      updatePersonal({ phone: `${input.value} ` });
+    }
+    requestAnimationFrame(() => {
+      input.setSelectionRange(input.value.length, input.value.length);
+    });
+  };
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -39,9 +59,15 @@ export function PersonalDetailsSection() {
         label="Phone Number"
         value={p.phone}
         onChange={(e) => updatePersonal({ phone: e.target.value })}
-        onBlur={() => updatePersonal({ phone: cleanWhitespace(p.phone) })}
+        onBlur={() => updatePersonal({ phone: normalizePhone(p.phone) })}
+        onFocus={(e) => focusPhoneAfterCountryCode(e.currentTarget)}
+        onClick={(e) => focusPhoneAfterCountryCode(e.currentTarget)}
         placeholder="+91 98765 43210"
-        error={p.phone && !isValidPhone(p.phone) ? "Enter a valid phone number (at least 10 digits)." : undefined}
+        error={
+          p.phone && !isPhoneCountryCodeOnly(p.phone) && !isValidPhone(p.phone)
+            ? "Enter a valid phone number (at least 10 digits)."
+            : undefined
+        }
         autoComplete="tel"
       />
       <Input

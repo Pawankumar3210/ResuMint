@@ -1,3 +1,5 @@
+import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
+
 export function formatDateRange(
   startMonth: string,
   startYear: string,
@@ -15,4 +17,48 @@ export function formatDateRange(
 
 export function joinNonEmpty(parts: (string | undefined | null)[], separator = " · "): string {
   return parts.filter((p) => p && p.trim().length > 0).join(separator);
+}
+
+export interface ContactItem {
+  text: string;
+  href?: string;
+}
+
+/** Ensures an external profile URL carries a scheme so it can be used as a
+ *  clickable link target -- the builder normalizes these fields to bare
+ *  domains (e.g. "github.com/x") for display. */
+export function withLinkScheme(url: string): string {
+  return /^[a-zA-Z][a-zA-Z\d+.-]*:\/\//.test(url) ? url : `https://${url}`;
+}
+
+/** The header contact line, split into individually linkable pieces so
+ *  exports can make email and profile URLs clickable while phone/location
+ *  stay plain text. Order matches what the preview has always shown. */
+export function getContactItems(personal: {
+  email: string;
+  phone: string;
+  location: string;
+  linkedin: string;
+  github: string;
+  portfolio: string;
+}): ContactItem[] {
+  const items: (ContactItem | null)[] = [
+    personal.email?.trim()
+      ? { text: personal.email.trim(), href: `mailto:${personal.email.trim()}` }
+      : null,
+    personal.phone?.trim() && !isPhoneCountryCodeOnly(personal.phone)
+      ? { text: personal.phone.trim() }
+      : null,
+    personal.location?.trim() ? { text: personal.location.trim() } : null,
+    personal.linkedin?.trim()
+      ? { text: personal.linkedin.trim(), href: withLinkScheme(personal.linkedin.trim()) }
+      : null,
+    personal.github?.trim()
+      ? { text: personal.github.trim(), href: withLinkScheme(personal.github.trim()) }
+      : null,
+    personal.portfolio?.trim()
+      ? { text: personal.portfolio.trim(), href: withLinkScheme(personal.portfolio.trim()) }
+      : null,
+  ];
+  return items.filter((item): item is ContactItem => item !== null);
 }
