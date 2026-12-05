@@ -5,33 +5,15 @@ import type { PageLayout } from "@/types/export";
 import {
   formatDateRange,
   getContactItems,
+  getProjectLinks,
   getSummaryHeading,
   joinNonEmpty,
   splitDescriptionBullets,
-  withLinkScheme,
 } from "@/utils/helpers";
 
 // react-pdf's hyphenation engine assumes justified text; disabling it
 // keeps word breaks natural (matching the unjustified live preview).
 Font.registerHyphenationCallback((word) => [word]);
-
-/**
- * Project links are clickable but react-pdf can't break an unbroken URL,
- * so cap the displayed length -- otherwise a very long link overflows
- * past the page margin instead of wrapping. The href keeps the full URL.
- */
-function formatProjectLinks(
-  githubUrl?: string,
-  liveUrl?: string
-): { text: string; href: string }[] {
-  return [githubUrl, liveUrl]
-    .filter((link): link is string => Boolean(link && link.trim()))
-    .map((link) => {
-      const href = withLinkScheme(link.trim());
-      const clean = link.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-      return { text: clean.length > 54 ? `${clean.slice(0, 53)}…` : clean, href };
-    });
-}
 
 /**
  * Mirrors ResumePaper's section-by-section data mapping, but targets
@@ -192,6 +174,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
             const dateRange = p.showDates
               ? formatDateRange(p.startMonth, p.startYear, p.endMonth, p.endYear, p.current)
               : "";
+            const projectLinks = getProjectLinks(p.githubUrl, p.liveUrl);
             return (
               <View key={p.id} style={s.entry} wrap={false}>
                 {dateRange ? (
@@ -202,13 +185,18 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                 ) : (
                   <Text style={s.entryTitle}>{p.name || "Project"}</Text>
                 )}
-                {formatProjectLinks(p.githubUrl, p.liveUrl).map((link) => (
-                  <Text key={link.href} style={s.entryDate}>
-                    <Link src={link.href} style={{ color: "#000000", textDecoration: "none" }}>
-                      {link.text}
-                    </Link>
+                {projectLinks.length > 0 && (
+                  <Text style={s.entryDate}>
+                    {projectLinks.map((link, index) => (
+                      <Fragment key={link.href}>
+                        {index > 0 && " | "}
+                        <Link src={link.href} style={{ color: "#000000", textDecoration: "none", fontFamily: dateFontFamily }}>
+                          {link.label}
+                        </Link>
+                      </Fragment>
+                    ))}
                   </Text>
-                ))}
+                )}
                 {p.description &&
                   (p.bullets ? (
                     splitDescriptionBullets(p.description).map((line, index) => (

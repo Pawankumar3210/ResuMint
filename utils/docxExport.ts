@@ -18,10 +18,10 @@ import type { PageLayout } from "@/types/export";
 import {
   formatDateRange,
   getContactItems,
+  getProjectLinks,
   getSummaryHeading,
   joinNonEmpty,
   splitDescriptionBullets,
-  withLinkScheme,
 } from "@/utils/helpers";
 
 const COLOR_BLACK = "000000";
@@ -243,17 +243,15 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     });
 
   const projectLinkRuns = (githubUrl?: string, liveUrl?: string): ParagraphChild[] => {
-    const links = [githubUrl, liveUrl].filter((link): link is string => Boolean(link && link.trim()));
-    return links.flatMap((link, index) => {
-      const text = link.trim();
+    return getProjectLinks(githubUrl, liveUrl).flatMap((link, index) => {
       const runs: ParagraphChild[] = [];
       if (index > 0) {
-        runs.push(new TextRun({ text: " · ", size: bodySize - 2, color: COLOR_MUTED }));
+        runs.push(new TextRun({ text: " | ", size: bodySize - 2, color: COLOR_MUTED }));
       }
       runs.push(
         new ExternalHyperlink({
-          link: withLinkScheme(text),
-          children: [new TextRun({ text, size: bodySize - 2, color: COLOR_BLACK })],
+          link: link.href,
+          children: [new TextRun({ text: link.label, size: bodySize - 2, color: COLOR_BLACK, bold: true })],
         })
       );
       return runs;

@@ -195,10 +195,10 @@ export function generateLatexResume(resume: Resume): string {
         const tech = proj.techStack?.trim() ? `\\emph{\\small ${escapeLatex(proj.techStack.trim())}}` : "";
         const projectLinks = [
           proj.githubUrl?.trim()
-            ? `\\href{${escapeLatex(withLinkScheme(proj.githubUrl.trim()))}}{\\underline{GitHub}}`
+            ? `\\href{${escapeLatex(withLinkScheme(proj.githubUrl.trim()))}}{\\textbf{\\underline{GitHub}}}`
             : "",
           proj.liveUrl?.trim()
-            ? `\\href{${escapeLatex(withLinkScheme(proj.liveUrl.trim()))}}{\\underline{Live Demo}}`
+            ? `\\href{${escapeLatex(withLinkScheme(proj.liveUrl.trim()))}}{\\textbf{\\underline{Live Demo}}}`
             : "",
         ]
           .filter(Boolean)

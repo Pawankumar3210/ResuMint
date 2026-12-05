@@ -1,9 +1,11 @@
 "use client";
 
+import { Fragment } from "react";
 import type { Resume, ReorderableSectionId } from "@/types/resume";
 import { CLASSIC_FONTS, MODERN_FONTS } from "@/constants/resume-defaults";
 import {
   formatDateRange,
+  getProjectLinks,
   getSummaryHeading,
   joinNonEmpty,
   splitDescriptionBullets,
@@ -148,7 +150,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
       ? "border-b-[2px] border-black pb-[10px] text-[13.5px] font-bold uppercase tracking-[0.14em] text-black"
       : "border-b-[2px] border-black pb-[8px] text-[13px] font-bold uppercase tracking-[0.14em] text-black";
   const dateClass = isCompact ? "whitespace-nowrap text-right text-[8.5px] font-semibold text-black" : isRelaxed ? "whitespace-nowrap text-right text-[10px] font-semibold text-black" : "whitespace-nowrap text-right text-[9.5px] font-semibold text-black";
-  const linkClass = isCompact ? "text-[8.5px] text-zinc-500" : isRelaxed ? "text-[10px] text-zinc-500" : "text-[9.5px] text-zinc-500";
+  const linkClass = isCompact ? "text-[8.5px] font-semibold text-black" : isRelaxed ? "text-[10px] font-semibold text-black" : "text-[9.5px] font-semibold text-black";
   const gradeClass = isCompact ? "text-[9px] text-zinc-600" : isRelaxed ? "text-[10.5px] text-zinc-600" : "text-[10px] text-zinc-600";
   const expTypeClass = isCompact ? "text-[9px] font-semibold text-black" : isRelaxed ? "text-[10.5px] font-semibold text-black" : "text-[10px] font-semibold text-black";
   const techStackClass = isCompact ? "text-[9.5px] text-zinc-600" : isRelaxed ? "text-[11px] text-zinc-600" : "text-[10.5px] text-zinc-600";
@@ -294,19 +296,32 @@ export function ResumePaper({ resume }: { resume: Resume }) {
             const dateRange = p.showDates
               ? formatDateRange(p.startMonth, p.startYear, p.endMonth, p.endYear, p.current)
               : "";
-            const links = joinNonEmpty([p.githubUrl, p.liveUrl]);
+            const links = getProjectLinks(p.githubUrl, p.liveUrl);
+            const linkNodes = links.map((link, index) => (
+              <Fragment key={link.href}>
+                {index > 0 && " | "}
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:underline"
+                >
+                  {link.label}
+                </a>
+              </Fragment>
+            ));
             return (
               <div key={p.id} className={`flex flex-col ${entryInnerGap}`}>
                 <div className="flex items-baseline justify-between gap-[16px]">
                   <p className="min-w-0 flex-1 break-words font-bold text-black">{p.name || "Project"}</p>
                   {dateRange ? (
                     <span className={dateClass}>{dateRange}</span>
-                  ) : (
-                    <span className={`min-w-0 max-w-[45%] break-all text-right ${linkClass}`}>{links}</span>
-                  )}
+                  ) : links.length > 0 ? (
+                    <span className={`min-w-0 max-w-[45%] text-right ${linkClass}`}>{linkNodes}</span>
+                  ) : null}
                 </div>
-                {dateRange && links && (
-                  <p className={`break-all ${linkClass}`}>{links}</p>
+                {dateRange && links.length > 0 && (
+                  <p className={linkClass}>{linkNodes}</p>
                 )}
                 {p.description && <DescriptionBlock text={p.description} bullets={p.bullets} />}
                 {p.techStack?.trim() && (

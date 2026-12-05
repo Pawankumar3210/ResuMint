@@ -50,6 +50,25 @@ export function withLinkScheme(url: string): string {
   return /^[a-zA-Z][a-zA-Z\d+.-]*:\/\//.test(url) ? url : `https://${url}`;
 }
 
+export interface ProjectLink {
+  label: string;
+  href: string;
+}
+
+/** Project links are shown as short labels ("GitHub", "Live Demo") in the
+ *  resume instead of exposing the full URL, while the href keeps the
+ *  complete destination for clickable preview/PDF/DOCX/LaTeX output. */
+export function getProjectLinks(githubUrl?: string, liveUrl?: string): ProjectLink[] {
+  const links: ProjectLink[] = [];
+  if (githubUrl?.trim()) {
+    links.push({ label: "GitHub", href: withLinkScheme(githubUrl.trim()) });
+  }
+  if (liveUrl?.trim()) {
+    links.push({ label: "Live Demo", href: withLinkScheme(liveUrl.trim()) });
+  }
+  return links;
+}
+
 /** The header contact line, split into individually linkable pieces so
  *  exports can make email and profile URLs clickable while phone/location
  *  stay plain text. Order matches what the preview has always shown. */

@@ -1,6 +1,7 @@
 import type { Resume, ReorderableSectionId } from "@/types/resume";
 import {
   formatDateRange,
+  getProjectLinks,
   getSummaryHeading,
   joinNonEmpty,
   splitDescriptionBullets,
@@ -105,7 +106,9 @@ export function buildResumePlainText(resume: Resume): string {
         const date = p.showDates
           ? formatDateRange(p.startMonth, p.startYear, p.endMonth, p.endYear, p.current)
           : "";
-        const links = joinNonEmpty([p.githubUrl, p.liveUrl]);
+        const links = getProjectLinks(p.githubUrl, p.liveUrl)
+          .map((link) => link.label)
+          .join(" | ");
         lines.push(date ? `${title} (${date})` : links ? `${title} (${links})` : title);
         if (date && links) lines.push(links);
         if (p.description) {
