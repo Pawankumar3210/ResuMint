@@ -20,6 +20,7 @@ import {
   getContactItems,
   getSummaryHeading,
   joinNonEmpty,
+  splitDescriptionBullets,
   withLinkScheme,
 } from "@/utils/helpers";
 
@@ -186,6 +187,18 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     });
   };
 
+  const descriptionParas = (text: string, bullets: boolean): Paragraph[] => {
+    if (!bullets) return [bodyPara(text, { color: COLOR_BODY })];
+    return splitDescriptionBullets(text).map(
+      (line) =>
+        new Paragraph({
+          bullet: { level: 0 },
+          spacing: { after: 20 },
+          children: [new TextRun({ text: line, size: bodySize, color: COLOR_BODY })],
+        })
+    );
+  };
+
   /**
    * A borderless two-cell table instead of a right-tab stop: the date gets
    * its own fixed-width column, so a long title wraps inside the left cell
@@ -307,7 +320,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
           entryHeadPara(title, formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current)),
           bodyPara(e.type, { color: COLOR_BLACK, bold: true })
         );
-        if (e.description) nodes.push(bodyPara(e.description, { color: COLOR_BODY }));
+        if (e.description) nodes.push(...descriptionParas(e.description, e.bullets));
       });
       return nodes;
     },
@@ -328,7 +341,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
         } else {
           nodes.push(entryHeadPara(p.name || "Project", linkRuns));
         }
-        if (p.description) nodes.push(bodyPara(p.description, { color: COLOR_BODY }));
+        if (p.description) nodes.push(...descriptionParas(p.description, p.bullets));
         if (p.techStack?.trim()) {
           nodes.push(
             new Paragraph({

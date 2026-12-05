@@ -26,6 +26,18 @@ export function getSummaryHeading(summary: { title?: string }): string {
   return summary.title?.trim() || DEFAULT_SUMMARY_TITLE;
 }
 
+const BULLET_PREFIX_RE = /^\s*(?:[•●▪◦‣]|[-–—*]\s+|\d+[.)]\s+)\s*/;
+
+/** Splits a description into clean bullet lines, stripping any bullet
+ *  markers the person may already have typed so exports never double up. */
+export function splitDescriptionBullets(text: string): string[] {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.replace(BULLET_PREFIX_RE, "").trim())
+    .filter((line) => line.length > 0);
+}
+
 export interface ContactItem {
   text: string;
   href?: string;

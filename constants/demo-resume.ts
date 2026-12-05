@@ -49,6 +49,7 @@ export const DEMO_RESUME: Resume = {
       role: "Web Development Intern",
       description:
         "Developed payment gateway integration for an NGO platform (Remote). Improved the Lighthouse performance score from 62 to 94.",
+      bullets: true,
       startMonth: "Oct",
       startYear: "2025",
       endMonth: "Jun",
@@ -62,6 +63,7 @@ export const DEMO_RESUME: Resume = {
       role: "Software Development Intern",
       description:
         "Built an internal dashboard using React and TypeScript (Bangalore, Remote), reducing manual ops effort by 40%. Implemented REST APIs in Node.js with 99.9% uptime, optimized SQL queries, and collaborated with the product team in Agile sprints.",
+      bullets: true,
       startMonth: "Aug",
       startYear: "2026",
       endMonth: "",
@@ -75,6 +77,7 @@ export const DEMO_RESUME: Resume = {
       name: "CampusEats",
       description:
         "A food ordering platform for college campuses handling 200+ daily orders, with real-time order tracking and a Node.js/Express backend.",
+      bullets: true,
       techStack: "React, Node.js, Express, MongoDB",
       githubUrl: "github.com/aaravmehta/campuseats",
       liveUrl: "",
@@ -90,6 +93,7 @@ export const DEMO_RESUME: Resume = {
       name: "Travel Planner",
       description:
         "A platform which helps you decide destinations to travel, plan budget, and also gives information about local culture and favourite spots.",
+      bullets: true,
       techStack: "React, TypeScript, Tailwind CSS",
       githubUrl: "github.com/aaravmehta/travelplanner",
       liveUrl: "",

@@ -2,7 +2,12 @@
 
 import type { Resume, ReorderableSectionId } from "@/types/resume";
 import { CLASSIC_FONTS, MODERN_FONTS } from "@/constants/resume-defaults";
-import { formatDateRange, getSummaryHeading, joinNonEmpty } from "@/utils/helpers";
+import {
+  formatDateRange,
+  getSummaryHeading,
+  joinNonEmpty,
+  splitDescriptionBullets,
+} from "@/utils/helpers";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
 /**
@@ -57,6 +62,19 @@ import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
  * split across a physical page when printed, even without an on-screen
  * marker showing where that would happen.
  */
+function DescriptionBlock({ text, bullets }: { text: string; bullets: boolean }) {
+  if (!bullets) return <p className="whitespace-pre-line">{text}</p>;
+  const lines = splitDescriptionBullets(text);
+  if (lines.length === 0) return null;
+  return (
+    <ul className="list-disc pl-[1.1em]">
+      {lines.map((line, index) => (
+        <li key={index}>{line}</li>
+      ))}
+    </ul>
+  );
+}
+
 export function ResumePaper({ resume }: { resume: Resume }) {
   const {
     personal,
@@ -255,7 +273,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                 </span>
               </div>
               <p className={expTypeClass}>{e.type}</p>
-              {e.description && <p className="whitespace-pre-line">{e.description}</p>}
+              {e.description && <DescriptionBlock text={e.description} bullets={e.bullets} />}
             </div>
           ))}
         </div>
@@ -290,7 +308,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                 {dateRange && links && (
                   <p className={`break-all ${linkClass}`}>{links}</p>
                 )}
-                {p.description && <p className="whitespace-pre-line">{p.description}</p>}
+                {p.description && <DescriptionBlock text={p.description} bullets={p.bullets} />}
                 {p.techStack?.trim() && (
                   <p className={techStackClass}>
                     <span className="font-semibold text-zinc-700">Tech Stack: </span>

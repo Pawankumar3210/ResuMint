@@ -56,6 +56,15 @@ export function ExperienceSection() {
                 className="sm:col-span-2"
                 placeholder="Built a real-time analytics dashboard used by 500+ internal users, reducing report generation time by 40%."
               />
+              <label className="flex items-center gap-2 text-sm text-foreground-secondary sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={entry.bullets}
+                  onChange={(e) => updateExperience(entry.id, { bullets: e.target.checked })}
+                  className="h-4 w-4 rounded accent-primary"
+                />
+                Format description as bullet points (one per line)
+              </label>
               <Select
                 label="Start Month"
                 options={MONTH_OPTIONS}

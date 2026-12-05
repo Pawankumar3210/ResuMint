@@ -7,6 +7,7 @@ import {
   getContactItems,
   getSummaryHeading,
   joinNonEmpty,
+  splitDescriptionBullets,
   withLinkScheme,
 } from "@/utils/helpers";
 
@@ -169,7 +170,16 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                 </Text>
               </View>
               <Text style={[s.entrySub, { color: "#000000", fontFamily: dateFontFamily }]}>{e.type}</Text>
-              {e.description && <Text style={s.body}>{e.description}</Text>}
+              {e.description &&
+                (e.bullets ? (
+                  splitDescriptionBullets(e.description).map((line, index) => (
+                    <Text key={index} style={s.bullet}>
+                      •  {line}
+                    </Text>
+                  ))
+                ) : (
+                  <Text style={s.body}>{e.description}</Text>
+                ))}
             </View>
           ))}
         </Section>
@@ -199,7 +209,16 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                     </Link>
                   </Text>
                 ))}
-                {p.description && <Text style={s.body}>{p.description}</Text>}
+                {p.description &&
+                  (p.bullets ? (
+                    splitDescriptionBullets(p.description).map((line, index) => (
+                      <Text key={index} style={s.bullet}>
+                        •  {line}
+                      </Text>
+                    ))
+                  ) : (
+                    <Text style={s.body}>{p.description}</Text>
+                  ))}
                 {p.techStack?.trim() && (
                   <Text style={s.body}>
                     <Text style={s.entryTitle}>Tech Stack: </Text>

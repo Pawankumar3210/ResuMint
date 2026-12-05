@@ -50,6 +50,9 @@ export interface ExperienceEntry {
   organization: string;
   role: string;
   description: string;
+  /** When true (the default), each non-empty description line renders as
+   *  a bullet; when false, the description renders as a paragraph. */
+  bullets: boolean;
   startMonth: string;
   startYear: string;
   endMonth: string;
@@ -61,6 +64,9 @@ export interface ProjectEntry {
   id: string;
   name: string;
   description: string;
+  /** When true (the default), each non-empty description line renders as
+   *  a bullet; when false, the description renders as a paragraph. */
+  bullets: boolean;
   techStack: string; // optional -- free text, e.g. "React, Node.js, PostgreSQL"
   githubUrl: string; // optional
   liveUrl: string; // optional

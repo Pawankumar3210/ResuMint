@@ -1,5 +1,5 @@
 import type { Resume } from "@/types/resume";
-import { getSummaryHeading, withLinkScheme } from "@/utils/helpers";
+import { getSummaryHeading, splitDescriptionBullets, withLinkScheme } from "@/utils/helpers";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
 /**
@@ -173,15 +173,15 @@ export function generateLatexResume(resume: Resume): string {
         lines.push(ENTRY_ROW_END);
 
         if (exp.description?.trim()) {
-          lines.push("\\begin{itemize}[leftmargin=0.15in, label={$\\bullet$}]");
-          const bullets = exp.description
-            .split("\n")
-            .map((b) => b.trim())
-            .filter(Boolean);
-          bullets.forEach((bullet) => {
-            lines.push(`    \\item\\small{${escapeLatex(bullet)}}`);
-          });
-          lines.push("\\end{itemize}\\vspace{-2pt}");
+          if (exp.bullets) {
+            lines.push("\\begin{itemize}[leftmargin=0.15in, label={$\\bullet$}]");
+            splitDescriptionBullets(exp.description).forEach((bullet) => {
+              lines.push(`    \\item\\small{${escapeLatex(bullet)}}`);
+            });
+            lines.push("\\end{itemize}\\vspace{-2pt}");
+          } else {
+            lines.push(`\\small{${escapeLatex(exp.description.trim())}}`, "");
+          }
         }
         lines.push("");
       });
@@ -220,15 +220,15 @@ export function generateLatexResume(resume: Resume): string {
         }
 
         if (proj.description?.trim()) {
-          lines.push("\\begin{itemize}[leftmargin=0.15in, label={$\\bullet$}]");
-          const bullets = proj.description
-            .split("\n")
-            .map((b) => b.trim())
-            .filter(Boolean);
-          bullets.forEach((bullet) => {
-            lines.push(`    \\item\\small{${escapeLatex(bullet)}}`);
-          });
-          lines.push("\\end{itemize}\\vspace{-2pt}");
+          if (proj.bullets) {
+            lines.push("\\begin{itemize}[leftmargin=0.15in, label={$\\bullet$}]");
+            splitDescriptionBullets(proj.description).forEach((bullet) => {
+              lines.push(`    \\item\\small{${escapeLatex(bullet)}}`);
+            });
+            lines.push("\\end{itemize}\\vspace{-2pt}");
+          } else {
+            lines.push(`\\small{${escapeLatex(proj.description.trim())}}`, "");
+          }
         }
         lines.push("");
       });

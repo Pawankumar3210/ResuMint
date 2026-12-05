@@ -1,5 +1,10 @@
 import type { Resume, ReorderableSectionId } from "@/types/resume";
-import { formatDateRange, getSummaryHeading, joinNonEmpty } from "@/utils/helpers";
+import {
+  formatDateRange,
+  getSummaryHeading,
+  joinNonEmpty,
+  splitDescriptionBullets,
+} from "@/utils/helpers";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
 /**
@@ -84,7 +89,10 @@ export function buildResumePlainText(resume: Resume): string {
         const date = formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current);
         lines.push(date ? `${title} (${date})` : title);
         if (e.type) lines.push(e.type);
-        if (e.description) lines.push(e.description);
+        if (e.description) {
+          if (e.bullets) splitDescriptionBullets(e.description).forEach((line) => lines.push(`• ${line}`));
+          else lines.push(e.description);
+        }
       });
     },
 
@@ -100,7 +108,10 @@ export function buildResumePlainText(resume: Resume): string {
         const links = joinNonEmpty([p.githubUrl, p.liveUrl]);
         lines.push(date ? `${title} (${date})` : links ? `${title} (${links})` : title);
         if (date && links) lines.push(links);
-        if (p.description) lines.push(p.description);
+        if (p.description) {
+          if (p.bullets) splitDescriptionBullets(p.description).forEach((line) => lines.push(`• ${line}`));
+          else lines.push(p.description);
+        }
         if (p.techStack?.trim()) lines.push(`Tech Stack: ${p.techStack.trim()}`);
       });
     },

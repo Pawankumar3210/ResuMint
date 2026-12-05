@@ -1,5 +1,6 @@
 import type {
   Resume,
+  ExperienceEntry,
   ProjectEntry,
   ReorderableSectionId,
   SectionId,
@@ -230,17 +231,31 @@ function normalizeSectionOrder(loaded: unknown): ReorderableSectionId[] {
   return [...cleaned, ...missing];
 }
 
+/** Backfills ExperienceEntry fields added after the section shipped.
+ *  Older resumes have no `bullets` key; default it to true so existing
+ *  descriptions immediately benefit from the professional bullet layout. */
+function normalizeExperience(loaded: unknown, fallback: ExperienceEntry[]): ExperienceEntry[] {
+  if (!Array.isArray(loaded)) return fallback;
+  return loaded
+    .filter((entry): entry is ExperienceEntry => !!entry && typeof entry === "object")
+    .map((entry) => ({
+      ...entry,
+      bullets: typeof entry.bullets === "boolean" ? entry.bullets : true,
+    }));
+}
+
 /** Backfills the fields ProjectEntry gained when optional project dates
- *  were introduced (showDates, start/end month+year, current). Projects
- *  saved by an older version of the app don't have those keys, and their
- *  date Selects would otherwise render uncontrolled once the person ticks
- *  "Include dates". */
+ *  were introduced (showDates, start/end month+year, current), plus the
+ *  bullet-list preference. Projects saved by an older version of the app
+ *  don't have those keys, and their date Selects would otherwise render
+ *  uncontrolled once the person ticks "Include dates". */
 function normalizeProjects(loaded: unknown, fallback: ProjectEntry[]): ProjectEntry[] {
   if (!Array.isArray(loaded)) return fallback;
   return loaded
     .filter((entry): entry is ProjectEntry => !!entry && typeof entry === "object")
     .map((entry) => ({
       ...entry,
+      bullets: typeof entry.bullets === "boolean" ? entry.bullets : true,
       showDates: typeof entry.showDates === "boolean" ? entry.showDates : false,
       startMonth: typeof entry.startMonth === "string" ? entry.startMonth : "",
       startYear: typeof entry.startYear === "string" ? entry.startYear : "",
@@ -273,7 +288,7 @@ export function mergeResumeWithDefaults(loaded: unknown, fallback: Resume): Resu
     summaryEnabled: typeof l.summaryEnabled === "boolean" ? l.summaryEnabled : fallback.summaryEnabled,
     education: arrayOrFallback("education"),
     educationEnabled: typeof l.educationEnabled === "boolean" ? l.educationEnabled : fallback.educationEnabled,
-    experience: arrayOrFallback("experience"),
+    experience: normalizeExperience(l.experience, fallback.experience),
     projects: normalizeProjects(l.projects, fallback.projects),
     skills: arrayOrFallback("skills"),
     skillCategories:
