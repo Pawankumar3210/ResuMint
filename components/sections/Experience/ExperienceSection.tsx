@@ -55,18 +55,19 @@ export function ExperienceSection() {
                 bullets={entry.bullets}
                 onChange={(bullets) => updateExperience(entry.id, { bullets })}
               />
-              <Textarea
-                label="Description"
-                value={entry.description}
-                onChange={(e) => updateExperience(entry.id, { description: e.target.value })}
-                className="sm:col-span-2"
-                rows={8}
-                placeholder={
-                  entry.bullets
-                    ? "One achievement per line, e.g.\nBuilt a real-time analytics dashboard used by 500+ internal users\nReduced report generation time by 40%"
-                    : "Built a real-time analytics dashboard used by 500+ internal users, reducing report generation time by 40%."
-                }
-              />
+              <div className="sm:col-span-2">
+                <Textarea
+                  label="Description"
+                  value={entry.description}
+                  onChange={(e) => updateExperience(entry.id, { description: e.target.value })}
+                  rows={8}
+                  placeholder={
+                    entry.bullets
+                      ? "One achievement per line, e.g.\nBuilt a real-time analytics dashboard used by 500+ internal users\nReduced report generation time by 40%"
+                      : "Built a real-time analytics dashboard used by 500+ internal users, reducing report generation time by 40%."
+                  }
+                />
+              </div>
               <Select
                 label="Start Month"
                 options={MONTH_OPTIONS}
