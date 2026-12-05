@@ -152,7 +152,7 @@ export function generateLatexResume(resume: Resume): string {
         ].filter(Boolean).join(" -- ");
 
         lines.push(ENTRY_ROW_START);
-        lines.push(`    \\textbf{${escapeLatex(edu.institution || "Institution")}} & ${dateRange || ""} \\\\`);
+        lines.push(`    \\textbf{${escapeLatex(edu.institution || "Institution")}} & ${dateRange ? `\\textbf{${dateRange}}` : ""} \\\\`);
         const degreeBranch = [edu.degree, edu.branch].filter(Boolean).join(" in ");
         lines.push(`    \\textit{\\small ${escapeLatex(degreeBranch)}} ${edu.grade ? `& \\small Grade: ${escapeLatex(edu.grade)}` : ""} \\\\`);
         lines.push(ENTRY_ROW_END, "");
@@ -169,7 +169,7 @@ export function generateLatexResume(resume: Resume): string {
         const dateRange = [start, end].filter(Boolean).join(" -- ");
 
         lines.push(ENTRY_ROW_START);
-        lines.push(`    \\textbf{${escapeLatex(exp.role || "Role")}} $|$ \\textbf{${escapeLatex(exp.organization || "Organization")}} & ${dateRange} \\\\`);
+        lines.push(`    \\textbf{${escapeLatex(exp.role || "Role")}} $|$ \\textbf{${escapeLatex(exp.organization || "Organization")}} & ${dateRange ? `\\textbf{${dateRange}}` : ""} \\\\`);
         lines.push(ENTRY_ROW_END);
 
         if (exp.description?.trim()) {
@@ -212,7 +212,7 @@ export function generateLatexResume(resume: Resume): string {
 
         if (dateRange) {
           lines.push(ENTRY_ROW_START);
-          lines.push(`    ${name} & ${dateRange} \\\\`);
+          lines.push(`    ${name} & \\textbf{${dateRange}} \\\\`);
           lines.push(ENTRY_ROW_END);
           if (meta) lines.push(`    ${meta}`);
         } else {
@@ -258,7 +258,7 @@ export function generateLatexResume(resume: Resume): string {
       lines.push("\\begin{itemize}[leftmargin=0.15in, label={$\\bullet$}]");
       certifications.forEach((c) => {
         const date = [c.month, c.year].filter(Boolean).join(" ");
-        const title = `${escapeLatex(c.name)}${c.organization ? ` --- \\emph{${escapeLatex(c.organization)}}` : ""}${date ? ` (${escapeLatex(date)})` : ""}`;
+        const title = `${escapeLatex(c.name)}${c.organization ? ` --- \\emph{${escapeLatex(c.organization)}}` : ""}${date ? ` (\\textbf{${escapeLatex(date)}})` : ""}`;
         lines.push(`    \\item\\small{${title}}`);
       });
       lines.push("\\end{itemize}\\vspace{-4pt}", "");

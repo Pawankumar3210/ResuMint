@@ -69,6 +69,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
   const s = isModern
     ? (isCompact ? styles.modernCompact : isRelaxed ? styles.modernRelaxed : styles.modernNormal)
     : (isCompact ? styles.compact : isRelaxed ? styles.relaxed : styles.normal);
+  const dateFontFamily = isModern ? "Helvetica-Bold" : "Times-Bold";
   const {
     personal,
     summary,
@@ -128,10 +129,10 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                   </Text>
                   <Text style={s.entrySub}>{e.institution}</Text>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 6, marginTop: 1 }}>
-                    <Text style={[s.entryDate, base.dateCell]}>
+                    <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
                       {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
                     </Text>
-                    {e.grade && <Text style={[s.entryDate, base.dateCell]}>{e.grade}</Text>}
+                    {e.grade && <Text style={[s.entryDate, base.dateCell, { color: "#52525B" }]}>{e.grade}</Text>}
                   </View>
                 </View>
               ) : (
@@ -141,7 +142,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                       {e.institution || "Institution"}
                       {e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}
                     </Text>
-                    <Text style={[s.entryDate, base.dateCell]}>
+                    <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
                       {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
                     </Text>
                   </View>
@@ -163,11 +164,11 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                   {e.role || "Role"}
                   {e.organization ? ` — ${e.organization}` : ""}
                 </Text>
-                <Text style={[s.entryDate, base.dateCell]}>
+                <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
                   {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current)}
                 </Text>
               </View>
-              <Text style={s.entrySub}>{e.type}</Text>
+              <Text style={[s.entrySub, { color: "#000000", fontFamily: dateFontFamily }]}>{e.type}</Text>
               {e.description && <Text style={s.body}>{e.description}</Text>}
             </View>
           ))}
@@ -186,7 +187,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                 {dateRange ? (
                   <View style={base.entryHeadRow}>
                     <Text style={[s.entryTitle, base.headTitle]}>{p.name || "Project"}</Text>
-                    <Text style={[s.entryDate, base.dateCell]}>{dateRange}</Text>
+                    <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>{dateRange}</Text>
                   </View>
                 ) : (
                   <Text style={s.entryTitle}>{p.name || "Project"}</Text>
@@ -244,7 +245,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                   <Text style={s.entryTitle}>{c.name || "Certification"}</Text>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 6, marginTop: 1 }}>
                     <Text style={[s.entrySub, base.headTitle]}>{c.organization}</Text>
-                    <Text style={[s.entryDate, base.dateCell]}>{joinNonEmpty([c.month, c.year])}</Text>
+                    <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>{joinNonEmpty([c.month, c.year])}</Text>
                   </View>
                 </View>
               ) : (
@@ -253,7 +254,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                     {c.name || "Certification"}
                     {c.organization ? <Text style={s.body}> — {c.organization}</Text> : null}
                   </Text>
-                  <Text style={[s.entryDate, base.dateCell]}>{joinNonEmpty([c.month, c.year])}</Text>
+                  <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>{joinNonEmpty([c.month, c.year])}</Text>
                 </>
               )}
             </View>
@@ -493,7 +494,7 @@ const styles = {
     },
     entry: { marginBottom: 8 },
     entryTitle: { ...shared.entryTitle, fontSize: 11 },
-    entryDate: { fontSize: 9, color: "#71717A" },
+    entryDate: { fontSize: 9, color: "#000000" },
     entrySub: { fontSize: 9.5, color: "#52525B", marginTop: 1 },
     body: { fontSize: 11, color: "#3F3F46", marginTop: 2 },
     bullet: { fontSize: 11, color: "#3F3F46", marginBottom: 2 },
@@ -517,7 +518,7 @@ const styles = {
     },
     entry: { marginBottom: 5 },
     entryTitle: { ...shared.entryTitle, fontSize: 9.5 },
-    entryDate: { fontSize: 8.2, color: "#71717A" },
+    entryDate: { fontSize: 8.2, color: "#000000" },
     entrySub: { fontSize: 8.5, color: "#52525B", marginTop: 0.5 },
     body: { fontSize: 9.5, color: "#3F3F46", marginTop: 1 },
     bullet: { fontSize: 9.5, color: "#3F3F46", marginBottom: 1 },
@@ -541,7 +542,7 @@ const styles = {
     },
     entry: { marginBottom: 10 },
     entryTitle: { ...shared.entryTitle, fontSize: 12 },
-    entryDate: { fontSize: 9.5, color: "#71717A" },
+    entryDate: { fontSize: 9.5, color: "#000000" },
     entrySub: { fontSize: 10, color: "#52525B", marginTop: 1.5 },
     body: { fontSize: 12, color: "#3F3F46", marginTop: 3 },
     bullet: { fontSize: 12, color: "#3F3F46", marginBottom: 3 },
@@ -565,7 +566,7 @@ const styles = {
     },
     entry: { marginBottom: 7 },
     entryTitle: { ...modernShared.entryTitle, fontSize: 9.5 },
-    entryDate: { fontSize: 8.5, color: "#71717A" },
+    entryDate: { fontSize: 8.5, color: "#000000" },
     entrySub: { fontSize: 9, color: "#52525B", marginTop: 1 },
     body: { fontSize: 9.5, color: "#3F3F46", marginTop: 2 },
     bullet: { fontSize: 9.5, color: "#3F3F46", marginBottom: 2 },
@@ -589,7 +590,7 @@ const styles = {
     },
     entry: { marginBottom: 8.5 },
     entryTitle: { ...modernShared.entryTitle, fontSize: 10.5 },
-    entryDate: { fontSize: 9, color: "#71717A" },
+    entryDate: { fontSize: 9, color: "#000000" },
     entrySub: { fontSize: 9.5, color: "#52525B", marginTop: 1.5 },
     body: { fontSize: 10.5, color: "#3F3F46", marginTop: 2.5 },
     bullet: { fontSize: 10.5, color: "#3F3F46", marginBottom: 2.5 },
@@ -613,7 +614,7 @@ const styles = {
     },
     entry: { marginBottom: 4.5 },
     entryTitle: { ...modernShared.entryTitle, fontSize: 8.8 },
-    entryDate: { fontSize: 7.8, color: "#71717A" },
+    entryDate: { fontSize: 7.8, color: "#000000" },
     entrySub: { fontSize: 8, color: "#52525B", marginTop: 0.5 },
     body: { fontSize: 8.8, color: "#3F3F46", marginTop: 1 },
     bullet: { fontSize: 8.8, color: "#3F3F46", marginBottom: 1 },

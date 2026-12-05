@@ -218,7 +218,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
                   children:
                     typeof right === "string"
                       ? right
-                        ? [new TextRun({ text: right, size: bodySize - 2, color: COLOR_MUTED })]
+                        ? [new TextRun({ text: right, size: bodySize - 2, color: COLOR_BLACK, bold: true })]
                         : []
                       : right,
                 }),
@@ -282,7 +282,8 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
                 new TextRun({
                   text: formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear),
                   size: bodySize - 2,
-                  color: COLOR_MUTED,
+                  color: COLOR_BLACK,
+                  bold: true,
                 }),
                 ...(e.grade ? [new TextRun({ text: ` (${e.grade})`, size: bodySize - 2, color: COLOR_MUTED })] : []),
               ],
@@ -304,7 +305,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
         const title = `${e.role || "Role"}${e.organization ? ` — ${e.organization}` : ""}`;
         nodes.push(
           entryHeadPara(title, formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current)),
-          bodyPara(e.type, { color: COLOR_MUTED })
+          bodyPara(e.type, { color: COLOR_BLACK, bold: true })
         );
         if (e.description) nodes.push(bodyPara(e.description, { color: COLOR_BODY }));
       });
@@ -395,10 +396,20 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
               spacing: { after: 20 },
               children: [
                 new TextRun({
-                  text: `${c.organization || ""}${c.month || c.year ? ` (${joinNonEmpty([c.month, c.year])})` : ""}`,
+                  text: c.organization || "",
                   size: bodySize - 2,
                   color: COLOR_MUTED,
                 }),
+                ...(c.month || c.year
+                  ? [
+                      new TextRun({
+                        text: ` (${joinNonEmpty([c.month, c.year])})`,
+                        size: bodySize - 2,
+                        color: COLOR_BLACK,
+                        bold: true,
+                      }),
+                    ]
+                  : []),
               ],
             })
           );

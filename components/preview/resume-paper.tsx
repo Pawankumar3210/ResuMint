@@ -129,10 +129,10 @@ export function ResumePaper({ resume }: { resume: Resume }) {
       : isRelaxed
       ? "border-b-[2px] border-black pb-[10px] text-[13.5px] font-bold uppercase tracking-[0.14em] text-black"
       : "border-b-[2px] border-black pb-[8px] text-[13px] font-bold uppercase tracking-[0.14em] text-black";
-  const dateClass = isCompact ? "whitespace-nowrap text-right text-[8.5px] text-zinc-500" : isRelaxed ? "whitespace-nowrap text-right text-[10px] text-zinc-500" : "whitespace-nowrap text-right text-[9.5px] text-zinc-500";
+  const dateClass = isCompact ? "whitespace-nowrap text-right text-[8.5px] font-semibold text-black" : isRelaxed ? "whitespace-nowrap text-right text-[10px] font-semibold text-black" : "whitespace-nowrap text-right text-[9.5px] font-semibold text-black";
   const linkClass = isCompact ? "text-[8.5px] text-zinc-500" : isRelaxed ? "text-[10px] text-zinc-500" : "text-[9.5px] text-zinc-500";
   const gradeClass = isCompact ? "text-[9px] text-zinc-600" : isRelaxed ? "text-[10.5px] text-zinc-600" : "text-[10px] text-zinc-600";
-  const expTypeClass = isCompact ? "text-[9px] text-zinc-500" : isRelaxed ? "text-[10.5px] text-zinc-500" : "text-[10px] text-zinc-500";
+  const expTypeClass = isCompact ? "text-[9px] font-semibold text-black" : isRelaxed ? "text-[10.5px] font-semibold text-black" : "text-[10px] font-semibold text-black";
   const techStackClass = isCompact ? "text-[9.5px] text-zinc-600" : isRelaxed ? "text-[11px] text-zinc-600" : "text-[10.5px] text-zinc-600";
   const skillLabelClass = isCompact ? "text-[9.5px]" : isRelaxed ? "text-[10.5px]" : "text-[10px]";
   const sigClass = isCompact ? "text-[8px]" : isRelaxed ? "text-[9.5px]" : "text-[9px]";
@@ -206,7 +206,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                       {e.institution || "Institution"}
                     </p>
                     <div className="flex items-baseline justify-between gap-[6px] text-[8px] text-zinc-500">
-                      <span className="min-w-0 break-words">
+                      <span className="min-w-0 break-words font-semibold text-black">
                         {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
                       </span>
                       {e.grade && (
@@ -359,7 +359,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                     </p>
                     <div className="flex items-baseline justify-between gap-[6px] text-[8px] text-zinc-500">
                       <span className="min-w-0 break-words">{c.organization}</span>
-                      <span className="shrink-0 whitespace-nowrap">{joinNonEmpty([c.month, c.year])}</span>
+                      <span className="shrink-0 whitespace-nowrap font-semibold text-black">{joinNonEmpty([c.month, c.year])}</span>
                     </div>
                   </>
                 ) : (
