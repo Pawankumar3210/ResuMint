@@ -1,5 +1,5 @@
 import type { Resume } from "@/types/resume";
-import { withLinkScheme } from "@/utils/helpers";
+import { getSummaryHeading, withLinkScheme } from "@/utils/helpers";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
 /**
@@ -137,7 +137,7 @@ export function generateLatexResume(resume: Resume): string {
     summary: () => {
       if (!summaryEnabled || !summary.text.trim()) return;
       lines.push("%-----------SUMMARY-----------");
-      lines.push("\\section{Summary}");
+      lines.push(`\\section{${escapeLatex(getSummaryHeading(summary))}}`);
       lines.push(`\\small{${escapeLatex(summary.text.trim())}}`, "");
     },
 

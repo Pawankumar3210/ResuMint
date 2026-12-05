@@ -4,6 +4,7 @@ import { createContext, useCallback, useMemo, useRef } from "react";
 import type {
   Resume,
   PersonalDetails,
+  ProfessionalSummary,
   EducationEntry,
   ExperienceEntry,
   ProjectEntry,
@@ -43,7 +44,7 @@ export interface ResumeContextValue {
   deleteResume: (id: string) => void;
 
   updatePersonal: (patch: Partial<PersonalDetails>) => void;
-  updateSummary: (text: string) => void;
+  updateSummary: (patch: Partial<ProfessionalSummary>) => void;
   setSummaryEnabled: (enabled: boolean) => void;
 
   addEducation: () => void;
@@ -438,7 +439,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       deleteResume,
 
       updatePersonal: (patch) => patchField("personal", patch),
-      updateSummary: (text) => patchField("summary", { text }),
+      updateSummary: (patch) => patchField("summary", patch),
       setSummaryEnabled: (enabled) => commit((prev) => ({ ...prev, summaryEnabled: enabled })),
 
       addEducation: () =>

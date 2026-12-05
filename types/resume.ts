@@ -16,6 +16,9 @@ export interface PersonalDetails {
 }
 
 export interface ProfessionalSummary {
+  /** Heading shown for this section. Defaults to "Professional Summary";
+   *  editable so people can use "Summary", "About", "Profile", etc. */
+  title: string;
   text: string; // max 300 characters, enforced in the UI layer
 }
 

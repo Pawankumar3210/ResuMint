@@ -15,7 +15,11 @@ import type {
 import { ExperienceType } from "@/types/resume";
 import { createId } from "@/lib/id";
 import { downloadBlob } from "@/lib/download-file";
-import { DEFAULT_SECTION_ORDER, DEFAULT_SKILL_CATEGORIES } from "@/constants/resume-defaults";
+import {
+  DEFAULT_SECTION_ORDER,
+  DEFAULT_SKILL_CATEGORIES,
+  DEFAULT_SUMMARY_TITLE,
+} from "@/constants/resume-defaults";
 import type { ParsedResumeResult } from "./resumeParser";
 import { cleanWhitespace, normalizeProfileUrl } from "./resumeValidation";
 
@@ -605,7 +609,10 @@ function normalizeDirectResume(parsed: Record<string, unknown>): {
 
   const summaryRecord = asRecord(parsed.summary);
   const summaryText = summaryRecord ? asMultilineString(summaryRecord.text) : asString(parsed.summary);
-  const summary: Resume["summary"] = { text: summaryText };
+  const summary: Resume["summary"] = {
+    title: (summaryRecord ? asString(summaryRecord.title) : "") || DEFAULT_SUMMARY_TITLE,
+    text: summaryText,
+  };
 
   const education = Array.isArray(parsed.education)
     ? normalizeJsonEducation(parsed.education)
@@ -788,6 +795,7 @@ export function parseJsonResume(jsonString: string): ParsedResumeResult {
   };
 
   const summary: Resume["summary"] = {
+    title: DEFAULT_SUMMARY_TITLE,
     text: asMultilineString(basics.summary),
   };
 

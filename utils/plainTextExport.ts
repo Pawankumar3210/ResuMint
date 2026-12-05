@@ -1,5 +1,5 @@
 import type { Resume, ReorderableSectionId } from "@/types/resume";
-import { formatDateRange, joinNonEmpty } from "@/utils/helpers";
+import { formatDateRange, getSummaryHeading, joinNonEmpty } from "@/utils/helpers";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
 /**
@@ -59,7 +59,7 @@ export function buildResumePlainText(resume: Resume): string {
   const sectionBuilders: Record<ReorderableSectionId, () => void> = {
     summary: () => {
       if (!summaryEnabled || !summary.text.trim()) return;
-      heading("Professional Summary");
+      heading(getSummaryHeading(summary));
       lines.push(summary.text.trim());
     },
 

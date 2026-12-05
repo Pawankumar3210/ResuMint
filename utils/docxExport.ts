@@ -15,7 +15,13 @@ import {
 import type { ParagraphChild } from "docx";
 import type { Resume, ReorderableSectionId } from "@/types/resume";
 import type { PageLayout } from "@/types/export";
-import { formatDateRange, getContactItems, joinNonEmpty, withLinkScheme } from "@/utils/helpers";
+import {
+  formatDateRange,
+  getContactItems,
+  getSummaryHeading,
+  joinNonEmpty,
+  withLinkScheme,
+} from "@/utils/helpers";
 
 const COLOR_BLACK = "000000";
 const COLOR_MUTED = "52525B";
@@ -244,7 +250,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
   const sectionBuilders: Record<ReorderableSectionId, () => DocxNode[]> = {
     summary: () => {
       if (!summaryEnabled || !summary.text.trim()) return [];
-      return [sectionTitle("Professional Summary"), bodyPara(summary.text, { color: COLOR_BODY })];
+      return [sectionTitle(getSummaryHeading(summary)), bodyPara(summary.text, { color: COLOR_BODY })];
     },
 
     education: () => {

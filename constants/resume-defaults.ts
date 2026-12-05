@@ -32,6 +32,10 @@ export const DEFAULT_SECTION_ORDER: ReorderableSectionId[] = SECTION_IDS.filter(
  *  editable text -- people can delete or replace it with another code. */
 export const DEFAULT_PHONE_PREFIX = "+91 ";
 
+/** Default heading for the summary section. It's ordinary editable text --
+ *  people can rename the section to "Summary", "About", etc. */
+export const DEFAULT_SUMMARY_TITLE = "Professional Summary";
+
 export const EMPTY_RESUME: Resume = {
   personal: {
     fullName: "",
@@ -42,7 +46,7 @@ export const EMPTY_RESUME: Resume = {
     github: "",
     portfolio: "",
   },
-  summary: { text: "" },
+  summary: { title: DEFAULT_SUMMARY_TITLE, text: "" },
   summaryEnabled: true,
   education: [],
   educationEnabled: true,
@@ -103,7 +107,7 @@ export const SECTION_META: Record<
   { label: string; optional?: boolean }
 > = {
   personal: { label: "Personal Details" },
-  summary: { label: "Professional Summary", optional: true },
+  summary: { label: DEFAULT_SUMMARY_TITLE, optional: true },
   education: { label: "Education", optional: true },
   experience: { label: "Experience" },
   projects: { label: "Projects" },
@@ -258,9 +262,14 @@ export function mergeResumeWithDefaults(loaded: unknown, fallback: Resume): Resu
     personal.phone = DEFAULT_PHONE_PREFIX;
   }
 
+  const summary = { ...fallback.summary, ...(l.summary ?? {}) };
+  if (typeof summary.title !== "string" || !summary.title.trim()) {
+    summary.title = fallback.summary.title;
+  }
+
   return {
     personal,
-    summary: { ...fallback.summary, ...(l.summary ?? {}) },
+    summary,
     summaryEnabled: typeof l.summaryEnabled === "boolean" ? l.summaryEnabled : fallback.summaryEnabled,
     education: arrayOrFallback("education"),
     educationEnabled: typeof l.educationEnabled === "boolean" ? l.educationEnabled : fallback.educationEnabled,

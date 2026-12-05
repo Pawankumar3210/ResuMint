@@ -1,3 +1,4 @@
+import { DEFAULT_SUMMARY_TITLE } from "@/constants/resume-defaults";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
 export function formatDateRange(
@@ -17,6 +18,12 @@ export function formatDateRange(
 
 export function joinNonEmpty(parts: (string | undefined | null)[], separator = " · "): string {
   return parts.filter((p) => p && p.trim().length > 0).join(separator);
+}
+
+/** Heading for the summary section, falling back to the default when the
+ *  person hasn't renamed it (or has temporarily cleared the field). */
+export function getSummaryHeading(summary: { title?: string }): string {
+  return summary.title?.trim() || DEFAULT_SUMMARY_TITLE;
 }
 
 export interface ContactItem {

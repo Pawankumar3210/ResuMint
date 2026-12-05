@@ -2,7 +2,13 @@ import { Fragment } from "react";
 import { Document, Page, Text, View, StyleSheet, Font, Link } from "@react-pdf/renderer";
 import type { Resume, ReorderableSectionId } from "@/types/resume";
 import type { PageLayout } from "@/types/export";
-import { formatDateRange, getContactItems, joinNonEmpty, withLinkScheme } from "@/utils/helpers";
+import {
+  formatDateRange,
+  getContactItems,
+  getSummaryHeading,
+  joinNonEmpty,
+  withLinkScheme,
+} from "@/utils/helpers";
 
 // react-pdf's hyphenation engine assumes justified text; disabling it
 // keeps word breaks natural (matching the unjustified live preview).
@@ -104,7 +110,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
   const sectionRenderers: Record<ReorderableSectionId, () => React.ReactNode> = {
     summary: () =>
       summaryEnabled && summary.text.trim() ? (
-        <Section key="summary" title="Professional Summary" s={s}>
+        <Section key="summary" title={getSummaryHeading(summary)} s={s}>
           <Text style={s.body}>{summary.text}</Text>
         </Section>
       ) : null,

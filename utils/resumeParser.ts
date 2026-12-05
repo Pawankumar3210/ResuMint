@@ -13,7 +13,11 @@ import type {
 import { ExperienceType } from "@/types/resume";
 import { createId } from "@/lib/id";
 import { cleanWhitespace, normalizeProfileUrl } from "@/utils/resumeValidation";
-import { DEFAULT_SKILL_CATEGORIES, MAX_SUMMARY_LENGTH } from "@/constants/resume-defaults";
+import {
+  DEFAULT_SKILL_CATEGORIES,
+  DEFAULT_SUMMARY_TITLE,
+  MAX_SUMMARY_LENGTH,
+} from "@/constants/resume-defaults";
 
 export async function extractRawText(file: File): Promise<string> {
   if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
@@ -2283,7 +2287,7 @@ export function parseResumeText(rawText: string): ParsedResumeResult {
 
   const summaryText = extractSummaryText(linesForTarget(sections.captures, "summary"));
   if (summaryText) {
-    data.summary = { text: summaryText };
+    data.summary = { title: DEFAULT_SUMMARY_TITLE, text: summaryText };
     data.summaryEnabled = true;
   }
 

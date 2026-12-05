@@ -1,6 +1,10 @@
 import type { Resume } from "@/types/resume";
 import { ExperienceType } from "@/types/resume";
-import { DEFAULT_SECTION_ORDER, DEFAULT_SKILL_CATEGORIES } from "@/constants/resume-defaults";
+import {
+  DEFAULT_SECTION_ORDER,
+  DEFAULT_SKILL_CATEGORIES,
+  DEFAULT_SUMMARY_TITLE,
+} from "@/constants/resume-defaults";
 
 /**
  * Realistic student/fresh-grad resume used by "Try Demo Resume". Every
@@ -19,6 +23,7 @@ export const DEMO_RESUME: Resume = {
     portfolio: "",
   },
   summary: {
+    title: DEFAULT_SUMMARY_TITLE,
     text: "Computer Science student at Sapthagiri NPS University with strong foundation in Data Structures, Algorithms, OOP and DBMS. Proficient in Java, Python, JavaScript, React and SQL with hands-on experience building responsive web applications and academic projects. Passionate about problem-solving, clean code and learning new technologies. Eager to contribute as a Software Developer in a growth-oriented team and build scalable, user-focused products.",
   },
   summaryEnabled: true,

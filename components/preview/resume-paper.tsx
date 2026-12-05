@@ -2,7 +2,7 @@
 
 import type { Resume, ReorderableSectionId } from "@/types/resume";
 import { CLASSIC_FONTS, MODERN_FONTS } from "@/constants/resume-defaults";
-import { formatDateRange, joinNonEmpty } from "@/utils/helpers";
+import { formatDateRange, getSummaryHeading, joinNonEmpty } from "@/utils/helpers";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
 /**
@@ -173,7 +173,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
       summaryEnabled ? (
         <PlaceholderSection
           key="summary"
-          title="Professional Summary"
+          title={getSummaryHeading(summary)}
           hasContent={summary.text.trim().length > 0}
           placeholder="Concise 3-4 line professional summary with metrics and intent. E.g. CS undergrad with X, built Y used by Z users, seeking..."
           sectionGap={sectionGap}
