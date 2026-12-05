@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { EntryCard } from "@/components/builder/entry-card";
+import { DescriptionStyleField } from "@/components/builder/description-style-field";
 import { MONTH_OPTIONS, YEAR_OPTIONS, EXPERIENCE_TYPE_OPTIONS } from "@/constants/resume-defaults";
 
 export function ExperienceSection() {
@@ -49,22 +50,23 @@ export function ExperienceSection() {
                 placeholder="Software Engineering Intern"
                 className="sm:col-span-2"
               />
+              <DescriptionStyleField
+                name={`experience-description-format-${entry.id}`}
+                bullets={entry.bullets}
+                onChange={(bullets) => updateExperience(entry.id, { bullets })}
+              />
               <Textarea
                 label="Description"
                 value={entry.description}
                 onChange={(e) => updateExperience(entry.id, { description: e.target.value })}
                 className="sm:col-span-2"
-                placeholder="Built a real-time analytics dashboard used by 500+ internal users, reducing report generation time by 40%."
+                rows={8}
+                placeholder={
+                  entry.bullets
+                    ? "One achievement per line, e.g.\nBuilt a real-time analytics dashboard used by 500+ internal users\nReduced report generation time by 40%"
+                    : "Built a real-time analytics dashboard used by 500+ internal users, reducing report generation time by 40%."
+                }
               />
-              <label className="flex items-center gap-2 text-sm text-foreground-secondary sm:col-span-2">
-                <input
-                  type="checkbox"
-                  checked={entry.bullets}
-                  onChange={(e) => updateExperience(entry.id, { bullets: e.target.checked })}
-                  className="h-4 w-4 rounded accent-primary"
-                />
-                Format description as bullet points (one per line)
-              </label>
               <Select
                 label="Start Month"
                 options={MONTH_OPTIONS}

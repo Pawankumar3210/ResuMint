@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { EntryCard } from "@/components/builder/entry-card";
+import { DescriptionStyleField } from "@/components/builder/description-style-field";
 import {
   MAX_PROJECTS,
   MAX_PROJECT_DESCRIPTION_LENGTH,
@@ -41,6 +42,11 @@ export function ProjectsSection() {
               onBlur={() => updateProject(entry.id, { name: cleanWhitespace(entry.name) })}
               placeholder="CampusLink - College Social Graph"
             />
+            <DescriptionStyleField
+              name={`project-description-format-${entry.id}`}
+              bullets={entry.bullets}
+              onChange={(bullets) => updateProject(entry.id, { bullets })}
+            />
             <Textarea
               label="Description"
               value={entry.description}
@@ -51,18 +57,13 @@ export function ProjectsSection() {
               }
               onBlur={() => updateProject(entry.id, { description: cleanWhitespace(entry.description) })}
               maxLength={MAX_PROJECT_DESCRIPTION_LENGTH}
-              rows={6}
-              placeholder="Real-time feed and DMs, 1.2k MAU in first month. Optimized feed query from O(n^2) to O(n log n)."
+              rows={8}
+              placeholder={
+                entry.bullets
+                  ? "One achievement per line, e.g.\nBuilt a real-time feed and DMs used by 1.2k monthly users\nOptimized the feed query from O(n^2) to O(n log n)"
+                  : "Real-time feed and DMs, 1.2k MAU in first month. Optimized feed query from O(n^2) to O(n log n)."
+              }
             />
-            <label className="flex items-center gap-2 text-sm text-foreground-secondary">
-              <input
-                type="checkbox"
-                checked={entry.bullets}
-                onChange={(e) => updateProject(entry.id, { bullets: e.target.checked })}
-                className="h-4 w-4 rounded accent-primary"
-              />
-              Format description as bullet points (one per line)
-            </label>
             {/* Label-left, field-right -- deliberately not the standard
                 label-above-field layout the rest of the form uses, since
                 this is a single short line (comma-separated tech names)
