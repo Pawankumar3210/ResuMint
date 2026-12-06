@@ -8,7 +8,7 @@
 // background. No build-time asset manifest is needed -- the cache is
 // built up organically from whatever the person actually visits.
 
-const CACHE_NAME = "resumint-v2";
+const CACHE_NAME = "resumint-v3";
 const APP_SHELL = ["/"];
 
 self.addEventListener("install", (event) => {
@@ -42,11 +42,33 @@ self.addEventListener("fetch", (event) => {
   // navigations/prefetches). Caching these breaks Next's own routing and
   // was the cause of an earlier reload-loop bug -- this is a hard
   // exclusion, not a strategy choice.
-  const isNextInternal =
+  //
+  // The PDF.js worker is also excluded: pdfjs-dist and its worker must
+  // always be the exact same version, and a stale cached worker makes the
+  // A4 preview fail after an upgrade with a cryptic error.
+  const shouldBypassCache =
     url.pathname.startsWith("/_next/") ||
+    url.pathname === "/pdf.worker.min.mjs" ||
     url.searchParams.has("_rsc") ||
     request.headers.get("RSC") === "1";
-  if (isNextInternal) return;
+  if (shouldBypassCache) return;
+
+  // Navigations are network-first so an app-shell update is picked up
+  // immediately after a deploy; the cache is only an offline fallback.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || caches.match("/")))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(request).then((cached) => {

@@ -11,6 +11,8 @@ import type { Resume } from "@/types/resume";
 
 type PreviewStatus = "loading" | "ready" | "error";
 
+const PREVIEW_TIMEOUT_MS = 30_000;
+
 export function PagePreviewDialog({
   open,
   onClose,
@@ -49,6 +51,8 @@ export function PagePreviewDialog({
 
     let disposed = false;
     let activeTask: { destroy: () => Promise<void> } | null = null;
+    let timeoutId: number | undefined;
+    let timedOut = false;
 
     queueMicrotask(() => {
       if (!disposed) {
@@ -65,11 +69,23 @@ export function PagePreviewDialog({
         if (disposed) return;
 
         const pdfjsLib = await import("pdfjs-dist");
-        pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+        // Version the worker URL and bypass the service-worker cache for it
+        // (see public/sw.js). A worker left over from a previous pdfjs-dist
+        // version is the main reason this preview used to fail after an
+        // upgrade. The extra retry param also sidesteps a bad HTTP cache.
+        const retrySuffix = attempt > 0 ? `&retry=${attempt}` : "";
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          `/pdf.worker.min.mjs?v=${encodeURIComponent(pdfjsLib.version)}${retrySuffix}`;
 
         const data = new Uint8Array(await blob.arrayBuffer());
         const loadingTask = pdfjsLib.getDocument({ data });
         activeTask = loadingTask;
+
+        timeoutId = window.setTimeout(() => {
+          timedOut = true;
+          void loadingTask.destroy().catch(() => {});
+        }, PREVIEW_TIMEOUT_MS);
+
         const loaded = await loadingTask.promise;
 
         if (disposed) {
@@ -80,8 +96,16 @@ export function PagePreviewDialog({
         setPdf(loaded);
         setNumPages(loaded.numPages);
         setStatus("ready");
-      } catch {
-        if (!disposed) setStatus("error");
+      } catch (error) {
+        if (!disposed) {
+          console.error("[Resume preview] Failed to generate A4 preview", error);
+          if (timedOut) {
+            console.error("[Resume preview] Timed out after", PREVIEW_TIMEOUT_MS, "ms");
+          }
+          setStatus("error");
+        }
+      } finally {
+        if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       }
     };
 
@@ -89,6 +113,7 @@ export function PagePreviewDialog({
 
     return () => {
       disposed = true;
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       // Let React unmount the page canvases and cancel their render tasks
       // before tearing down the PDF worker. Destroying it immediately
       // makes any in-flight `getPage()` reject with a null transport error.
@@ -191,7 +216,7 @@ export function PagePreviewDialog({
         {status === "error" && (
           <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-card border border-glass-border bg-popover p-6 text-center">
             <p className="text-sm text-foreground-secondary">
-              Couldn&apos;t generate the A4 preview.
+              Couldn&apos;t generate the A4 preview. Try again, or download the PDF instead.
             </p>
             <button
               type="button"
