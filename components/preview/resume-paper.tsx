@@ -285,10 +285,13 @@ export function ResumePaper({ resume }: { resume: Resume }) {
         <div className={`flex flex-col ${bodyEntryGap}`}>
           {experience.map((e) => (
             <div key={e.id} className={`flex flex-col ${entryInnerGap}`}>
-              <div className="flex items-baseline justify-between gap-[16px]">
-                <p className="min-w-0 flex-1 break-words font-bold text-black">
-                  {e.role || "Role"} {e.organization && <span className="font-normal text-zinc-800">— {e.organization}</span>}
-                </p>
+              <div className="flex items-start justify-between gap-[16px]">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-bold text-black">
+                    {e.role || "Role"} {e.organization && <span className="font-normal text-zinc-800">— {e.organization}</span>}
+                  </p>
+                  <p className={expTypeClass}>{e.type}</p>
+                </div>
                 <div className="flex max-w-[45%] shrink-0 flex-col items-end gap-[1px] text-right">
                   {e.location?.trim() && (
                     <span className={`break-words ${locationClass}`}>{e.location}</span>
@@ -298,7 +301,6 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                   </span>
                 </div>
               </div>
-              <p className={expTypeClass}>{e.type}</p>
               {e.description && <DescriptionBlock text={e.description} bullets={e.bullets} />}
             </div>
           ))}

@@ -145,8 +145,8 @@ export interface CustomSection {
 }
 
 export type ResumeTemplate = "classic" | "modern";
-export type ClassicFont = "garamond" | "merriweather" | "times" | "lora";
-export type ModernFont = "inter" | "geist" | "roboto" | "opensans";
+export type ClassicFont = "garamond" | "merriweather" | "times" | "lora" | "computer-modern";
+export type ModernFont = "inter" | "geist" | "roboto" | "opensans" | "computer-modern";
 export type ResumeDensity = "compact" | "standard" | "relaxed";
 
 export interface Resume {

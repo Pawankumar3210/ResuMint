@@ -84,11 +84,15 @@ export const EMPTY_RESUME: Resume = {
   density: "standard",
 };
 
+const COMPUTER_MODERN_FONT =
+  '"CMU Serif", "Latin Modern Roman", "Computer Modern", Georgia, serif';
+
 export const CLASSIC_FONTS: { id: ClassicFont; label: string; fontFamily: string }[] = [
   { id: "garamond", label: "Garamond", fontFamily: '"EB Garamond", Garamond, "Cormorant Garamond", Georgia, serif' },
   { id: "merriweather", label: "Merriweather", fontFamily: '"Merriweather", Georgia, serif' },
   { id: "times", label: "Times New Roman", fontFamily: '"Times New Roman", Times, "Liberation Serif", serif' },
   { id: "lora", label: "Lora", fontFamily: '"Lora", Georgia, serif' },
+  { id: "computer-modern", label: "Computer Modern", fontFamily: COMPUTER_MODERN_FONT },
 ];
 
 export const MODERN_FONTS: { id: ModernFont; label: string; fontFamily: string }[] = [
@@ -96,6 +100,7 @@ export const MODERN_FONTS: { id: ModernFont; label: string; fontFamily: string }
   { id: "geist", label: "Geist Sans", fontFamily: 'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
   { id: "roboto", label: "Roboto", fontFamily: '"Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
   { id: "opensans", label: "Open Sans", fontFamily: '"Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+  { id: "computer-modern", label: "Computer Modern", fontFamily: COMPUTER_MODERN_FONT },
 ];
 
 export const DENSITY_OPTIONS: { id: ResumeDensity; label: string; description: string }[] = [
@@ -325,11 +330,19 @@ export function mergeResumeWithDefaults(loaded: unknown, fallback: Resume): Resu
     onePageFit: typeof l.onePageFit === "boolean" ? l.onePageFit : fallback.onePageFit ?? false,
     template: l.template === "modern" ? "modern" : (fallback.template ?? "classic"),
     classicFont:
-      l.classicFont === "times" || l.classicFont === "merriweather" || l.classicFont === "lora" || l.classicFont === "garamond"
+      l.classicFont === "times" ||
+      l.classicFont === "merriweather" ||
+      l.classicFont === "lora" ||
+      l.classicFont === "garamond" ||
+      l.classicFont === "computer-modern"
         ? l.classicFont
         : fallback.classicFont ?? "garamond",
     modernFont:
-      l.modernFont === "geist" || l.modernFont === "roboto" || l.modernFont === "opensans" || l.modernFont === "inter"
+      l.modernFont === "geist" ||
+      l.modernFont === "roboto" ||
+      l.modernFont === "opensans" ||
+      l.modernFont === "inter" ||
+      l.modernFont === "computer-modern"
         ? l.modernFont
         : fallback.modernFont ?? "inter",
     density:

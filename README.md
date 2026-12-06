@@ -30,10 +30,10 @@ Privacy-first · No login · No ads · Forever free.
 | **Line Density Slider** | Granular vertical-rhythm control: **Compact**, **Standard**, or **Relaxed** — complementing export formats |
 
 **Classic fonts** (serif, ATS-safe):
-> EB Garamond · Merriweather · Times New Roman · Lora
+> EB Garamond · Merriweather · Times New Roman · Lora · Computer Modern
 
-**Modern fonts** (sans-serif, ATS-safe):
-> Inter · Geist Sans · Roboto · Open Sans
+**Modern fonts** (ATS-safe):
+> Inter · Geist Sans · Roboto · Open Sans · Computer Modern
 
 ---
 
@@ -153,7 +153,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | **DOCX Import** | [`mammoth`](https://github.com/mwilliamson/mammoth.js) |
 | **Icons** | [`lucide-react`](https://lucide.dev) |
 | **PWA** | Custom service worker (`public/sw.js`) |
-| **Fonts** | Google Fonts (EB Garamond, Merriweather, Lora, Inter, Roboto, Open Sans) + Geist Sans |
+| **Fonts** | Google Fonts (EB Garamond, Merriweather, Lora, Inter, Roboto, Open Sans) + Geist Sans + Computer Modern (CMU Serif) |
 
 ---
 

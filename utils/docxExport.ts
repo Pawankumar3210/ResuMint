@@ -66,6 +66,8 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
       ? "Arial"
       : resume.modernFont === "geist"
       ? "Segoe UI"
+      : resume.modernFont === "computer-modern"
+      ? "CMU Serif"
       : "Calibri"
     : resume.classicFont === "garamond"
     ? "Garamond"
@@ -73,6 +75,8 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     ? "Georgia"
     : resume.classicFont === "lora"
     ? "Georgia"
+    : resume.classicFont === "computer-modern"
+    ? "CMU Serif"
     : "Times New Roman";
   const compact = layout === "one" || resume.density === "compact";
   const bodySize = compact ? 19 : 22; // half-points: 19 = 9.5pt, 22 = 11pt
@@ -208,7 +212,14 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     title: string,
     right: string | ParagraphChild[],
     aboveRight = "",
-    titleOpts: { bold?: boolean; color?: string; below?: string } = {}
+    titleOpts: {
+      bold?: boolean;
+      color?: string;
+      below?: string;
+      belowBold?: boolean;
+      belowColor?: string;
+      belowSize?: number;
+    } = {}
   ) => {
     const rightChildren: Paragraph[] = [];
     if (aboveRight) {
@@ -263,8 +274,9 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
                         children: [
                           new TextRun({
                             text: titleOpts.below,
-                            size: bodySize - 2,
-                            color: COLOR_MUTED,
+                            size: titleOpts.belowSize ?? bodySize - 2,
+                            color: titleOpts.belowColor ?? COLOR_MUTED,
+                            bold: titleOpts.belowBold,
                           }),
                         ],
                       }),
@@ -370,9 +382,16 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
           entryHeadPara(
             title,
             formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current),
-            e.location || ""
-          ),
-          bodyPara(e.type, { color: COLOR_BLACK, bold: true })
+            e.location || "",
+            e.type
+              ? {
+                  below: e.type,
+                  belowBold: true,
+                  belowColor: COLOR_BLACK,
+                  belowSize: bodySize,
+                }
+              : {}
+          )
         );
         if (e.description) nodes.push(...descriptionParas(e.description, e.bullets));
       });

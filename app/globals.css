@@ -9,6 +9,41 @@
 @import "@fontsource/inter/700.css";
 @import "@fontsource/inter/800.css";
 
+/* Computer Modern (CMU Serif) -- the TeX/LaTeX serif designed by Donald
+   Knuth, shipped here as the OFL-licensed CMU Serif web build. Files are
+   copied into public/fonts by scripts/sync-resume-fonts.mjs. */
+@font-face {
+  font-family: "CMU Serif";
+  src: url("/fonts/CMUSerif-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CMU Serif";
+  src: url("/fonts/CMUSerif-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CMU Serif";
+  src: url("/fonts/CMUSerif-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CMU Serif";
+  src: url("/fonts/CMUSerif-BoldItalic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
 /* Enables the `dark:` variant to be driven by a `.dark` class on <html>,
    which is how next-themes toggles theme (instead of prefers-color-scheme). */
 @custom-variant dark (&:where(.dark, .dark *));

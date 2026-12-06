@@ -15,6 +15,45 @@ import {
 // keeps word breaks natural (matching the unjustified live preview).
 Font.registerHyphenationCallback((word) => [word]);
 
+const COMPUTER_MODERN_FAMILY = "CMU Serif";
+
+// CMU Serif is the OFL-licensed Unicode build of Computer Modern. TTF is
+// used (rather than WOFF2) because react-pdf's subsetter handles it most
+// reliably; the browser preview loads the corresponding WOFF2 files.
+Font.register({
+  family: COMPUTER_MODERN_FAMILY,
+  fonts: [
+    { src: "/fonts/CMUSerif-Regular.ttf", fontWeight: 400 },
+    { src: "/fonts/CMUSerif-Bold.ttf", fontWeight: 700 },
+    { src: "/fonts/CMUSerif-Italic.ttf", fontStyle: "italic" },
+    { src: "/fonts/CMUSerif-BoldItalic.ttf", fontWeight: 700, fontStyle: "italic" },
+  ],
+});
+
+/**
+ * The PDF style sheets name explicit built-ins ("Times-Bold",
+ * "Helvetica-Oblique", ...). When Computer Modern is selected, remap
+ * every explicit family to CMU Serif and preserve the original
+ * bold/italic intent so the PDF matches the live preview.
+ */
+function applyComputerModernStyles<T extends Record<string, Record<string, unknown>>>(sheet: T): T {
+  return Object.fromEntries(
+    Object.entries(sheet).map(([key, style]) => {
+      const fontFamily = style.fontFamily;
+      if (typeof fontFamily !== "string") return [key, style];
+      return [
+        key,
+        {
+          ...style,
+          fontFamily: COMPUTER_MODERN_FAMILY,
+          ...(/bold/i.test(fontFamily) ? { fontWeight: 700 } : {}),
+          ...(/italic|oblique/i.test(fontFamily) ? { fontStyle: "italic" } : {}),
+        },
+      ];
+    })
+  ) as T;
+}
+
 /**
  * Mirrors ResumePaper's section-by-section data mapping, but targets
  * @react-pdf/renderer's own primitives (Text/View, not DOM) since PDF
@@ -49,10 +88,17 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
   const isModern = resume.template === "modern";
   const isCompact = layout === "one" || resume.density === "compact";
   const isRelaxed = !isCompact && resume.density === "relaxed";
-  const s = isModern
+  const selectedStyle = isModern
     ? (isCompact ? styles.modernCompact : isRelaxed ? styles.modernRelaxed : styles.modernNormal)
     : (isCompact ? styles.compact : isRelaxed ? styles.relaxed : styles.normal);
+  const useComputerModern =
+    (isModern ? resume.modernFont ?? "inter" : resume.classicFont ?? "garamond") === "computer-modern";
+  const s = useComputerModern ? applyComputerModernStyles(selectedStyle) : selectedStyle;
+  const base = useComputerModern ? applyComputerModernStyles(baseStyles) : baseStyles;
   const dateFontFamily = isModern ? "Helvetica-Bold" : "Times-Bold";
+  const dateTextStyle = useComputerModern
+    ? { fontFamily: COMPUTER_MODERN_FAMILY, fontWeight: 700 as const }
+    : { fontFamily: dateFontFamily };
   const {
     personal,
     summary,
@@ -131,7 +177,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                     ) : null}
                   </View>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 6, marginTop: 1 }}>
-                    <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
+                    <Text style={[s.entryDate, base.dateCell, dateTextStyle]}>
                       {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
                     </Text>
                     {e.grade && <Text style={[s.entryDate, base.dateCell, { color: "#52525B" }]}>{e.grade}</Text>}
@@ -163,7 +209,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                           {e.location}
                         </Text>
                       ) : null}
-                      <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
+                      <Text style={[s.entryDate, base.dateCell, dateTextStyle]}>
                         {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
                       </Text>
                     </View>
@@ -181,10 +227,13 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
           {experience.map((e) => (
             <View key={e.id} style={s.entry} wrap={false}>
               <View style={base.entryHeadRow}>
-                <Text style={[s.entryTitle, base.headTitle]}>
-                  {e.role || "Role"}
-                  {e.organization ? ` — ${e.organization}` : ""}
-                </Text>
+                <View style={base.headTitle}>
+                  <Text style={s.entryTitle}>
+                    {e.role || "Role"}
+                    {e.organization ? ` — ${e.organization}` : ""}
+                  </Text>
+                  <Text style={[s.entrySub, { marginTop: 0, color: "#000000", ...dateTextStyle }]}>{e.type}</Text>
+                </View>
                 <View style={base.entryRightCol}>
                   {e.location ? (
                     <Text
@@ -201,12 +250,11 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                       {e.location}
                     </Text>
                   ) : null}
-                  <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
+                  <Text style={[s.entryDate, base.dateCell, dateTextStyle]}>
                     {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current)}
                   </Text>
                 </View>
               </View>
-              <Text style={[s.entrySub, { color: "#000000", fontFamily: dateFontFamily }]}>{e.type}</Text>
               {e.description &&
                 (e.bullets ? (
                   splitDescriptionBullets(e.description).map((line, index) => (
@@ -233,7 +281,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
             const projectLinkNodes = projectLinks.map((link, index) => (
               <Fragment key={link.href}>
                 {index > 0 && " | "}
-                <Link src={link.href} style={{ color: "#000000", textDecoration: "none", fontFamily: dateFontFamily }}>
+                <Link src={link.href} style={{ color: "#000000", textDecoration: "none", ...dateTextStyle }}>
                   {link.label}
                 </Link>
               </Fragment>
@@ -243,12 +291,12 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                 {dateRange ? (
                   <View style={base.entryHeadRow}>
                     <Text style={[s.entryTitle, base.headTitle]}>{p.name || "Project"}</Text>
-                    <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>{dateRange}</Text>
+                    <Text style={[s.entryDate, base.dateCell, dateTextStyle]}>{dateRange}</Text>
                   </View>
                 ) : projectLinks.length > 0 ? (
                   <View style={base.entryHeadRow}>
                     <Text style={[s.entryTitle, base.headTitle]}>{p.name || "Project"}</Text>
-                    <Text style={[s.entryDate, base.dateCell, { maxWidth: "46%", fontFamily: dateFontFamily }]}>
+                    <Text style={[s.entryDate, base.dateCell, { maxWidth: "46%", ...dateTextStyle }]}>
                       {projectLinkNodes}
                     </Text>
                   </View>
@@ -313,7 +361,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                   <Text style={s.entryTitle}>{c.name || "Certification"}</Text>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 6, marginTop: 1 }}>
                     <Text style={[s.entrySub, base.headTitle]}>{c.organization}</Text>
-                    <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>{joinNonEmpty([c.month, c.year])}</Text>
+                    <Text style={[s.entryDate, base.dateCell, dateTextStyle]}>{joinNonEmpty([c.month, c.year])}</Text>
                   </View>
                 </View>
               ) : (
@@ -322,7 +370,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                     {c.name || "Certification"}
                     {c.organization ? <Text style={s.body}> — {c.organization}</Text> : null}
                   </Text>
-                  <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>{joinNonEmpty([c.month, c.year])}</Text>
+                  <Text style={[s.entryDate, base.dateCell, dateTextStyle]}>{joinNonEmpty([c.month, c.year])}</Text>
                 </>
               )}
             </View>
@@ -477,7 +525,7 @@ function Section({ title, s, children }: { title: string; s: PdfStyles; children
   );
 }
 
-const base = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   page: { fontFamily: "Times-Roman", color: "#27272a" },
   modernPage: { fontFamily: "Helvetica", color: "#27272a" },
   header: {
