@@ -113,7 +113,19 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                   <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                     <Text style={[s.entrySub, { flexGrow: 1, flexShrink: 1, flexBasis: 0 }]}>{e.institution}</Text>
                     {e.location ? (
-                      <Text style={[s.entrySub, { marginTop: 0, maxWidth: "46%", textAlign: "right", flexShrink: 0 }]}>
+                      <Text
+                        style={[
+                          s.entrySub,
+                          {
+                            marginTop: 0,
+                            maxWidth: "46%",
+                            textAlign: "right",
+                            flexShrink: 0,
+                            color: "#000000",
+                            fontSize: s.entrySub.fontSize * 1.15,
+                          },
+                        ]}
+                      >
                         {e.location}
                       </Text>
                     ) : null}
@@ -128,20 +140,34 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
               ) : (
                 <>
                   <View style={base.entryHeadRow}>
-                    <Text style={[s.entryTitle, base.headTitle]}>
-                      {e.institution || "Institution"}
-                      {e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}
-                    </Text>
+                    <View style={base.headTitle}>
+                      <Text style={s.entryTitle}>
+                        {e.institution || "Institution"}
+                        {e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}
+                      </Text>
+                      {e.grade && <Text style={s.entrySub}>{e.grade}</Text>}
+                    </View>
                     <View style={base.entryRightCol}>
                       {e.location ? (
-                        <Text style={[s.entrySub, { marginTop: 0, textAlign: "right" }]}>{e.location}</Text>
+                        <Text
+                          style={[
+                            s.entrySub,
+                            {
+                              marginTop: 0,
+                              textAlign: "right",
+                              color: "#000000",
+                              fontSize: s.entrySub.fontSize * 1.15,
+                            },
+                          ]}
+                        >
+                          {e.location}
+                        </Text>
                       ) : null}
                       <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
                         {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
                       </Text>
                     </View>
                   </View>
-                  {e.grade && <Text style={s.entrySub}>{e.grade}</Text>}
                 </>
               )}
             </View>
@@ -161,7 +187,19 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                 </Text>
                 <View style={base.entryRightCol}>
                   {e.location ? (
-                    <Text style={[s.entrySub, { marginTop: 0, textAlign: "right" }]}>{e.location}</Text>
+                    <Text
+                      style={[
+                        s.entrySub,
+                        {
+                          marginTop: 0,
+                          textAlign: "right",
+                          color: "#000000",
+                          fontSize: s.entrySub.fontSize * 1.15,
+                        },
+                      ]}
+                    >
+                      {e.location}
+                    </Text>
                   ) : null}
                   <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
                     {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current)}

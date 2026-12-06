@@ -38,7 +38,7 @@ function formatDate(month?: string, year?: string): string {
  */
 function stackedRight(location: string | undefined, dateRange: string): string {
   const parts = [
-    location ? `\\emph{\\small ${escapeLatex(location)}}` : "",
+    location ? `\\emph{\\fontsize{10.9}{13}\\selectfont ${escapeLatex(location)}}` : "",
     dateRange ? `\\textbf{${dateRange}}` : "",
   ].filter(Boolean);
   return parts.length > 0 ? `\\shortstack[r]{${parts.join(" \\\\ ")}}` : "";

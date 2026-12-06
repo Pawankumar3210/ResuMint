@@ -208,14 +208,20 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     title: string,
     right: string | ParagraphChild[],
     aboveRight = "",
-    titleOpts: { bold?: boolean; color?: string } = {}
+    titleOpts: { bold?: boolean; color?: string; below?: string } = {}
   ) => {
     const rightChildren: Paragraph[] = [];
     if (aboveRight) {
       rightChildren.push(
         new Paragraph({
           alignment: AlignmentType.RIGHT,
-          children: [new TextRun({ text: aboveRight, size: bodySize - 2, color: COLOR_MUTED })],
+          children: [
+            new TextRun({
+              text: aboveRight,
+              size: Math.round((bodySize - 2) * 1.15),
+              color: COLOR_BLACK,
+            }),
+          ],
         })
       );
     }
@@ -251,6 +257,19 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
                     }),
                   ],
                 }),
+                ...(titleOpts.below
+                  ? [
+                      new Paragraph({
+                        children: [
+                          new TextRun({
+                            text: titleOpts.below,
+                            size: bodySize - 2,
+                            color: COLOR_MUTED,
+                          }),
+                        ],
+                      }),
+                    ]
+                  : []),
               ],
             }),
             new TableCell({
@@ -330,9 +349,13 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
         } else {
           const title = `${e.institution || "Institution"}${e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}`;
           nodes.push(
-            entryHeadPara(title, formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear), e.location || "")
+            entryHeadPara(
+              title,
+              formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear),
+              e.location || "",
+              e.grade ? { below: e.grade } : {}
+            )
           );
-          if (e.grade) nodes.push(bodyPara(e.grade, { color: COLOR_MUTED }));
         }
       });
       return nodes;

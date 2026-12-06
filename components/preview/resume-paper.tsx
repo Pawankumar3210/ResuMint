@@ -150,7 +150,11 @@ export function ResumePaper({ resume }: { resume: Resume }) {
       ? "border-b-[2px] border-black pb-[10px] text-[13.5px] font-bold uppercase tracking-[0.14em] text-black"
       : "border-b-[2px] border-black pb-[8px] text-[13px] font-bold uppercase tracking-[0.14em] text-black";
   const dateClass = isCompact ? "whitespace-nowrap text-right text-[8.5px] font-semibold text-black" : isRelaxed ? "whitespace-nowrap text-right text-[10px] font-semibold text-black" : "whitespace-nowrap text-right text-[9.5px] font-semibold text-black";
-  const locationClass = isCompact ? "text-[8px] font-medium text-zinc-600" : isRelaxed ? "text-[9.5px] font-medium text-zinc-600" : "text-[9px] font-medium text-zinc-600";
+  const locationClass = isCompact
+    ? "text-[9.2px] font-medium text-black"
+    : isRelaxed
+    ? "text-[10.925px] font-medium text-black"
+    : "text-[10.35px] font-medium text-black";
   const linkClass = isCompact ? "text-[8.5px] font-semibold text-black" : isRelaxed ? "text-[10px] font-semibold text-black" : "text-[9.5px] font-semibold text-black";
   const gradeClass = isCompact ? "text-[9px] text-zinc-600" : isRelaxed ? "text-[10.5px] text-zinc-600" : "text-[10px] text-zinc-600";
   const expTypeClass = isCompact ? "text-[9px] font-semibold text-black" : isRelaxed ? "text-[10.5px] font-semibold text-black" : "text-[10px] font-semibold text-black";
@@ -244,11 +248,14 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                   </>
                 ) : (
                   <>
-                    <div className="flex items-baseline justify-between gap-[16px]">
-                      <p className="min-w-0 flex-1 break-words font-bold text-black">
-                        {e.institution || "Institution"}
-                        {e.degree && <span className="font-normal text-zinc-800"> — {e.degree}{e.branch ? `, ${e.branch}` : ""}</span>}
-                      </p>
+                    <div className="flex items-start justify-between gap-[16px]">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-bold text-black">
+                          {e.institution || "Institution"}
+                          {e.degree && <span className="font-normal text-zinc-800"> — {e.degree}{e.branch ? `, ${e.branch}` : ""}</span>}
+                        </p>
+                        {e.grade && <p className={`${gradeClass} mt-[1px]`}>{e.grade}</p>}
+                      </div>
                       <div className="flex max-w-[45%] shrink-0 flex-col items-end gap-[1px] text-right">
                         {e.location?.trim() && (
                           <span className={`break-words ${locationClass}`}>{e.location}</span>
@@ -258,7 +265,6 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                         </span>
                       </div>
                     </div>
-                    {e.grade && <p className={gradeClass}>{e.grade}</p>}
                   </>
                 )}
               </div>

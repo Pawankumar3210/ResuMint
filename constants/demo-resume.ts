@@ -34,7 +34,7 @@ export const DEMO_RESUME: Resume = {
       degree: "B.E",
       branch: "Computer Science and Engineering",
       grade: "8.5 CGPA",
-      location: "Tirupati, India",
+      location: "Bengaluru, India",
       startMonth: "Oct",
       startYear: "2024",
       endMonth: "Jul",
