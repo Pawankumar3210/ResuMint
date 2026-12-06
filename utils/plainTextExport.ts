@@ -74,7 +74,7 @@ export function buildResumePlainText(resume: Resume): string {
       heading("Education");
       education.forEach((e, i) => {
         if (i > 0) blank();
-        const title = `${e.institution || "Institution"}${e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}`;
+        const title = `${e.institution || "Institution"}${e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}${e.location ? ` · ${e.location}` : ""}`;
         const date = formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear);
         lines.push(date ? `${title} (${date})` : title);
         if (e.grade) lines.push(e.grade);
@@ -86,7 +86,7 @@ export function buildResumePlainText(resume: Resume): string {
       heading("Experience");
       experience.forEach((e, i) => {
         if (i > 0) blank();
-        const title = `${e.role || "Role"}${e.organization ? ` — ${e.organization}` : ""}`;
+        const title = `${e.role || "Role"}${e.organization ? ` — ${e.organization}` : ""}${e.location ? ` · ${e.location}` : ""}`;
         const date = formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current);
         lines.push(date ? `${title} (${date})` : title);
         if (e.type) lines.push(e.type);

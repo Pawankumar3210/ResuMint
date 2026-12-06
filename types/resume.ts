@@ -28,6 +28,7 @@ export interface EducationEntry {
   degree: string;
   branch: string;
   grade: string; // CGPA or percentage, free text by design (both formats exist)
+  location: string; // optional -- institution city/campus
   startMonth: string;
   startYear: string;
   endMonth: string;
@@ -49,6 +50,7 @@ export interface ExperienceEntry {
   type: ExperienceType;
   organization: string;
   role: string;
+  location: string; // optional -- office/city or "Remote"
   description: string;
   /** When true (the default), each non-empty description line renders as
    *  a bullet; when false, the description renders as a paragraph. */

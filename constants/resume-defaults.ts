@@ -1,5 +1,6 @@
 import type {
   Resume,
+  EducationEntry,
   ExperienceEntry,
   ProjectEntry,
   ReorderableSectionId,
@@ -231,15 +232,28 @@ function normalizeSectionOrder(loaded: unknown): ReorderableSectionId[] {
   return [...cleaned, ...missing];
 }
 
+/** Backfills EducationEntry fields added after the section shipped. */
+function normalizeEducation(loaded: unknown, fallback: EducationEntry[]): EducationEntry[] {
+  if (!Array.isArray(loaded)) return fallback;
+  return loaded
+    .filter((entry): entry is EducationEntry => !!entry && typeof entry === "object")
+    .map((entry) => ({
+      ...entry,
+      location: typeof entry.location === "string" ? entry.location : "",
+    }));
+}
+
 /** Backfills ExperienceEntry fields added after the section shipped.
- *  Older resumes have no `bullets` key; default it to true so existing
- *  descriptions immediately benefit from the professional bullet layout. */
+ *  Older resumes have no `bullets` or `location` keys; default bullets to
+ *  true so existing descriptions immediately benefit from the professional
+ *  bullet layout, and location to an empty optional string. */
 function normalizeExperience(loaded: unknown, fallback: ExperienceEntry[]): ExperienceEntry[] {
   if (!Array.isArray(loaded)) return fallback;
   return loaded
     .filter((entry): entry is ExperienceEntry => !!entry && typeof entry === "object")
     .map((entry) => ({
       ...entry,
+      location: typeof entry.location === "string" ? entry.location : "",
       bullets: typeof entry.bullets === "boolean" ? entry.bullets : true,
     }));
 }
@@ -286,7 +300,7 @@ export function mergeResumeWithDefaults(loaded: unknown, fallback: Resume): Resu
     personal,
     summary,
     summaryEnabled: typeof l.summaryEnabled === "boolean" ? l.summaryEnabled : fallback.summaryEnabled,
-    education: arrayOrFallback("education"),
+    education: normalizeEducation(l.education, fallback.education),
     educationEnabled: typeof l.educationEnabled === "boolean" ? l.educationEnabled : fallback.educationEnabled,
     experience: normalizeExperience(l.experience, fallback.experience),
     projects: normalizeProjects(l.projects, fallback.projects),

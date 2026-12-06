@@ -224,6 +224,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                     </p>
                     <p className="min-w-0 text-zinc-700 font-medium text-[9px]">
                       {e.institution || "Institution"}
+                      {e.location?.trim() && <span> · {e.location}</span>}
                     </p>
                     <div className="flex items-baseline justify-between gap-[6px] text-[8px] text-zinc-500">
                       <span className="min-w-0 break-words font-semibold text-black">
@@ -240,6 +241,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                       <p className="min-w-0 flex-1 break-words font-bold text-black">
                         {e.institution || "Institution"}
                         {e.degree && <span className="font-normal text-zinc-800"> — {e.degree}{e.branch ? `, ${e.branch}` : ""}</span>}
+                        {e.location?.trim() && <span className="font-normal text-zinc-700"> · {e.location}</span>}
                       </p>
                       <span className={dateClass}>
                         {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
@@ -269,6 +271,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
               <div className="flex items-baseline justify-between gap-[16px]">
                 <p className="min-w-0 flex-1 break-words font-bold text-black">
                   {e.role || "Role"} {e.organization && <span className="font-normal text-zinc-800">— {e.organization}</span>}
+                  {e.location?.trim() && <span className="font-normal text-zinc-700"> · {e.location}</span>}
                 </p>
                 <span className={dateClass}>
                   {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current)}

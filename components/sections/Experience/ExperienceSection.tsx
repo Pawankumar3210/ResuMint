@@ -50,6 +50,15 @@ export function ExperienceSection() {
                 placeholder="Software Engineering Intern"
                 className="sm:col-span-2"
               />
+              <div className="sm:col-span-2">
+                <Input
+                  label="Location"
+                  optional
+                  value={entry.location}
+                  onChange={(e) => updateExperience(entry.id, { location: e.target.value })}
+                  placeholder="Bengaluru, India or Remote"
+                />
+              </div>
               <DescriptionStyleField
                 name={`experience-description-format-${entry.id}`}
                 bullets={entry.bullets}

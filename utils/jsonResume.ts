@@ -88,6 +88,7 @@ export function exportToJsonResume(resume: Resume): Record<string, unknown> {
     work: experience.map((exp) => ({
       name: exp.organization,
       position: exp.role,
+      location: exp.location || undefined,
       summary: exp.description,
       startDate: exp.startYear
         ? exp.startMonth
@@ -108,6 +109,7 @@ export function exportToJsonResume(resume: Resume): Record<string, unknown> {
           studyType: edu.degree,
           area: edu.branch,
           score: edu.grade,
+          location: edu.location || undefined,
           startDate: edu.startYear
             ? edu.startMonth
               ? `${edu.startYear}-${edu.startMonth}`
@@ -430,6 +432,7 @@ function normalizeJsonEducation(value: unknown): EducationEntry[] {
       const degree = asString(record.degree || record.studyType);
       const branch = asString(record.branch || record.area);
       const grade = asString(record.grade || record.score);
+      const location = asString(record.location);
       if (!institution && !degree && !branch && !grade) return null;
       return {
         id: createId(),
@@ -437,6 +440,7 @@ function normalizeJsonEducation(value: unknown): EducationEntry[] {
         degree,
         branch,
         grade,
+        location,
         startMonth: start.month,
         startYear: start.year,
         endMonth: end.current ? "" : end.month,
@@ -457,6 +461,7 @@ function normalizeJsonWork(
       if (!record) return null;
       const role = asString(record.role || record.position);
       const organization = asString(record.organization || record.name || record.company);
+      const location = asString(record.location);
       const description = formatJsonDescription(record.summary || record.description, record.highlights);
       const start = readEntryDate(record, "start");
       const end = readEntryDate(record, "end");
@@ -469,6 +474,7 @@ function normalizeJsonWork(
           resolveExperienceType(record.type || record.employmentType, role, organization, description),
         organization,
         role,
+        location,
         description,
         bullets: asBool(record.bullets, true),
         startMonth: start.month,

@@ -284,7 +284,11 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
             new Paragraph({
               spacing: { after: 10 },
               children: [
-                new TextRun({ text: e.institution || "Institution", size: bodySize - 1, color: COLOR_MUTED }),
+                new TextRun({
+                  text: `${e.institution || "Institution"}${e.location ? ` · ${e.location}` : ""}`,
+                  size: bodySize - 1,
+                  color: COLOR_MUTED,
+                }),
               ],
             }),
             new Paragraph({
@@ -301,7 +305,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
             })
           );
         } else {
-          const title = `${e.institution || "Institution"}${e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}`;
+          const title = `${e.institution || "Institution"}${e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}${e.location ? ` · ${e.location}` : ""}`;
           nodes.push(entryHeadPara(title, formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)));
           if (e.grade) nodes.push(bodyPara(e.grade, { color: COLOR_MUTED }));
         }
@@ -313,7 +317,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
       if (experience.length === 0) return [];
       const nodes: DocxNode[] = [sectionTitle("Experience")];
       experience.forEach((e) => {
-        const title = `${e.role || "Role"}${e.organization ? ` — ${e.organization}` : ""}`;
+        const title = `${e.role || "Role"}${e.organization ? ` — ${e.organization}` : ""}${e.location ? ` · ${e.location}` : ""}`;
         nodes.push(
           entryHeadPara(title, formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current)),
           bodyPara(e.type, { color: COLOR_BLACK, bold: true })

@@ -110,7 +110,10 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                     {e.degree || "Degree"}
                     {e.branch ? `, ${e.branch}` : ""}
                   </Text>
-                  <Text style={s.entrySub}>{e.institution}</Text>
+                  <Text style={s.entrySub}>
+                    {e.institution}
+                    {e.location ? `${e.institution ? " · " : ""}${e.location}` : ""}
+                  </Text>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 6, marginTop: 1 }}>
                     <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
                       {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
@@ -124,6 +127,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                     <Text style={[s.entryTitle, base.headTitle]}>
                       {e.institution || "Institution"}
                       {e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}
+                      {e.location ? ` · ${e.location}` : ""}
                     </Text>
                     <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
                       {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
@@ -146,6 +150,7 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                 <Text style={[s.entryTitle, base.headTitle]}>
                   {e.role || "Role"}
                   {e.organization ? ` — ${e.organization}` : ""}
+                  {e.location ? ` · ${e.location}` : ""}
                 </Text>
                 <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
                   {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current)}

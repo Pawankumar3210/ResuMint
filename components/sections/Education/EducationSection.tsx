@@ -72,6 +72,15 @@ export function EducationSection() {
                 onChange={(e) => updateEducation(entry.id, { grade: e.target.value })}
                 placeholder="9.1 CGPA"
               />
+              <div className="sm:col-span-2">
+                <Input
+                  label="Location"
+                  optional
+                  value={entry.location}
+                  onChange={(e) => updateEducation(entry.id, { location: e.target.value })}
+                  placeholder="Bengaluru, India"
+                />
+              </div>
               <Select
                 label="Start Month"
                 options={MONTH_OPTIONS}

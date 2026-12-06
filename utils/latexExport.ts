@@ -152,7 +152,7 @@ export function generateLatexResume(resume: Resume): string {
         ].filter(Boolean).join(" -- ");
 
         lines.push(ENTRY_ROW_START);
-        lines.push(`    \\textbf{${escapeLatex(edu.institution || "Institution")}} & ${dateRange ? `\\textbf{${dateRange}}` : ""} \\\\`);
+        lines.push(`    \\textbf{${escapeLatex(edu.institution || "Institution")}}${edu.location ? ` --- \\emph{\\small ${escapeLatex(edu.location)}}` : ""} & ${dateRange ? `\\textbf{${dateRange}}` : ""} \\\\`);
         const degreeBranch = [edu.degree, edu.branch].filter(Boolean).join(" in ");
         lines.push(`    \\textit{\\small ${escapeLatex(degreeBranch)}} ${edu.grade ? `& \\small Grade: ${escapeLatex(edu.grade)}` : ""} \\\\`);
         lines.push(ENTRY_ROW_END, "");
@@ -169,7 +169,7 @@ export function generateLatexResume(resume: Resume): string {
         const dateRange = [start, end].filter(Boolean).join(" -- ");
 
         lines.push(ENTRY_ROW_START);
-        lines.push(`    \\textbf{${escapeLatex(exp.role || "Role")}} $|$ \\textbf{${escapeLatex(exp.organization || "Organization")}} & ${dateRange ? `\\textbf{${dateRange}}` : ""} \\\\`);
+        lines.push(`    \\textbf{${escapeLatex(exp.role || "Role")}} $|$ \\textbf{${escapeLatex(exp.organization || "Organization")}}${exp.location ? ` --- \\emph{\\small ${escapeLatex(exp.location)}}` : ""} & ${dateRange ? `\\textbf{${dateRange}}` : ""} \\\\`);
         lines.push(ENTRY_ROW_END);
 
         if (exp.description?.trim()) {
