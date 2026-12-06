@@ -204,8 +204,34 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
    * its own fixed-width column, so a long title wraps inside the left cell
    * instead of running underneath the date.
    */
-  const entryHeadPara = (title: string, right: string | ParagraphChild[]) =>
-    new Table({
+  const entryHeadPara = (
+    title: string,
+    right: string | ParagraphChild[],
+    aboveRight = "",
+    titleOpts: { bold?: boolean; color?: string } = {}
+  ) => {
+    const rightChildren: Paragraph[] = [];
+    if (aboveRight) {
+      rightChildren.push(
+        new Paragraph({
+          alignment: AlignmentType.RIGHT,
+          children: [new TextRun({ text: aboveRight, size: bodySize - 2, color: COLOR_MUTED })],
+        })
+      );
+    }
+    rightChildren.push(
+      new Paragraph({
+        alignment: AlignmentType.RIGHT,
+        children:
+          typeof right === "string"
+            ? right
+              ? [new TextRun({ text: right, size: bodySize - 2, color: COLOR_BLACK, bold: true })]
+              : []
+            : right,
+      })
+    );
+
+    return new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
       borders: NO_TABLE_BORDERS,
       rows: [
@@ -217,7 +243,12 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
               children: [
                 new Paragraph({
                   children: [
-                    new TextRun({ text: title, bold: true, size: bodySize, color: COLOR_BLACK }),
+                    new TextRun({
+                      text: title,
+                      bold: titleOpts.bold ?? true,
+                      size: bodySize,
+                      color: titleOpts.color ?? COLOR_BLACK,
+                    }),
                   ],
                 }),
               ],
@@ -225,22 +256,13 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
             new TableCell({
               width: { size: 30, type: WidthType.PERCENTAGE },
               margins: { top: 0, bottom: 20, left: 120, right: 0 },
-              children: [
-                new Paragraph({
-                  alignment: AlignmentType.RIGHT,
-                  children:
-                    typeof right === "string"
-                      ? right
-                        ? [new TextRun({ text: right, size: bodySize - 2, color: COLOR_BLACK, bold: true })]
-                        : []
-                      : right,
-                }),
-              ],
+              children: rightChildren,
             }),
           ],
         }),
       ],
     });
+  };
 
   const projectLinkRuns = (githubUrl?: string, liveUrl?: string): ParagraphChild[] => {
     return getProjectLinks(githubUrl, liveUrl).flatMap((link, index) => {
@@ -281,16 +303,17 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
                 }),
               ],
             }),
-            new Paragraph({
-              spacing: { after: 10 },
-              children: [
-                new TextRun({
-                  text: `${e.institution || "Institution"}${e.location ? ` · ${e.location}` : ""}`,
-                  size: bodySize - 1,
+            e.location
+              ? entryHeadPara(e.institution || "Institution", "", e.location, {
+                  bold: false,
                   color: COLOR_MUTED,
+                })
+              : new Paragraph({
+                  spacing: { after: 10 },
+                  children: [
+                    new TextRun({ text: e.institution || "Institution", size: bodySize - 1, color: COLOR_MUTED }),
+                  ],
                 }),
-              ],
-            }),
             new Paragraph({
               spacing: { after: 20 },
               children: [
@@ -305,8 +328,10 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
             })
           );
         } else {
-          const title = `${e.institution || "Institution"}${e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}${e.location ? ` · ${e.location}` : ""}`;
-          nodes.push(entryHeadPara(title, formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)));
+          const title = `${e.institution || "Institution"}${e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}`;
+          nodes.push(
+            entryHeadPara(title, formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear), e.location || "")
+          );
           if (e.grade) nodes.push(bodyPara(e.grade, { color: COLOR_MUTED }));
         }
       });
@@ -317,9 +342,13 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
       if (experience.length === 0) return [];
       const nodes: DocxNode[] = [sectionTitle("Experience")];
       experience.forEach((e) => {
-        const title = `${e.role || "Role"}${e.organization ? ` — ${e.organization}` : ""}${e.location ? ` · ${e.location}` : ""}`;
+        const title = `${e.role || "Role"}${e.organization ? ` — ${e.organization}` : ""}`;
         nodes.push(
-          entryHeadPara(title, formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current)),
+          entryHeadPara(
+            title,
+            formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current),
+            e.location || ""
+          ),
           bodyPara(e.type, { color: COLOR_BLACK, bold: true })
         );
         if (e.description) nodes.push(...descriptionParas(e.description, e.bullets));

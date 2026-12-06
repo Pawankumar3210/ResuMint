@@ -33,6 +33,18 @@ function formatDate(month?: string, year?: string): string {
 }
 
 /**
+ * Stacks a location above a date in the right-hand column so both stay
+ * aligned to the far right of an entry header.
+ */
+function stackedRight(location: string | undefined, dateRange: string): string {
+  const parts = [
+    location ? `\\emph{\\small ${escapeLatex(location)}}` : "",
+    dateRange ? `\\textbf{${dateRange}}` : "",
+  ].filter(Boolean);
+  return parts.length > 0 ? `\\shortstack[r]{${parts.join(" \\\\ ")}}` : "";
+}
+
+/**
  * Generates clean, standard, Overleaf-compatible LaTeX (.tex) resume markup.
  * Designed to compile cleanly using standard pdfLaTeX with zero extra font/package dependencies.
  */
@@ -151,8 +163,9 @@ export function generateLatexResume(resume: Resume): string {
           formatDate(edu.endMonth, edu.endYear),
         ].filter(Boolean).join(" -- ");
 
+        const right = stackedRight(edu.location, dateRange);
         lines.push(ENTRY_ROW_START);
-        lines.push(`    \\textbf{${escapeLatex(edu.institution || "Institution")}}${edu.location ? ` --- \\emph{\\small ${escapeLatex(edu.location)}}` : ""} & ${dateRange ? `\\textbf{${dateRange}}` : ""} \\\\`);
+        lines.push(`    \\textbf{${escapeLatex(edu.institution || "Institution")}} & ${right} \\\\`);
         const degreeBranch = [edu.degree, edu.branch].filter(Boolean).join(" in ");
         lines.push(`    \\textit{\\small ${escapeLatex(degreeBranch)}} ${edu.grade ? `& \\small Grade: ${escapeLatex(edu.grade)}` : ""} \\\\`);
         lines.push(ENTRY_ROW_END, "");
@@ -168,8 +181,9 @@ export function generateLatexResume(resume: Resume): string {
         const end = exp.current ? "Present" : formatDate(exp.endMonth, exp.endYear);
         const dateRange = [start, end].filter(Boolean).join(" -- ");
 
+        const right = stackedRight(exp.location, dateRange);
         lines.push(ENTRY_ROW_START);
-        lines.push(`    \\textbf{${escapeLatex(exp.role || "Role")}} $|$ \\textbf{${escapeLatex(exp.organization || "Organization")}}${exp.location ? ` --- \\emph{\\small ${escapeLatex(exp.location)}}` : ""} & ${dateRange ? `\\textbf{${dateRange}}` : ""} \\\\`);
+        lines.push(`    \\textbf{${escapeLatex(exp.role || "Role")}} $|$ \\textbf{${escapeLatex(exp.organization || "Organization")}} & ${right} \\\\`);
         lines.push(ENTRY_ROW_END);
 
         if (exp.description?.trim()) {

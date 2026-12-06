@@ -110,10 +110,14 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                     {e.degree || "Degree"}
                     {e.branch ? `, ${e.branch}` : ""}
                   </Text>
-                  <Text style={s.entrySub}>
-                    {e.institution}
-                    {e.location ? `${e.institution ? " · " : ""}${e.location}` : ""}
-                  </Text>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                    <Text style={[s.entrySub, { flexGrow: 1, flexShrink: 1, flexBasis: 0 }]}>{e.institution}</Text>
+                    {e.location ? (
+                      <Text style={[s.entrySub, { marginTop: 0, maxWidth: "46%", textAlign: "right", flexShrink: 0 }]}>
+                        {e.location}
+                      </Text>
+                    ) : null}
+                  </View>
                   <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 6, marginTop: 1 }}>
                     <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
                       {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
@@ -127,11 +131,15 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                     <Text style={[s.entryTitle, base.headTitle]}>
                       {e.institution || "Institution"}
                       {e.degree ? ` — ${e.degree}${e.branch ? `, ${e.branch}` : ""}` : ""}
-                      {e.location ? ` · ${e.location}` : ""}
                     </Text>
-                    <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
-                      {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
-                    </Text>
+                    <View style={base.entryRightCol}>
+                      {e.location ? (
+                        <Text style={[s.entrySub, { marginTop: 0, textAlign: "right" }]}>{e.location}</Text>
+                      ) : null}
+                      <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
+                        {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
+                      </Text>
+                    </View>
                   </View>
                   {e.grade && <Text style={s.entrySub}>{e.grade}</Text>}
                 </>
@@ -150,11 +158,15 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                 <Text style={[s.entryTitle, base.headTitle]}>
                   {e.role || "Role"}
                   {e.organization ? ` — ${e.organization}` : ""}
-                  {e.location ? ` · ${e.location}` : ""}
                 </Text>
-                <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
-                  {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current)}
-                </Text>
+                <View style={base.entryRightCol}>
+                  {e.location ? (
+                    <Text style={[s.entrySub, { marginTop: 0, textAlign: "right" }]}>{e.location}</Text>
+                  ) : null}
+                  <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>
+                    {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear, e.current)}
+                  </Text>
+                </View>
               </View>
               <Text style={[s.entrySub, { color: "#000000", fontFamily: dateFontFamily }]}>{e.type}</Text>
               {e.description &&
@@ -180,6 +192,14 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
               ? formatDateRange(p.startMonth, p.startYear, p.endMonth, p.endYear, p.current)
               : "";
             const projectLinks = getProjectLinks(p.githubUrl, p.liveUrl);
+            const projectLinkNodes = projectLinks.map((link, index) => (
+              <Fragment key={link.href}>
+                {index > 0 && " | "}
+                <Link src={link.href} style={{ color: "#000000", textDecoration: "none", fontFamily: dateFontFamily }}>
+                  {link.label}
+                </Link>
+              </Fragment>
+            ));
             return (
               <View key={p.id} style={s.entry} wrap={false}>
                 {dateRange ? (
@@ -187,20 +207,18 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
                     <Text style={[s.entryTitle, base.headTitle]}>{p.name || "Project"}</Text>
                     <Text style={[s.entryDate, base.dateCell, { fontFamily: dateFontFamily }]}>{dateRange}</Text>
                   </View>
+                ) : projectLinks.length > 0 ? (
+                  <View style={base.entryHeadRow}>
+                    <Text style={[s.entryTitle, base.headTitle]}>{p.name || "Project"}</Text>
+                    <Text style={[s.entryDate, base.dateCell, { maxWidth: "46%", fontFamily: dateFontFamily }]}>
+                      {projectLinkNodes}
+                    </Text>
+                  </View>
                 ) : (
                   <Text style={s.entryTitle}>{p.name || "Project"}</Text>
                 )}
-                {projectLinks.length > 0 && (
-                  <Text style={s.entryDate}>
-                    {projectLinks.map((link, index) => (
-                      <Fragment key={link.href}>
-                        {index > 0 && " | "}
-                        <Link src={link.href} style={{ color: "#000000", textDecoration: "none", fontFamily: dateFontFamily }}>
-                          {link.label}
-                        </Link>
-                      </Fragment>
-                    ))}
-                  </Text>
+                {dateRange && projectLinks.length > 0 && (
+                  <Text style={s.entryDate}>{projectLinkNodes}</Text>
                 )}
                 {p.description &&
                   (p.bullets ? (
@@ -463,6 +481,7 @@ const base = StyleSheet.create({
      the full unwrapped text width and paints the date on top of the title. */
   headTitle: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   dateCell: { flexShrink: 0, textAlign: "right" },
+  entryRightCol: { alignItems: "flex-end", maxWidth: "46%" },
   signatureRow: {
     flexDirection: "row",
     justifyContent: "space-between",
