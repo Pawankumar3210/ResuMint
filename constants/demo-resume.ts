@@ -50,7 +50,7 @@ export const DEMO_RESUME: Resume = {
       role: "Web Development Intern",
       location: "Remote",
       description:
-        "Developed payment gateway integration for an NGO platform. Improved the Lighthouse performance score from 62 to 94.",
+        "Developed payment gateway integration for an NGO platform.\nImproved the Lighthouse performance score from 62 to 94.",
       bullets: true,
       startMonth: "Oct",
       startYear: "2025",
@@ -65,7 +65,7 @@ export const DEMO_RESUME: Resume = {
       role: "Software Development Intern",
       location: "Bengaluru, India",
       description:
-        "Built an internal dashboard using React and TypeScript, reducing manual ops effort by 40%. Implemented REST APIs in Node.js with 99.9% uptime, optimized SQL queries, and collaborated with the product team in Agile sprints.",
+        "Built an internal dashboard using React and TypeScript, reducing manual ops effort by 40%.\nImplemented REST APIs in Node.js with 99.9% uptime, optimized SQL queries, and collaborated with the product team in Agile sprints.",
       bullets: true,
       startMonth: "Aug",
       startYear: "2026",
@@ -80,10 +80,10 @@ export const DEMO_RESUME: Resume = {
       name: "CampusEats",
       description:
         "A food ordering platform for college campuses handling 200+ daily orders, with real-time order tracking and a Node.js/Express backend.",
-      bullets: true,
+      bullets: false,
       techStack: "React, Node.js, Express, MongoDB",
       githubUrl: "github.com/aaravmehta/campuseats",
-      liveUrl: "",
+      liveUrl: "campuseats.vercel.app",
       showDates: false,
       startMonth: "",
       startYear: "",
@@ -96,10 +96,10 @@ export const DEMO_RESUME: Resume = {
       name: "Travel Planner",
       description:
         "A platform which helps you decide destinations to travel, plan budget, and also gives information about local culture and favourite spots.",
-      bullets: true,
+      bullets: false,
       techStack: "React, TypeScript, Tailwind CSS",
       githubUrl: "github.com/aaravmehta/travelplanner",
-      liveUrl: "",
+      liveUrl: "travelplanner.vercel.app",
       showDates: false,
       startMonth: "",
       startYear: "",
