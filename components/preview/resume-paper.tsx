@@ -140,15 +140,15 @@ export function ResumePaper({ resume }: { resume: Resume }) {
   const contactFontClass = isCompact ? "text-[8px]" : isRelaxed ? "text-[9.5px]" : "text-[9px]";
   const sectionTitleClass = isModern
     ? isCompact
-      ? "border-b border-zinc-900 pb-[3px] text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-950"
+      ? "border-b border-transparent resume-rule-modern pb-[3px] text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-950"
       : isRelaxed
-      ? "border-b border-zinc-900 pb-[5px] text-[11.5px] font-bold uppercase tracking-[0.12em] text-zinc-950"
-      : "border-b border-zinc-900 pb-[4px] text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-950"
+      ? "border-b border-transparent resume-rule-modern pb-[5px] text-[11.5px] font-bold uppercase tracking-[0.12em] text-zinc-950"
+      : "border-b border-transparent resume-rule-modern pb-[4px] text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-950"
     : isCompact
-      ? "border-b-[2px] border-black pb-[5px] text-[11.5px] font-bold uppercase tracking-[0.14em] text-black"
+      ? "border-b-[2px] border-transparent resume-rule-classic pb-[5px] text-[11.5px] font-bold uppercase tracking-[0.14em] text-black"
       : isRelaxed
-      ? "border-b-[2px] border-black pb-[10px] text-[13.5px] font-bold uppercase tracking-[0.14em] text-black"
-      : "border-b-[2px] border-black pb-[8px] text-[13px] font-bold uppercase tracking-[0.14em] text-black";
+      ? "border-b-[2px] border-transparent resume-rule-classic pb-[10px] text-[13.5px] font-bold uppercase tracking-[0.14em] text-black"
+      : "border-b-[2px] border-transparent resume-rule-classic pb-[8px] text-[13px] font-bold uppercase tracking-[0.14em] text-black";
   const dateClass = isCompact ? "whitespace-nowrap text-right text-[8.5px] font-semibold text-black" : isRelaxed ? "whitespace-nowrap text-right text-[10px] font-semibold text-black" : "whitespace-nowrap text-right text-[9.5px] font-semibold text-black";
   const locationClass = isCompact
     ? "text-[9.2px] font-medium text-black"
@@ -508,7 +508,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                   ) : (
                     <div className={`${decSignatureSpacer} w-full`} />
                   )}
-                  <div className="w-full border-t border-black/50" />
+                  <div className="h-[0.85px] w-full bg-black/50" />
                   <p className={`${sigClass} uppercase tracking-[0.12em] text-zinc-500`}>Signature</p>
                 </div>
               )}
@@ -548,7 +548,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
     >
       {/* Header -- full-width for both per user selection */}
       {isModern ? (
-        <header className={`flex flex-col gap-1 border-b border-zinc-300 ${modernHeaderPbClass}`}>
+        <header className={`flex flex-col gap-1 border-b border-transparent resume-rule-header ${modernHeaderPbClass}`}>
           <PlaceholderText
             as="h1"
             value={personal.fullName}
@@ -613,7 +613,7 @@ function Section({
   title,
   children,
   sectionGap = "gap-[8px]",
-  sectionTitleClass = "border-b-[2px] border-black pb-[8px] text-[13px] font-bold uppercase tracking-[0.14em] text-black",
+  sectionTitleClass = "border-b-[2px] border-transparent resume-rule-classic pb-[8px] text-[13px] font-bold uppercase tracking-[0.14em] text-black",
 }: {
   title: string;
   children: React.ReactNode;
@@ -642,7 +642,7 @@ function PlaceholderSection({
   placeholder,
   children,
   sectionGap = "gap-[8px]",
-  sectionTitleClass = "border-b-[2px] border-black pb-[8px] text-[13px] font-bold uppercase tracking-[0.14em] text-black",
+  sectionTitleClass = "border-b-[2px] border-transparent resume-rule-classic pb-[8px] text-[13px] font-bold uppercase tracking-[0.14em] text-black",
 }: {
   title: string;
   hasContent: boolean;

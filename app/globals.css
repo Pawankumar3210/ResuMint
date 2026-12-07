@@ -387,6 +387,35 @@ body,
   border-radius: var(--radius-card);
 }
 
+/* Resume section rules are painted with a background rather than a border
+   so the 15%-thinner sub-pixel thickness survives on 1x displays, where
+   browsers round fractional border widths to whole pixels. The transparent
+   border preserves the previous layout height. */
+.resume-rule-classic,
+.resume-rule-modern,
+.resume-rule-header {
+  border-color: transparent;
+  background-repeat: no-repeat;
+  background-position: bottom;
+  background-origin: border-box;
+  background-clip: border-box;
+}
+
+.resume-rule-classic {
+  background-image: linear-gradient(rgba(9, 9, 11, 0.45), rgba(9, 9, 11, 0.45));
+  background-size: 100% 1.7px;
+}
+
+.resume-rule-modern {
+  background-image: linear-gradient(rgba(9, 9, 11, 0.45), rgba(9, 9, 11, 0.45));
+  background-size: 100% 0.85px;
+}
+
+.resume-rule-header {
+  background-image: linear-gradient(rgba(9, 9, 11, 0.45), rgba(9, 9, 11, 0.45));
+  background-size: 100% 0.85px;
+}
+
 /* The real culprit: globals.css sets `* { border-color: var(--border) }`.
    In dark mode --border is rgba(255,255,255,0.36) — nearly invisible on the
    paper's white background. Reset it (and all zinc / black tokens) to their

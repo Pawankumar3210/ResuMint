@@ -168,7 +168,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
         alignment: isModern ? "left" : "center",
         spacing: { after: contactAfter },
         border: isModern
-          ? { bottom: { style: BorderStyle.SINGLE, size: 6, color: "CCCCCC", space: 4 } }
+          ? { bottom: { style: BorderStyle.SINGLE, size: 5, color: "CCCCCC", space: 4 } }
           : undefined,
         children: contactChildren,
       })
@@ -181,7 +181,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
       border: {
         bottom: {
           style: BorderStyle.SINGLE,
-          size: isModern ? 6 : 8,
+          size: isModern ? 5 : 7,
           color: isModern ? "71717A" : "666666",
           space: isModern ? 3 : 4,
         },
@@ -603,7 +603,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
           new Paragraph({
             alignment: "center",
             spacing: { after: 20 },
-            border: { top: { style: BorderStyle.SINGLE, size: 4, color: "666666", space: 1 } },
+            border: { top: { style: BorderStyle.SINGLE, size: 3, color: "666666", space: 1 } },
             children: [new TextRun({ text: "", size: 2 })],
           }),
           new Paragraph({
