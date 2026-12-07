@@ -7,11 +7,14 @@
 **Create ATS-friendly resumes in minutes.**  
 Privacy-first · No login · No ads · Forever free.
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.2.12-black?logo=next.js&logoColor=white)](https://nextjs.org)
+[![Next.js](https://img.shields.io/badge/Next.js-16.5.0-black?logo=next.js&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://typescriptlang.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](CODE_OF_CONDUCT.md)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Security Policy](https://img.shields.io/badge/security-policy-blue.svg)](SECURITY.md)
 
 </div>
 
@@ -134,6 +137,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run build` | Create an optimized production build |
 | `npm run start` | Serve the production build locally |
 | `npm run lint` | Run ESLint across the entire project |
+| `npm run test:ats` | Run the ATS analysis test suite |
 
 ---
 
@@ -177,7 +181,7 @@ components/
     mobile-preview-modal.tsx Full-screen modal with swipe-to-dismiss
   dialogs/
     download-dialog.tsx   Export hub: PDF, DOCX, LaTeX, JSON, Plain Text
-    import-dialog.tsx     Import from PDF or DOCX
+    import-resume-dialog.tsx Import from PDF, DOCX, or JSON
   sections/               Individual section editors (Personal, Education, …)
   navigation/             Hero, Navbar, Footer, Theme Toggle
   ui/                     Reusable primitives (Button, Input, TagInput, …)
@@ -199,7 +203,7 @@ utils/
   jsonResume.ts           JSON Resume schema v1.0.0 export/import
   shareResume.ts          lz-string hash encode/decode for shareable URLs
   resumeParser.ts         PDF + DOCX text extraction + field mapping
-  resumeValidation.ts     Zod-based schema validation
+  resumeValidation.ts     Validation, normalization, and whitespace helpers
 
 constants/
   resume-defaults.ts      Default resume state, CLASSIC_FONTS, MODERN_FONTS, DENSITY_OPTIONS
@@ -262,15 +266,39 @@ npm run build && npm run start
 
 ## 🤝 Contributing
 
-1. Fork the repo and create your feature branch: `git checkout -b feat/my-feature`
-2. Make your changes and ensure all checks pass:
+ResuMint is open source and contributions are welcome. Please read the project
+guidelines before opening an issue or pull request.
+
+| Resource | Purpose |
+|---|---|
+| [Contributing Guide](CONTRIBUTING.md) | Development setup, code standards, testing, and pull request checklist |
+| [Code of Conduct](CODE_OF_CONDUCT.md) | Community expectations and enforcement process |
+| [Security Policy](SECURITY.md) | Private vulnerability reporting and supported versions |
+| [Issue Tracker](https://github.com/Pawankumar3210/ResuMint/issues) | Bug reports, feature requests, and questions |
+| [MIT License](LICENSE) | Usage and distribution terms |
+
+### Quick start for contributors
+
+1. Fork the repository and create a focused branch: `git checkout -b feat/my-feature`
+2. Read [CONTRIBUTING.md](CONTRIBUTING.md) and make your changes.
+3. Run the required checks:
    ```bash
-   npx tsc --noEmit   # TypeScript
-   npm run lint        # ESLint
-   npm run build       # Production build
+   npx tsc --noEmit
+   npm run lint
+   npm run test:ats
+   npm run build
    ```
-3. Commit with a conventional commit message: `git commit -m "feat: add my feature"`
-4. Push and open a Pull Request.
+4. Commit with a conventional message: `git commit -m "feat: add my feature"`
+5. Push your branch and open a Pull Request using the provided template.
+
+Please never include real resume data, personal information, or secrets in
+issues, tests, screenshots, or pull requests.
+
+---
+
+## 📄 License
+
+ResuMint is released under the [MIT License](LICENSE).
 
 ---
 
