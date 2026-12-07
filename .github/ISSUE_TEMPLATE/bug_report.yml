@@ -1,0 +1,81 @@
+name: Bug report
+description: Report a reproducible problem in ResuMint.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve ResuMint. Please provide enough detail for the issue to be reproduced.
+
+        **Do not include real resume data, personal information, or secrets.** Redact screenshots and logs before submitting.
+
+        For security vulnerabilities, use the [security policy](https://github.com/Pawankumar3210/ResuMint/blob/main/SECURITY.md) instead of a public issue.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight checklist
+      options:
+        - label: I searched existing issues and pull requests for the same problem.
+          required: true
+        - label: I can reproduce this on the latest deployment or the current `main` branch.
+          required: true
+        - label: I have removed personal resume data and other sensitive information from this report.
+          required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem clearly and concisely.
+      placeholder: When I open the template picker and choose Modern, the preview...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the exact steps needed to trigger the problem.
+      placeholder: |
+        1. Open the builder
+        2. Add a project
+        3. Click Download
+        4. Select PDF
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should have happened?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead? Include screenshots or recordings when helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include browser, operating system, device, and the deployment URL.
+      placeholder: Chrome 140 on Windows 11, desktop, https://resumintneo.vercel.app/
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console errors or logs
+      description: Paste relevant browser console output after removing sensitive information.
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Add anything else that may help, such as related issues or recent changes.
+    validations:
+      required: false

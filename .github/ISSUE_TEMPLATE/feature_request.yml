@@ -1,0 +1,77 @@
+name: Feature request
+description: Suggest an improvement or a new capability for ResuMint.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing an idea. Strong requests start with a clear problem, not only a solution.
+
+        Please search existing issues and pull requests before submitting.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight checklist
+      options:
+        - label: I searched existing issues and pull requests for a similar request.
+          required: true
+        - label: This request does not contain personal resume data or sensitive information.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the user need, friction, or limitation.
+      placeholder: I export the same resume for different job boards, and it is difficult to...
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the change you would like to see.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Product area
+      description: Which part of ResuMint does this affect?
+      multiple: true
+      options:
+        - Resume builder
+        - Templates and appearance
+        - Export and import
+        - Sharing
+        - ATS insights
+        - Accessibility
+        - Performance and reliability
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe workarounds or other approaches you considered.
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add mockups, screenshots, examples, or links that clarify the request.
+    validations:
+      required: false
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Would you like to work on this?
+      options:
+        - Yes, I would like to open a pull request
+        - Yes, with guidance from a maintainer
+        - No, I am only suggesting the idea
+    validations:
+      required: true

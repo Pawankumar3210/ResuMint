@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Pawankumar3210/ResuMint/security/advisories/new
+    about: Report security issues privately. Do not open a public issue for a vulnerability.
+  - name: Contributing guide
+    url: https://github.com/Pawankumar3210/ResuMint/blob/main/CONTRIBUTING.md
+    about: Read the development setup, testing requirements, and pull request checklist.
+  - name: Project documentation
+    url: https://github.com/Pawankumar3210/ResuMint#readme
+    about: Review features, setup instructions, and architecture notes.

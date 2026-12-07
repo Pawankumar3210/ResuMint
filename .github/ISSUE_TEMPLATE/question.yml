@@ -1,0 +1,40 @@
+name: Question
+description: Ask about usage, expected behavior, or contributing.
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before asking, check the [README](https://github.com/Pawankumar3210/ResuMint#readme), the [contributing guide](https://github.com/Pawankumar3210/ResuMint/blob/main/CONTRIBUTING.md), and existing issues.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight checklist
+      options:
+        - label: I checked the documentation and searched existing issues.
+          required: true
+        - label: I have removed personal resume data and other sensitive information.
+          required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: Ask a specific, answerable question.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Explain what you are trying to do and what you have already tried.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and deployment
+      description: Optional, but helpful for behavior questions.
+      placeholder: Chrome 140 on macOS, current production deployment
+    validations:
+      required: false
