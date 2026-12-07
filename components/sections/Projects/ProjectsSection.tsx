@@ -15,7 +15,12 @@ import {
   MONTH_OPTIONS,
   YEAR_OPTIONS,
 } from "@/constants/resume-defaults";
-import { cleanWhitespace, isValidUrl, normalizeProfileUrl } from "@/utils/resumeValidation";
+import {
+  cleanMultilineWhitespace,
+  cleanWhitespace,
+  isValidUrl,
+  normalizeProfileUrl,
+} from "@/utils/resumeValidation";
 
 export function ProjectsSection() {
   const { resume, addProject, updateProject, removeProject, moveProject, duplicateProject } = useResume();
@@ -55,7 +60,9 @@ export function ProjectsSection() {
                   description: e.target.value.slice(0, MAX_PROJECT_DESCRIPTION_LENGTH),
                 })
               }
-              onBlur={() => updateProject(entry.id, { description: cleanWhitespace(entry.description) })}
+              onBlur={() =>
+                updateProject(entry.id, { description: cleanMultilineWhitespace(entry.description) })
+              }
               maxLength={MAX_PROJECT_DESCRIPTION_LENGTH}
               rows={8}
               placeholder={

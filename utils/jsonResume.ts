@@ -23,6 +23,19 @@ import {
 import type { ParsedResumeResult } from "./resumeParser";
 import { cleanWhitespace, normalizeProfileUrl } from "./resumeValidation";
 
+const MONTH_NAMES = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+function formatJsonResumeDate(year: string, month: string): string | undefined {
+  if (!year.trim()) return undefined;
+  const monthIndex = MONTH_NAMES.findIndex(
+    (name) => name.toLowerCase() === month.trim().slice(0, 3).toLowerCase()
+  );
+  return monthIndex === -1 ? year.trim() : `${year.trim()}-${String(monthIndex + 1).padStart(2, "0")}`;
+}
+
 /**
  * Standard JSON Resume Schema (v1.0.0) exporter.
  * Conforms to https://jsonresume.org/schema/
@@ -90,18 +103,8 @@ export function exportToJsonResume(resume: Resume): Record<string, unknown> {
       position: exp.role,
       location: exp.location || undefined,
       summary: exp.description,
-      startDate: exp.startYear
-        ? exp.startMonth
-          ? `${exp.startYear}-${exp.startMonth}`
-          : exp.startYear
-        : undefined,
-      endDate: exp.current
-        ? undefined
-        : exp.endYear
-          ? exp.endMonth
-            ? `${exp.endYear}-${exp.endMonth}`
-            : exp.endYear
-          : undefined,
+      startDate: formatJsonResumeDate(exp.startYear, exp.startMonth),
+      endDate: exp.current ? undefined : formatJsonResumeDate(exp.endYear, exp.endMonth),
     })),
     education: educationEnabled
       ? education.map((edu) => ({
@@ -110,16 +113,8 @@ export function exportToJsonResume(resume: Resume): Record<string, unknown> {
           area: edu.branch,
           score: edu.grade,
           location: edu.location || undefined,
-          startDate: edu.startYear
-            ? edu.startMonth
-              ? `${edu.startYear}-${edu.startMonth}`
-              : edu.startYear
-            : undefined,
-          endDate: edu.endYear
-            ? edu.endMonth
-              ? `${edu.endYear}-${edu.endMonth}`
-              : edu.endYear
-            : undefined,
+          startDate: formatJsonResumeDate(edu.startYear, edu.startMonth),
+          endDate: formatJsonResumeDate(edu.endYear, edu.endMonth),
         }))
       : [],
     skills: (resume.skillCategories ?? []).filter((cat) => (skillsByCategory[cat.id] ?? []).length > 0).map((cat) => ({
@@ -131,24 +126,14 @@ export function exportToJsonResume(resume: Resume): Record<string, unknown> {
       description: p.description,
       keywords: p.techStack ? p.techStack.split(",").map((t) => t.trim()).filter(Boolean) : [],
       url: p.liveUrl || p.githubUrl || undefined,
-      startDate:
-        p.showDates && p.startYear
-          ? p.startMonth
-            ? `${p.startYear}-${p.startMonth}`
-            : p.startYear
-          : undefined,
-      endDate:
-        p.showDates && !p.current && p.endYear
-          ? p.endMonth
-            ? `${p.endYear}-${p.endMonth}`
-            : p.endYear
-          : undefined,
+      startDate: p.showDates ? formatJsonResumeDate(p.startYear, p.startMonth) : undefined,
+      endDate: p.showDates && !p.current ? formatJsonResumeDate(p.endYear, p.endMonth) : undefined,
     })),
     certificates: certificationsEnabled
       ? certifications.map((c) => ({
           name: c.name,
           issuer: c.organization,
-          date: c.year ? (c.month ? `${c.year}-${c.month}` : c.year) : undefined,
+          date: formatJsonResumeDate(c.year, c.month),
         }))
       : [],
     languages: languagesEnabled
@@ -176,11 +161,6 @@ export function downloadJsonResume(resume: Resume, filename?: string): void {
   downloadBlob(blob, `${safeName}.json`);
 }
 
-
-const MONTH_NAMES = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 
 const VALID_SECTION_IDS = new Set<string>(DEFAULT_SECTION_ORDER);
 

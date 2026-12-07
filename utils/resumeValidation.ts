@@ -58,6 +58,16 @@ export function cleanWhitespace(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }
 
+export function cleanMultilineWhitespace(value: string): string {
+  return value
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 /**
  * Trims and lowercases an email address on blur. Email addresses are
  * effectively case-insensitive in practice (virtually no real mail
