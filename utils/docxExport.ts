@@ -78,9 +78,32 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     : resume.classicFont === "computer-modern"
     ? "CMU Serif"
     : "Times New Roman";
-  const compact = layout === "one" || resume.density === "compact";
-  const bodySize = compact ? 19 : 22; // half-points: 19 = 9.5pt, 22 = 11pt
-  const spacingAfter = compact ? (isModern ? 60 : 80) : (isModern ? 100 : 140);
+  const isCompact = layout === "one" || resume.density === "compact";
+  const isRelaxed = !isCompact && resume.density === "relaxed";
+  // Half-points: 19 = 9.5pt, 22 = 11pt, 24 = 12pt.
+  const bodySize = isCompact ? 19 : isRelaxed ? 24 : 22;
+  const spacingAfter = isCompact
+    ? (isModern ? 60 : 80)
+    : isRelaxed
+      ? (isModern ? 130 : 180)
+      : (isModern ? 100 : 140);
+  const nameSize = isCompact ? 32 : isRelaxed ? 42 : 38;
+  const titleAfter = isCompact ? 20 : isRelaxed ? 60 : 40;
+  const contactAfter = isModern
+    ? (isCompact ? 100 : isRelaxed ? 160 : 120)
+    : (isCompact ? 160 : isRelaxed ? 260 : 200);
+  const sectionTitleAfter = isModern
+    ? (isCompact ? 40 : isRelaxed ? 80 : 60)
+    : (isCompact ? 60 : isRelaxed ? 100 : 80);
+  const sectionTitleSize = isModern
+    ? (isCompact ? 18 : isRelaxed ? 21 : 19)
+    : (isCompact ? 19 : isRelaxed ? 22 : 20);
+  const bodyParagraphAfter = isCompact ? 20 : isRelaxed ? 60 : 40;
+  const bulletAfter = isCompact ? 10 : isRelaxed ? 40 : 20;
+  const entryCellBottom = isCompact ? 10 : isRelaxed ? 30 : 20;
+  const entryCellSide = isCompact ? 80 : isRelaxed ? 160 : 120;
+  const pageMarginVertical = isCompact ? 620 : isRelaxed ? 900 : 800;
+  const pageMarginHorizontal = isCompact ? 700 : isRelaxed ? 1000 : 900;
 
   const {
     personal,
@@ -105,7 +128,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
   } = resume;
 
   const contactSeparator = isModern ? "  •  " : "  |  ";
-  const contactSize = compact ? 16 : 18;
+  const contactSize = isCompact ? 16 : isRelaxed ? 20 : 18;
   const contactChildren: ParagraphChild[] = [];
   getContactItems(personal).forEach((item, index) => {
     if (index > 0) {
@@ -127,12 +150,12 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     new Paragraph({
       heading: HeadingLevel.TITLE,
       alignment: isModern ? "left" : "center",
-      spacing: { after: 40 },
+      spacing: { after: titleAfter },
       children: [
         new TextRun({
           text: (personal.fullName || "Your Name").toUpperCase(),
           bold: true,
-          size: compact ? 32 : 38,
+          size: nameSize,
           color: COLOR_BLACK,
         }),
       ],
@@ -143,7 +166,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     children.push(
       new Paragraph({
         alignment: isModern ? "left" : "center",
-        spacing: { after: isModern ? 120 : 200 },
+        spacing: { after: contactAfter },
         border: isModern
           ? { bottom: { style: BorderStyle.SINGLE, size: 6, color: "CCCCCC", space: 4 } }
           : undefined,
@@ -154,7 +177,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
 
   const sectionTitle = (title: string) =>
     new Paragraph({
-      spacing: { before: spacingAfter, after: isModern ? 60 : 80 },
+      spacing: { before: spacingAfter, after: sectionTitleAfter },
       border: {
         bottom: {
           style: BorderStyle.SINGLE,
@@ -167,7 +190,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
         new TextRun({
           text: title.toUpperCase(),
           bold: true,
-          size: isModern ? 19 : 20,
+          size: sectionTitleSize,
           color: COLOR_BLACK,
           characterSpacing: isModern ? 16 : 32,
         }),
@@ -178,7 +201,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     const lines = text.replace(/\r\n?/g, "\n").split("\n");
     while (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
     return new Paragraph({
-      spacing: { after: 40 },
+      spacing: { after: bodyParagraphAfter },
       children: lines.map(
         (line, index) =>
           new TextRun({
@@ -197,7 +220,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
       (line) =>
         new Paragraph({
           bullet: { level: 0 },
-          spacing: { after: 20 },
+          spacing: { after: bulletAfter },
           children: [new TextRun({ text: line, size: bodySize, color: COLOR_BODY })],
         })
     );
@@ -256,7 +279,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
           children: [
             new TableCell({
               width: { size: 70, type: WidthType.PERCENTAGE },
-              margins: { top: 0, bottom: 20, left: 0, right: 120 },
+              margins: { top: 0, bottom: entryCellBottom, left: 0, right: entryCellSide },
               children: [
                 new Paragraph({
                   children: [
@@ -286,7 +309,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
             }),
             new TableCell({
               width: { size: 30, type: WidthType.PERCENTAGE },
-              margins: { top: 0, bottom: 20, left: 120, right: 0 },
+              margins: { top: 0, bottom: entryCellBottom, left: entryCellSide, right: 0 },
               children: rightChildren,
             }),
           ],
@@ -743,10 +766,10 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
         properties: {
           page: {
             margin: {
-              top: compact ? 620 : 800,
-              bottom: compact ? 620 : 800,
-              left: compact ? 700 : 900,
-              right: compact ? 700 : 900,
+              top: pageMarginVertical,
+              bottom: pageMarginVertical,
+              left: pageMarginHorizontal,
+              right: pageMarginHorizontal,
             },
           },
         },

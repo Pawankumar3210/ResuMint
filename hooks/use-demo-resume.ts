@@ -39,14 +39,16 @@ export function useDemoResume() {
     demoLoadState.active = true;
 
     try {
-      // Preserve the user's active template selection, typography, density, and one-page fit mode
+      // Preserve the active template only; the demo always previews its
+      // own typography and density so first-time users see the intended
+      // Computer Modern / Compact starting point.
       let building: Resume = {
         ...EMPTY_RESUME,
         template: resume.template,
         onePageFit: resume.onePageFit,
-        classicFont: resume.classicFont,
-        modernFont: resume.modernFont,
-        density: resume.density,
+        classicFont: DEMO_RESUME.classicFont,
+        modernFont: DEMO_RESUME.modernFont,
+        density: DEMO_RESUME.density,
       };
       setResume(building);
 
@@ -69,9 +71,6 @@ export function useDemoResume() {
   }, [
     resume.template,
     resume.onePageFit,
-    resume.classicFont,
-    resume.modernFont,
-    resume.density,
     setResume,
   ]);
 

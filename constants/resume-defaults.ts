@@ -104,9 +104,9 @@ export const MODERN_FONTS: { id: ModernFont; label: string; fontFamily: string }
 ];
 
 export const DENSITY_OPTIONS: { id: ResumeDensity; label: string; description: string }[] = [
-  { id: "compact", label: "Compact", description: "Tighter margins & spacing" },
-  { id: "standard", label: "Standard", description: "Balanced default spacing" },
-  { id: "relaxed", label: "Relaxed", description: "Airy, open line spacing" },
+  { id: "compact", label: "Compact", description: "Smaller type, tighter margins" },
+  { id: "standard", label: "Standard", description: "Balanced type & spacing" },
+  { id: "relaxed", label: "Relaxed", description: "Larger type, generous spacing" },
 ];
 
 export const SECTION_META: Record<
@@ -130,26 +130,23 @@ export const SECTION_META: Record<
 
 /** Relative weight each section contributes to overall Resume Completion.
  *  Sums to 100. Core sections (personal, education, experience, etc.)
- *  are weighted higher than optional flourishes (declaration, custom).
- *  Adding "custom2" took a point from custom to make room while keeping
- *  the total at 100. */
-/** Relative weight each section contributes to overall Resume Completion.
- *  Sums to 100. Core sections (personal, education, experience, etc.)
- *  are weighted higher than optional flourishes. Declaration and custom
- *  sections are deliberately weighted 0 -- a resume with every normal
- *  section filled in should read as 100%, even if an optional signature
- *  block or custom section is unused. Declaration's 4 points were
- *  redistributed to personal/education/experience. */
+ *  are weighted higher than optional flourishes. Declaration, custom,
+ *  and languages are deliberately weighted 0 -- a resume with every
+ *  normal section filled in should read as 100%, even if the optional
+ *  signature block, custom section, or languages list is unused.
+ *  Declaration's 4 points went to personal/education/experience;
+ *  languages' 4 points were redistributed across personal/education/
+ *  experience/projects. */
 export const SECTION_WEIGHTS: Record<SectionId, number> = {
-  personal: 18,
+  personal: 19,
   summary: 10,
-  education: 17,
-  experience: 17,
-  projects: 10,
+  education: 18,
+  experience: 18,
+  projects: 11,
   skills: 10,
   certifications: 7,
   achievements: 7,
-  languages: 4,
+  languages: 0,
   declaration: 0,
   custom: 0,
   custom2: 0,

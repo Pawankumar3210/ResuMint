@@ -160,6 +160,12 @@ export function ResumePaper({ resume }: { resume: Resume }) {
   const expTypeClass = isCompact ? "text-[9px] font-semibold text-black" : isRelaxed ? "text-[10.5px] font-semibold text-black" : "text-[10px] font-semibold text-black";
   const techStackClass = isCompact ? "text-[9.5px] text-zinc-600" : isRelaxed ? "text-[11px] text-zinc-600" : "text-[10.5px] text-zinc-600";
   const skillLabelClass = isCompact ? "text-[9.5px]" : isRelaxed ? "text-[10.5px]" : "text-[10px]";
+  const modernEduTitleClass = isCompact ? "text-[9.5px]" : isRelaxed ? "text-[11px]" : "text-[10px]";
+  const modernEduSubClass = isCompact ? "text-[8.5px]" : isRelaxed ? "text-[10px]" : "text-[9px]";
+  const modernMetaClass = isCompact ? "text-[7.5px]" : isRelaxed ? "text-[9px]" : "text-[8px]";
+  const modernCertTitleClass = isCompact ? "text-[9px]" : isRelaxed ? "text-[10.5px]" : "text-[9.5px]";
+  const modernSkillLabelClass = isCompact ? "text-[9px]" : isRelaxed ? "text-[10.5px]" : "text-[9.5px]";
+  const modernHeaderPbClass = isCompact ? "pb-[6px]" : isRelaxed ? "pb-[10px]" : "pb-[8px]";
   const sigClass = isCompact ? "text-[8px]" : isRelaxed ? "text-[9.5px]" : "text-[9px]";
   const headerPbClass = isCompact ? "pb-[6px]" : isRelaxed ? "pb-[10px]" : "pb-[8px]";
   const decSignatureGap = isCompact ? "mt-[8px]" : isRelaxed ? "mt-[15px]" : "mt-[12px]";
@@ -223,12 +229,12 @@ export function ResumePaper({ resume }: { resume: Resume }) {
               <div key={e.id} className={`flex flex-col ${entryInnerGap}`}>
                 {isModern ? (
                   <>
-                    <p className="min-w-0 font-bold text-zinc-950 text-[10px] leading-tight">
+                    <p className={`min-w-0 font-bold text-zinc-950 leading-tight ${modernEduTitleClass}`}>
                       {e.degree || "Degree"}
                       {e.branch && <span className="font-medium text-zinc-700">, {e.branch}</span>}
                     </p>
                     <div className="flex items-baseline justify-between gap-[16px]">
-                      <p className="min-w-0 flex-1 break-words text-zinc-700 font-medium text-[9px]">
+                      <p className={`min-w-0 flex-1 break-words text-zinc-700 font-medium ${modernEduSubClass}`}>
                         {e.institution || "Institution"}
                       </p>
                       {e.location?.trim() && (
@@ -237,7 +243,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
                         </span>
                       )}
                     </div>
-                    <div className="flex items-baseline justify-between gap-[6px] text-[8px] text-zinc-500">
+                    <div className={`flex items-baseline justify-between gap-[6px] text-zinc-500 ${modernMetaClass}`}>
                       <span className="min-w-0 break-words font-semibold text-black">
                         {formatDateRange(e.startMonth, e.startYear, e.endMonth, e.endYear)}
                       </span>
@@ -380,7 +386,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
             const label = cat.label;
             return isModern ? (
               <div key={cat.id} className="flex flex-col">
-                <span className="font-semibold text-zinc-950 text-[9.5px]">
+                <span className={`font-semibold text-zinc-950 ${modernSkillLabelClass}`}>
                   {label}
                 </span>
                 <span className={`${skillLabelClass} text-zinc-700 leading-snug`}>
@@ -413,10 +419,10 @@ export function ResumePaper({ resume }: { resume: Resume }) {
               <div key={c.id} className="flex flex-col">
                 {isModern ? (
                   <>
-                    <p className="min-w-0 font-bold text-zinc-950 text-[9.5px] leading-tight">
+                    <p className={`min-w-0 font-bold text-zinc-950 leading-tight ${modernCertTitleClass}`}>
                       {c.name || "Certification"}
                     </p>
-                    <div className="flex items-baseline justify-between gap-[6px] text-[8px] text-zinc-500">
+                    <div className={`flex items-baseline justify-between gap-[6px] text-zinc-500 ${modernMetaClass}`}>
                       <span className="min-w-0 break-words">{c.organization}</span>
                       <span className="shrink-0 whitespace-nowrap font-semibold text-black">{joinNonEmpty([c.month, c.year])}</span>
                     </div>
@@ -542,7 +548,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
     >
       {/* Header -- full-width for both per user selection */}
       {isModern ? (
-        <header className="flex flex-col gap-1 pb-2.5 border-b border-zinc-300">
+        <header className={`flex flex-col gap-1 border-b border-zinc-300 ${modernHeaderPbClass}`}>
           <PlaceholderText
             as="h1"
             value={personal.fullName}
