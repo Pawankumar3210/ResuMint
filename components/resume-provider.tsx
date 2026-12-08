@@ -26,6 +26,7 @@ import type { SavedResume, ResumeStore } from "@/types/resume-store";
 import { EMPTY_RESUME, DEFAULT_RESUME_STORE, migrateResumeStore } from "@/constants/resume-defaults";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { createId } from "@/lib/id";
+import { buildUniqueResumeName } from "@/utils/resumeNames";
 import { downloadResumeBackup } from "@/utils/resumeBackup";
 
 export interface ResumeContextValue {
@@ -40,6 +41,7 @@ export interface ResumeContextValue {
   activeResumeId: string;
   switchResume: (id: string) => void;
   createResume: (name?: string) => void;
+  createResumeFrom: (data: Resume, name?: string) => void;
   duplicateResume: (id: string) => void;
   renameResume: (id: string, name: string) => void;
   deleteResume: (id: string) => void;
@@ -385,6 +387,28 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
     [setStoreRaw]
   );
 
+  const createResumeFrom = useCallback(
+    (data: Resume, name?: string) => {
+      const id = createId();
+      setStoreRaw((prevStore) => {
+        const desiredName =
+          name?.trim() || data.personal.fullName.trim() || `Resume ${prevStore.resumes.length + 1}`;
+        const uniqueName = buildUniqueResumeName(
+          prevStore.resumes.map((resume) => resume.name),
+          desiredName
+        );
+        return {
+          resumes: [
+            ...prevStore.resumes,
+            { id, name: uniqueName, data, updatedAt: Date.now() },
+          ],
+          activeId: id,
+        };
+      });
+    },
+    [setStoreRaw]
+  );
+
   const duplicateResume = useCallback(
     (id: string) => {
       const newId = createId();
@@ -449,6 +473,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       activeResumeId,
       switchResume,
       createResume,
+      createResumeFrom,
       duplicateResume,
       renameResume,
       deleteResume,
@@ -672,6 +697,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       activeResumeId,
       switchResume,
       createResume,
+      createResumeFrom,
       duplicateResume,
       renameResume,
       deleteResume,
