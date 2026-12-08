@@ -6,8 +6,9 @@
 // requests are kept up to date with stale-while-revalidate. This is what
 // lets the builder itself work offline, not just the empty page shell.
 
-const CACHE_NAME = "resumint-v4";
+const CACHE_NAME = "resumint-v5";
 const APP_SHELL = "/";
+const BUILD_ASSET_MANIFEST = "/sw-assets.json";
 
 const STATIC_ASSETS = [
   "/manifest.json",
@@ -25,6 +26,10 @@ const STATIC_ASSETS = [
   "/fonts/CMUSerif-Bold.woff2",
   "/fonts/CMUSerif-Italic.woff2",
   "/fonts/CMUSerif-BoldItalic.woff2",
+  "/fonts/CMUSerif-Regular.ttf",
+  "/fonts/CMUSerif-Bold.ttf",
+  "/fonts/CMUSerif-Italic.ttf",
+  "/fonts/CMUSerif-BoldItalic.ttf",
   "/fonts/EBGaramond-Regular.woff",
   "/fonts/EBGaramond-Medium.woff",
   "/fonts/EBGaramond-SemiBold.woff",
@@ -93,9 +98,29 @@ async function cacheUrl(cache, url) {
   }
 }
 
+async function fetchBuildAssets() {
+  try {
+    const response = await fetch(BUILD_ASSET_MANIFEST, { cache: "no-store" });
+    if (!response.ok) return [];
+    const assets = await response.json();
+    return Array.isArray(assets) ? assets.filter((asset) => typeof asset === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 async function precache() {
   const cache = await caches.open(CACHE_NAME);
-  const urls = new Set([APP_SHELL, ...STATIC_ASSETS]);
+  const urls = new Set([APP_SHELL, ...STATIC_ASSETS, BUILD_ASSET_MANIFEST]);
+
+  for (const asset of await fetchBuildAssets()) {
+    try {
+      const url = new URL(asset, self.location.origin);
+      if (url.origin === self.location.origin) urls.add(`${url.pathname}${url.search}`);
+    } catch {
+      // Ignore malformed entries in the generated manifest.
+    }
+  }
 
   try {
     const shell = await fetch(APP_SHELL, { cache: "reload" });
