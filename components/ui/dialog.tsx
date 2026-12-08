@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+let openDialogCount = 0;
+let originalBodyOverflow = "";
+const dialogStack: string[] = [];
+const dialogPanels = new Map<string, HTMLElement>();
 
 interface DialogProps {
   open: boolean;
@@ -39,13 +44,37 @@ export function Dialog({
   hideCloseButton = false,
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const dialogId = useId();
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
 
+    previouslyFocusedRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    dialogStack.push(dialogId);
+    if (panelRef.current) dialogPanels.set(dialogId, panelRef.current);
+    openDialogCount += 1;
+    if (openDialogCount === 1) {
+      originalBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
+      // Only the topmost dialog reacts to keyboard shortcuts. Otherwise
+      // Escape in a nested confirmation would close both dialogs.
+      if (dialogStack[dialogStack.length - 1] !== dialogId) return;
+
       if (e.key === "Escape") {
-        onClose();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onCloseRef.current();
         return;
       }
       if (e.key !== "Tab" || !panelRef.current) return;
@@ -53,12 +82,21 @@ export function Dialog({
       // Basic focus trap: cycle Tab/Shift+Tab within the dialog's
       // focusable elements so background content is never reachable
       // while the dialog is open.
-      const focusable = panelRef.current.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
+      const focusable = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((element) => element.offsetParent !== null);
       if (focusable.length === 0) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (active === panelRef.current || !panelRef.current.contains(active)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+        return;
+      }
 
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
@@ -70,10 +108,33 @@ export function Dialog({
     };
 
     document.addEventListener("keydown", onKeyDown);
-    // Focus the panel so Escape and Tab work immediately without a click.
     panelRef.current?.focus();
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      const stackIndex = dialogStack.lastIndexOf(dialogId);
+      if (stackIndex >= 0) dialogStack.splice(stackIndex, 1);
+      dialogPanels.delete(dialogId);
+      openDialogCount = Math.max(0, openDialogCount - 1);
+      if (openDialogCount === 0) {
+        document.body.style.overflow = originalBodyOverflow;
+      }
+
+      const previous = previouslyFocusedRef.current;
+      const canRestorePrevious =
+        previous &&
+        previous.isConnected &&
+        previous !== document.body &&
+        !(previous instanceof HTMLButtonElement && previous.disabled);
+      if (canRestorePrevious) {
+        previous.focus({ preventScroll: true });
+        return;
+      }
+
+      const topDialogId = dialogStack[dialogStack.length - 1];
+      dialogPanels.get(topDialogId)?.focus({ preventScroll: true });
+    };
+  }, [open, dialogId]);
 
   if (typeof document === "undefined") return null;
 
@@ -125,7 +186,7 @@ export function Dialog({
                 type="button"
                 onClick={onClose}
                 aria-label="Close dialog"
-                className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-button text-foreground-secondary transition-colors hover:bg-muted hover:text-foreground"
+                className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-button text-foreground-secondary transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <X size={16} />
               </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useId, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Check, Copy, Trash2, Plus, Pencil, Download, Upload } from "lucide-react";
 import { useResume } from "@/hooks/use-resume";
@@ -36,12 +36,15 @@ export function ResumeSwitcher() {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
+  const triggerOriginRef = useRef<{ top: number; left: number } | null>(null);
+  const menuId = useId();
 
   const activeResume = resumes.find((r) => r.id === activeResumeId);
 
-  const close = useCallback(() => {
+  const close = useCallback((restoreFocus = false) => {
     setOpen(false);
     setRenamingId(null);
+    if (restoreFocus) requestAnimationFrame(() => triggerRef.current?.focus());
   }, []);
 
   // Positioned via the trigger's own viewport rect + `position: fixed`,
@@ -56,9 +59,24 @@ export function ResumeSwitcher() {
   useEffect(() => {
     if (!open || !triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
+    triggerOriginRef.current = { top: rect.top, left: rect.left };
     const left = Math.min(rect.left, window.innerWidth - DROPDOWN_WIDTH - VIEWPORT_MARGIN);
     setCoords({ top: rect.bottom + 6, left: Math.max(VIEWPORT_MARGIN, left) });
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !coords) return;
+    const frame = requestAnimationFrame(() => {
+      const selected = dropdownRef.current?.querySelector<HTMLElement>(
+        '[role="menuitemradio"][aria-checked="true"]'
+      );
+      const first = dropdownRef.current?.querySelector<HTMLElement>(
+        '[role="menuitemradio"], [role="menuitem"]'
+      );
+      (selected ?? first)?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, coords]);
 
   useEffect(() => {
     if (!open) return;
@@ -74,14 +92,22 @@ export function ResumeSwitcher() {
       close();
     }
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") close(true);
     }
-    // A scroll anywhere (the page, or the builder panel's own internal
-    // section list) can move the trigger relative to the viewport --
-    // closing rather than repositioning keeps this simple and avoids any
-    // chance of the dropdown drifting away from its trigger mid-scroll.
+    // A scroll that moves the trigger would leave the fixed dropdown
+    // behind. Scrolls elsewhere (including focus-induced and dialog
+    // scroll-lock changes) leave it aligned, so keep the menu open.
     function handleScroll() {
-      close();
+      const rect = triggerRef.current?.getBoundingClientRect();
+      const origin = triggerOriginRef.current;
+      if (
+        !rect ||
+        !origin ||
+        Math.abs(rect.top - origin.top) > 1 ||
+        Math.abs(rect.left - origin.left) > 1
+      ) {
+        close();
+      }
     }
 
     document.addEventListener("pointerdown", handlePointerDown);
@@ -95,6 +121,28 @@ export function ResumeSwitcher() {
       window.removeEventListener("resize", handleScroll);
     };
   }, [open, close]);
+
+  const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).tagName === "INPUT") return;
+    const items = Array.from(
+      dropdownRef.current?.querySelectorAll<HTMLElement>(
+        '[role="menuitemradio"]:not([disabled]), [role="menuitem"]:not([disabled])'
+      ) ?? []
+    );
+    if (items.length === 0) return;
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowDown") nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
+    if (event.key === "ArrowUp") nextIndex = currentIndex < 0 ? items.length - 1 : (currentIndex - 1 + items.length) % items.length;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = items.length - 1;
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      items[nextIndex].focus({ preventScroll: true });
+    }
+  };
 
   const commitRename = (id: string) => {
     renameResume(id, renameDraft);
@@ -140,11 +188,20 @@ export function ResumeSwitcher() {
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-haspopup="listbox"
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
+        aria-haspopup="menu"
+        aria-controls={open ? menuId : undefined}
         aria-expanded={open}
-        className="flex max-w-[130px] items-center gap-1.5 rounded-button border border-glass-border
+        aria-label={`Resume list: ${activeResume?.name ?? "My Resume"}`}
+        className="flex min-h-11 max-w-[130px] items-center gap-1.5 rounded-button border border-glass-border
                    bg-muted/50 px-3 py-2 text-sm font-medium text-foreground transition-colors
-                   hover:bg-muted sm:max-w-[180px]"
+                   hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
+                   sm:max-w-[180px]"
       >
         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
         <span className="truncate">{activeResume?.name ?? "My Resume"}</span>
@@ -163,7 +220,10 @@ export function ResumeSwitcher() {
         createPortal(
           <div
             ref={dropdownRef}
-            role="listbox"
+            id={menuId}
+            role="menu"
+            aria-label="Saved resumes"
+            onKeyDown={handleMenuKeyDown}
             style={{ position: "fixed", top: coords.top, left: coords.left, width: DROPDOWN_WIDTH }}
             className="z-[60] rounded-input border border-border bg-popover p-1.5 text-popover-foreground shadow-2xl"
           >
@@ -172,7 +232,12 @@ export function ResumeSwitcher() {
                 const isActive = r.id === activeResumeId;
                 const isRenaming = renamingId === r.id;
                 return (
-                  <div key={r.id} className="group flex items-center gap-1 rounded-button transition-colors hover:bg-muted/60">
+                  <div
+                    key={r.id}
+                    role="group"
+                    aria-label={r.name}
+                    className="group flex items-center gap-1 rounded-button transition-colors hover:bg-muted/60"
+                  >
                     {isRenaming ? (
                       <input
                         autoFocus
@@ -189,14 +254,14 @@ export function ResumeSwitcher() {
                     ) : (
                       <button
                         type="button"
-                        role="option"
-                        aria-selected={isActive}
+                        role="menuitemradio"
+                        aria-checked={isActive}
                         onClick={() => {
                           switchResume(r.id);
-                          close();
+                          close(true);
                         }}
-                        className="flex flex-1 items-center gap-2 rounded-button px-2.5 py-1.5
-                                   text-left text-sm text-foreground"
+                        className="flex min-h-10 flex-1 items-center gap-2 rounded-button px-2.5 py-1.5
+                                   text-left text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         <Check
                           size={13}
@@ -211,33 +276,39 @@ export function ResumeSwitcher() {
                       <div className="flex shrink-0 items-center gap-0.5 pr-1 opacity-45 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                         <button
                           type="button"
+                          role="menuitem"
                           onClick={() => {
                             setRenamingId(r.id);
                             setRenameDraft(r.name);
                           }}
                           aria-label={`Rename ${r.name}`}
-                          className="flex h-6 w-6 items-center justify-center rounded-button
-                                     text-foreground-secondary hover:bg-muted hover:text-foreground"
+                          className="flex h-9 w-9 items-center justify-center rounded-button
+                                     text-foreground-secondary hover:bg-muted hover:text-foreground
+                                     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         >
                           <Pencil size={12} />
                         </button>
                         <button
                           type="button"
+                          role="menuitem"
                           onClick={() => duplicateResume(r.id)}
                           aria-label={`Duplicate ${r.name}`}
-                          className="flex h-6 w-6 items-center justify-center rounded-button
-                                     text-foreground-secondary hover:bg-muted hover:text-foreground"
+                          className="flex h-9 w-9 items-center justify-center rounded-button
+                                     text-foreground-secondary hover:bg-muted hover:text-foreground
+                                     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         >
                           <Copy size={12} />
                         </button>
                         <button
                           type="button"
+                          role="menuitem"
                           onClick={() => setDeleteTarget({ id: r.id, name: r.name })}
                           disabled={resumes.length <= 1}
                           aria-label={`Delete ${r.name}`}
                           title={resumes.length <= 1 ? "Can't delete your only resume" : undefined}
-                          className="flex h-6 w-6 items-center justify-center rounded-button
+                          className="flex h-9 w-9 items-center justify-center rounded-button
                                      text-foreground-secondary hover:bg-error/15 hover:text-error
+                                     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
                                      disabled:pointer-events-none disabled:opacity-30"
                         >
                           <Trash2 size={12} />
@@ -249,36 +320,42 @@ export function ResumeSwitcher() {
               })}
             </div>
 
-            <div className="my-1.5 h-px bg-glass-border" />
+            <div role="separator" className="my-1.5 h-px bg-glass-border" />
 
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 createResume();
-                close();
+                close(true);
                 showToast("New resume created", "success");
               }}
-              className="flex w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
-                         text-sm font-medium text-primary hover:bg-muted"
+              className="flex min-h-10 w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
+                         text-sm font-medium text-primary hover:bg-muted
+                         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <Plus size={14} /> New Resume
             </button>
 
-            <div className="my-1.5 h-px bg-glass-border" />
+            <div role="separator" className="my-1.5 h-px bg-glass-border" />
 
             <button
               type="button"
+              role="menuitem"
               onClick={handleBackup}
-              className="flex w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
-                         text-sm text-foreground-secondary hover:bg-muted hover:text-foreground"
+              className="flex min-h-10 w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
+                         text-sm text-foreground-secondary hover:bg-muted hover:text-foreground
+                         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <Download size={14} /> Back up all resumes
             </button>
             <button
               type="button"
+              role="menuitem"
               onClick={openRestorePicker}
-              className="flex w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
-                         text-sm text-foreground-secondary hover:bg-muted hover:text-foreground"
+              className="flex min-h-10 w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
+                         text-sm text-foreground-secondary hover:bg-muted hover:text-foreground
+                         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <Upload size={14} /> Restore from backup
             </button>
