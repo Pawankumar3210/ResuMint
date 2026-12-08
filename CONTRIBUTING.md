@@ -108,7 +108,7 @@ Run the required checks before opening a pull request:
 ```bash
 npx tsc --noEmit
 npm run lint
-npm run test:ats
+npm test
 npm run build
 ```
 

@@ -27,7 +27,7 @@ Add before and after visuals for UI changes. Redact personal resume data.
 
 - [ ] `npx tsc --noEmit`
 - [ ] `npm run lint`
-- [ ] `npm run test:ats`
+- [ ] `npm test`
 - [ ] `npm run build`
 - [ ] Tested light and dark themes
 - [ ] Tested desktop and mobile widths

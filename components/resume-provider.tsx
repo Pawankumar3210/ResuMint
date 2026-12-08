@@ -26,6 +26,7 @@ import type { SavedResume, ResumeStore } from "@/types/resume-store";
 import { EMPTY_RESUME, DEFAULT_RESUME_STORE, migrateResumeStore } from "@/constants/resume-defaults";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { createId } from "@/lib/id";
+import { downloadResumeBackup } from "@/utils/resumeBackup";
 
 export interface ResumeContextValue {
   resume: Resume;
@@ -42,6 +43,9 @@ export interface ResumeContextValue {
   duplicateResume: (id: string) => void;
   renameResume: (id: string, name: string) => void;
   deleteResume: (id: string) => void;
+  downloadBackup: () => string;
+  restoreBackup: (store: ResumeStore) => void;
+  storageError: boolean;
 
   updatePersonal: (patch: Partial<PersonalDetails>) => void;
   updateSummary: (patch: Partial<ProfessionalSummary>) => void;
@@ -130,7 +134,7 @@ interface History {
 }
 
 export function ResumeProvider({ children }: { children: React.ReactNode }) {
-  const { value: store, setValue: setStoreRaw, hydrated } = useLocalStorage<ResumeStore>(
+  const { value: store, setValue: setStoreRaw, hydrated, storageError } = useLocalStorage<ResumeStore>(
     STORAGE_KEY,
     DEFAULT_RESUME_STORE,
     migrateResumeStore
@@ -425,6 +429,17 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
     [setStoreRaw]
   );
 
+  const downloadBackup = useCallback(() => downloadResumeBackup(store), [store]);
+
+  const restoreBackup = useCallback(
+    (nextStore: ResumeStore) => {
+      historyRef.current.clear();
+      lastPushRef.current.clear();
+      setStoreRaw(nextStore);
+    },
+    [setStoreRaw]
+  );
+
   const value = useMemo<ResumeContextValue>(
     () => ({
       resume,
@@ -437,6 +452,9 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       duplicateResume,
       renameResume,
       deleteResume,
+      downloadBackup,
+      restoreBackup,
+      storageError,
 
       updatePersonal: (patch) => patchField("personal", patch),
       updateSummary: (patch) => patchField("summary", patch),
@@ -657,6 +675,9 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       duplicateResume,
       renameResume,
       deleteResume,
+      downloadBackup,
+      restoreBackup,
+      storageError,
       patchField,
       addEntry,
       updateEntry,

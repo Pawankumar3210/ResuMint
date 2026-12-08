@@ -102,6 +102,8 @@ Open the **Command Palette** (`Ctrl/Cmd + K`) for instant access to every action
 
 - **100% client-side.** No accounts, no database, no telemetry, no analytics.
 - Resume data lives exclusively in your browser's `localStorage`.
+- **Backup & Restore** — download every saved resume as one validated JSON backup, or restore it on another device.
+- **Storage Health Warning** — the builder clearly warns if browser storage is full or unavailable instead of silently losing changes.
 - All export and import processing happens entirely in your browser — nothing is ever uploaded.
 
 ---
@@ -137,7 +139,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run build` | Create an optimized production build |
 | `npm run start` | Serve the production build locally |
 | `npm run lint` | Run ESLint across the entire project |
-| `npm run test:ats` | Run the ATS analysis test suite |
+| `npm test` | Run all tests (ATS analysis + backup/restore) |
+| `npm run test:ats` | Run only the ATS analysis test suite |
 
 ---
 
@@ -285,7 +288,7 @@ guidelines before opening an issue or pull request.
    ```bash
    npx tsc --noEmit
    npm run lint
-   npm run test:ats
+   npm test
    npm run build
    ```
 4. Commit with a conventional message: `git commit -m "feat: add my feature"`

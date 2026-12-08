@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Check, Copy, Trash2, Plus, Pencil } from "lucide-react";
+import { ChevronDown, Check, Copy, Trash2, Plus, Pencil, Download, Upload } from "lucide-react";
 import { useResume } from "@/hooks/use-resume";
 import { useToast } from "@/hooks/use-toast";
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
+import type { ResumeStore } from "@/types/resume-store";
+import { MAX_RESUME_BACKUP_BYTES, parseResumeBackup } from "@/utils/resumeBackup";
 import { cn } from "@/lib/utils";
 
 const DROPDOWN_WIDTH = 288; // matches w-72 below
@@ -20,6 +22,8 @@ export function ResumeSwitcher() {
     duplicateResume,
     renameResume,
     deleteResume,
+    downloadBackup,
+    restoreBackup,
   } = useResume();
   const { showToast } = useToast();
 
@@ -28,8 +32,10 @@ export function ResumeSwitcher() {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
+  const [restoreTarget, setRestoreTarget] = useState<{ store: ResumeStore; fileName: string } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const backupInputRef = useRef<HTMLInputElement>(null);
 
   const activeResume = resumes.find((r) => r.id === activeResumeId);
 
@@ -93,6 +99,39 @@ export function ResumeSwitcher() {
   const commitRename = (id: string) => {
     renameResume(id, renameDraft);
     setRenamingId(null);
+  };
+
+  const handleBackup = () => {
+    try {
+      downloadBackup();
+      showToast(`Backup of ${resumes.length} ${resumes.length === 1 ? "resume" : "resumes"} downloaded`, "success");
+    } catch {
+      showToast("Couldn't create the backup. Try again.", "error");
+    }
+    close();
+  };
+
+  const openRestorePicker = () => {
+    close();
+    backupInputRef.current?.click();
+  };
+
+  const handleRestoreFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (file.size > MAX_RESUME_BACKUP_BYTES) {
+      showToast("That backup file is too large.", "error");
+      return;
+    }
+
+    try {
+      const store = parseResumeBackup(await file.text());
+      setRestoreTarget({ store, fileName: file.name });
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Couldn't read that backup file.", "error");
+    }
   };
 
   return (
@@ -224,9 +263,36 @@ export function ResumeSwitcher() {
             >
               <Plus size={14} /> New Resume
             </button>
+
+            <div className="my-1.5 h-px bg-glass-border" />
+
+            <button
+              type="button"
+              onClick={handleBackup}
+              className="flex w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
+                         text-sm text-foreground-secondary hover:bg-muted hover:text-foreground"
+            >
+              <Download size={14} /> Back up all resumes
+            </button>
+            <button
+              type="button"
+              onClick={openRestorePicker}
+              className="flex w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
+                         text-sm text-foreground-secondary hover:bg-muted hover:text-foreground"
+            >
+              <Upload size={14} /> Restore from backup
+            </button>
           </div>,
           document.body
         )}
+
+      <input
+        ref={backupInputRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={handleRestoreFile}
+      />
 
       <ConfirmDialog
         open={deleteTarget !== null}
@@ -241,6 +307,31 @@ export function ResumeSwitcher() {
           deleteTarget ? `"${deleteTarget.name}" will be permanently deleted. This can't be undone.` : ""
         }
         confirmLabel="Delete Resume"
+      />
+
+      <ConfirmDialog
+        open={restoreTarget !== null}
+        onClose={() => setRestoreTarget(null)}
+        onConfirm={() => {
+          if (!restoreTarget) return;
+          restoreBackup(restoreTarget.store);
+          showToast(
+            `Backup restored with ${restoreTarget.store.resumes.length} ${
+              restoreTarget.store.resumes.length === 1 ? "resume" : "resumes"
+            }`,
+            "success"
+          );
+          setRestoreTarget(null);
+        }}
+        title="Restore this backup?"
+        description={
+          restoreTarget
+            ? `This replaces all ${resumes.length} ${
+                resumes.length === 1 ? "resume" : "resumes"
+              } on this device with ${restoreTarget.store.resumes.length} from "${restoreTarget.fileName}". This can't be undone.`
+            : ""
+        }
+        confirmLabel="Restore Backup"
       />
     </div>
   );

@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ScanSearch, Upload } from "lucide-react";
+import { CloudOff, Download, HardDrive, ScanSearch, Upload } from "lucide-react";
 import { useCompletion } from "@/hooks/use-completion";
+import { useResume } from "@/hooks/use-resume";
 import { useRegisterAppAction } from "@/hooks/use-app-actions";
 import { useToast } from "@/hooks/use-toast";
 import { isProgrammaticLoadActive } from "@/lib/programmatic-load-state";
@@ -15,6 +16,7 @@ import { ResumeSwitcher } from "@/components/builder/resume-switcher";
 
 export function BuilderHeader() {
   const { percentage } = useCompletion();
+  const { hydrated, resumes, storageError, downloadBackup } = useResume();
   const [importOpen, setImportOpen] = useState(false);
   const [atsInsightsOpen, setAtsInsightsOpen] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
@@ -23,6 +25,15 @@ export function BuilderHeader() {
 
   useRegisterAppAction("openImportDialog", () => setImportOpen(true));
   useRegisterAppAction("openAtsInsights", () => setAtsInsightsOpen(true));
+
+  const handleBackup = () => {
+    try {
+      downloadBackup();
+      showToast(`Backup of ${resumes.length} ${resumes.length === 1 ? "resume" : "resumes"} downloaded`, "success");
+    } catch {
+      showToast("Couldn't create the backup. Try again.", "error");
+    }
+  };
 
   // Celebrate only a genuine transition into 100% during this session --
   // never on initial mount, even if the resume (e.g. restored from a
@@ -87,6 +98,32 @@ export function BuilderHeader() {
         </div>
         <ProgressBar value={percentage} />
         {showConfetti && <ConfettiBurst />}
+      </div>
+
+      <div aria-live="polite" className="min-h-4">
+        {storageError ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-error"
+          >
+            <span className="flex items-center gap-1.5">
+              <CloudOff size={12} className="shrink-0" />
+              Changes aren&apos;t being saved — browser storage is full or unavailable.
+            </span>
+            <button
+              type="button"
+              onClick={handleBackup}
+              className="flex items-center gap-1 rounded-button px-1.5 py-0.5 font-medium underline underline-offset-2 hover:bg-error/10"
+            >
+              <Download size={11} /> Back up now
+            </button>
+          </div>
+        ) : hydrated ? (
+          <span className="flex items-center gap-1.5 text-[11px] text-foreground-secondary">
+            <HardDrive size={12} className="shrink-0" />
+            Saved locally on this device
+          </span>
+        ) : null}
       </div>
 
       <ImportResumeDialog open={importOpen} onClose={() => setImportOpen(false)} />

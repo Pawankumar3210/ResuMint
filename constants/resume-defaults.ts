@@ -374,27 +374,34 @@ const LEGACY_STORAGE_KEY = "resumint:resume-draft";
  *  resume's `data` is passed through mergeResumeWithDefaults too, so a
  *  resume saved by an older version of the app is just as safe here as
  *  it already was for the single-resume case. */
-function mergeResumeStoreWithDefaults(loaded: unknown, fallback: ResumeStore): ResumeStore {
+export function normalizeResumeStore(loaded: unknown): ResumeStore | null {
   if (
-    loaded !== null &&
-    typeof loaded === "object" &&
-    Array.isArray((loaded as Partial<ResumeStore>).resumes) &&
-    (loaded as Partial<ResumeStore>).resumes!.length > 0
+    loaded === null ||
+    typeof loaded !== "object" ||
+    !Array.isArray((loaded as Partial<ResumeStore>).resumes) ||
+    (loaded as Partial<ResumeStore>).resumes!.length === 0
   ) {
-    const store = loaded as ResumeStore;
-    const resumes: SavedResume[] = store.resumes
-      .filter((r): r is SavedResume => !!r && typeof r === "object" && typeof r.id === "string")
-      .map((r) => ({
-        id: r.id,
-        name: typeof r.name === "string" && r.name.trim() ? r.name : "Untitled Resume",
-        data: mergeResumeWithDefaults(r.data, EMPTY_RESUME),
-        updatedAt: typeof r.updatedAt === "number" ? r.updatedAt : Date.now(),
-      }));
-    if (resumes.length === 0) return fallback;
-    const activeId = resumes.some((r) => r.id === store.activeId) ? store.activeId : resumes[0].id;
-    return { resumes, activeId };
+    return null;
   }
-  return fallback;
+
+  const store = loaded as ResumeStore;
+  const resumes: SavedResume[] = store.resumes
+    .filter((r): r is SavedResume => !!r && typeof r === "object" && typeof r.id === "string")
+    .map((r) => ({
+      id: r.id,
+      name: typeof r.name === "string" && r.name.trim() ? r.name : "Untitled Resume",
+      data: mergeResumeWithDefaults(r.data, EMPTY_RESUME),
+      updatedAt: typeof r.updatedAt === "number" ? r.updatedAt : Date.now(),
+    }));
+
+  if (resumes.length === 0) return null;
+
+  const activeId = resumes.some((r) => r.id === store.activeId) ? store.activeId : resumes[0].id;
+  return { resumes, activeId };
+}
+
+function mergeResumeStoreWithDefaults(loaded: unknown, fallback: ResumeStore): ResumeStore {
+  return normalizeResumeStore(loaded) ?? fallback;
 }
 
 /**

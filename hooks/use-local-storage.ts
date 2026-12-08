@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from "react";
 export function useLocalStorage<T>(key: string, initialValue: T, merge?: (loaded: unknown, fallback: T) => T) {
   const [value, setValue] = useState<T>(initialValue);
   const [hydrated, setHydrated] = useState(false);
+  const [storageError, setStorageError] = useState(false);
 
   useEffect(() => {
     // This IS the sync-from-external-system case the rule asks for:
@@ -28,7 +29,8 @@ export function useLocalStorage<T>(key: string, initialValue: T, merge?: (loaded
         setValue(merge ? merge(parsed, initialValue) : (parsed as T));
       }
     } catch {
-      // Corrupt or inaccessible storage -- fall back to initialValue silently.
+      // Corrupt or inaccessible storage -- fall back to initialValue.
+      setStorageError(true);
     } finally {
       setHydrated(true);
     }
@@ -38,9 +40,12 @@ export function useLocalStorage<T>(key: string, initialValue: T, merge?: (loaded
     if (!hydrated) return;
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setStorageError(false);
     } catch {
-      // Storage full or unavailable (e.g. private browsing) -- fail silently,
-      // per privacy-first spec we never want this to interrupt typing.
+      // Never interrupt typing, but expose the failure so the UI can warn
+      // that recent changes are not being saved.
+      setStorageError(true);
     }
   }, [key, value, hydrated]);
 
@@ -52,5 +57,5 @@ export function useLocalStorage<T>(key: string, initialValue: T, merge?: (loaded
     }
   }, [key]);
 
-  return { value, setValue, remove, hydrated } as const;
+  return { value, setValue, remove, hydrated, storageError } as const;
 }
