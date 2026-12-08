@@ -109,7 +109,7 @@ Open the **Command Palette** (`Ctrl/Cmd + K`) for instant access to every action
 ### 🌐 PWA & Offline
 
 - Installable as a Progressive Web App (PWA) on desktop and mobile.
-- Offline-capable via a custom service worker (`public/sw.js`).
+- After the first successful load, the app shell, fonts, PDF worker, and builder assets are precached — the full builder keeps working offline.
 
 ---
 

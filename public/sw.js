@@ -1,19 +1,139 @@
 // ResuMint service worker.
 //
-// Deliberately hand-written and minimal rather than using next-pwa --
-// that package has known reliability issues under Turbopack/Next 16 at
-// the time of writing. This uses a stale-while-revalidate strategy:
-// serve instantly from cache if available (which is also what makes the
-// app work offline), while refreshing the cache from the network in the
-// background. No build-time asset manifest is needed -- the cache is
-// built up organically from whatever the person actually visits.
+// Hand-written rather than built with next-pwa -- that package had known
+// reliability issues under Turbopack/Next 16. The app shell and the exact
+// assets it references are precached on install, then same-origin static
+// requests are kept up to date with stale-while-revalidate. This is what
+// lets the builder itself work offline, not just the empty page shell.
 
-const CACHE_NAME = "resumint-v3";
-const APP_SHELL = ["/"];
+const CACHE_NAME = "resumint-v4";
+const APP_SHELL = "/";
+
+const STATIC_ASSETS = [
+  "/manifest.json",
+  "/favicon.png",
+  "/favicon.svg",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-192.png",
+  "/icon-maskable-512.png",
+  "/logo-mark.png",
+  "/logo-mark-dark.png",
+  "/team-udbhav-badge.png",
+  "/pdf.worker.min.mjs",
+  "/fonts/CMUSerif-Regular.woff2",
+  "/fonts/CMUSerif-Bold.woff2",
+  "/fonts/CMUSerif-Italic.woff2",
+  "/fonts/CMUSerif-BoldItalic.woff2",
+  "/fonts/EBGaramond-Regular.woff",
+  "/fonts/EBGaramond-Medium.woff",
+  "/fonts/EBGaramond-SemiBold.woff",
+  "/fonts/EBGaramond-Bold.woff",
+  "/fonts/EBGaramond-Italic.woff",
+  "/fonts/EBGaramond-BoldItalic.woff",
+];
+
+function addAssetUrl(urls, rawValue, baseUrl = self.location.origin) {
+  try {
+    const base = new URL(baseUrl, self.location.origin);
+    const url = new URL(rawValue.replace(/&amp;/g, "&"), base);
+    if (url.origin === self.location.origin && url.pathname !== "/sw.js") {
+      urls.add(`${url.pathname}${url.search}`);
+    }
+  } catch {
+    // Ignore malformed URLs in the document.
+  }
+}
+
+function extractAssetUrls(html) {
+  const urls = new Set();
+  const patterns = [
+    /<script\b[^>]*\bsrc=["']([^"']+)["']/gi,
+    /<link\b[^>]*\bhref=["']([^"']+)["']/gi,
+    /<img\b[^>]*\bsrc=["']([^"']+)["']/gi,
+  ];
+  const srcsetPatterns = [/\bsrcset=["']([^"']+)["']/gi, /\bimagesrcset=["']([^"']+)["']/gi];
+
+  for (const pattern of patterns) {
+    let match;
+    while ((match = pattern.exec(html)) !== null) addAssetUrl(urls, match[1]);
+  }
+
+  for (const pattern of srcsetPatterns) {
+    let match;
+    while ((match = pattern.exec(html)) !== null) {
+      for (const candidate of match[1].split(",")) {
+        const raw = candidate.trim().split(/\s+/)[0];
+        if (raw) addAssetUrl(urls, raw);
+      }
+    }
+  }
+
+  return urls;
+}
+
+function extractCssAssetUrls(css, cssUrl) {
+  const urls = new Set();
+  const pattern = /url\(\s*(['"]?)([^'")]+)\1\s*\)/gi;
+  let match;
+  while ((match = pattern.exec(css)) !== null) {
+    const raw = match[2].trim();
+    if (!raw || raw.startsWith("data:") || raw.startsWith("blob:")) continue;
+    addAssetUrl(urls, raw, cssUrl);
+  }
+  return urls;
+}
+
+async function cacheUrl(cache, url) {
+  try {
+    const response = await fetch(url, { cache: "reload" });
+    if (response.ok) await cache.put(url, response);
+  } catch {
+    // A missing optional asset should never block the rest of the install.
+  }
+}
+
+async function precache() {
+  const cache = await caches.open(CACHE_NAME);
+  const urls = new Set([APP_SHELL, ...STATIC_ASSETS]);
+
+  try {
+    const shell = await fetch(APP_SHELL, { cache: "reload" });
+    if (shell.ok) {
+      await cache.put(APP_SHELL, shell.clone());
+      const html = await shell.text();
+      for (const url of extractAssetUrls(html)) urls.add(url);
+    }
+  } catch {
+    // Offline installs are not expected; still cache the known static files.
+  }
+
+  const cssUrls = [...urls].filter((url) => {
+    try {
+      return new URL(url, self.location.origin).pathname.endsWith(".css");
+    } catch {
+      return false;
+    }
+  });
+
+  await Promise.allSettled([...urls].map((url) => cacheUrl(cache, url)));
+
+  await Promise.allSettled(
+    cssUrls.map(async (cssUrl) => {
+      try {
+        const cached = await cache.match(cssUrl);
+        if (!cached) return;
+        const extraUrls = extractCssAssetUrls(await cached.text(), cssUrl);
+        await Promise.allSettled([...extraUrls].map((url) => cacheUrl(cache, url)));
+      } catch {
+        // CSS parsing is an enhancement; never block the app shell on it.
+      }
+    })
+  );
+}
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
-  self.skipWaiting();
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -25,64 +145,107 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+async function networkFirst(request, fallbackToShell = false) {
+  const cache = await caches.open(CACHE_NAME);
+
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      const copy = response.clone();
+      cache.put(request, copy).catch(() => {});
+      if (fallbackToShell) cache.put(APP_SHELL, response.clone()).catch(() => {});
+    }
+    return response;
+  } catch {
+    const cached = (await cache.match(request)) || (fallbackToShell ? await cache.match(APP_SHELL) : undefined);
+    if (cached) return cached;
+    return offlineResponse();
+  }
+}
+
+function offlineResponse(message = "You're offline and this file isn't cached yet.") {
+  return new Response(message, {
+    status: 503,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
+function staleWhileRevalidate(event, request, fallback) {
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      const network = fetch(request)
+        .then((response) => {
+          if (response.ok) cache.put(request, response.clone()).catch(() => {});
+          return response;
+        })
+        .catch(() => undefined);
+
+      if (cached) {
+        event.waitUntil(network);
+        return cached;
+      }
+
+      const response = await network;
+      if (response) return response;
+      if (fallback) {
+        const fallbackResponse = await fallback(cache);
+        if (fallbackResponse) return fallbackResponse;
+      }
+      return offlineResponse();
+    })()
+  );
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Only cache safe, same-origin GET requests -- never intercept API-like
-  // calls or cross-origin requests (e.g. font/CDN assets), and never
-  // touch anything that isn't idempotent.
-  if (request.method !== "GET" || url.origin !== self.location.origin) {
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (url.pathname === "/sw.js" || url.searchParams.has("_rsc") || request.headers.get("RSC") === "1") return;
+  if (request.headers.has("Range")) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(networkFirst(request, true));
     return;
   }
 
-  // Never intercept Next.js's own internal traffic: dev/HMR endpoints,
-  // and the App Router's RSC payload fetches (identified by the `_rsc`
-  // query param or the `RSC` request header it sends on client
-  // navigations/prefetches). Caching these breaks Next's own routing and
-  // was the cause of an earlier reload-loop bug -- this is a hard
-  // exclusion, not a strategy choice.
-  //
-  // The PDF.js worker is also excluded: pdfjs-dist and its worker must
-  // always be the exact same version, and a stale cached worker makes the
-  // A4 preview fail after an upgrade with a cryptic error.
-  const shouldBypassCache =
-    url.pathname.startsWith("/_next/") ||
-    url.pathname === "/pdf.worker.min.mjs" ||
-    url.searchParams.has("_rsc") ||
-    request.headers.get("RSC") === "1";
-  if (shouldBypassCache) return;
+  if (url.pathname === "/_next/image") {
+    staleWhileRevalidate(event, request, async (cache) => {
+      const source = url.searchParams.get("url");
+      if (!source) return undefined;
+      try {
+        const sourceUrl = new URL(source, url.origin);
+        if (sourceUrl.origin !== url.origin) return undefined;
+        return (await cache.match(sourceUrl.pathname)) || undefined;
+      } catch {
+        return undefined;
+      }
+    });
+    return;
+  }
 
-  // Navigations are network-first so an app-shell update is picked up
-  // immediately after a deploy; the cache is only an offline fallback.
-  if (request.mode === "navigate") {
+  // PDF.js requires its worker to match the library version. Always prefer
+  // the network when online so an upgrade can never serve a stale worker;
+  // fall back to the cached copy only when offline.
+  if (url.pathname === "/pdf.worker.min.mjs") {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        try {
+          const response = await fetch(request);
+          if (response.ok) cache.put(url.pathname, response.clone()).catch(() => {});
           return response;
-        })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match("/")))
+        } catch {
+          const cached = (await cache.match(request)) || (await cache.match(url.pathname));
+          if (cached) return cached;
+          return offlineResponse("The PDF worker isn't cached yet.");
+        }
+      })()
     );
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        })
-        .catch(() => cached || caches.match("/"));
-
-      return cached || networkFetch;
-    })
-  );
+  staleWhileRevalidate(event, request);
 });
