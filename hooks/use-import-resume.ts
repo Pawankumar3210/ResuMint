@@ -8,6 +8,11 @@ import type { ReorderableSectionId, SectionId } from "@/types/resume";
 import { isNonEmpty } from "@/utils/resumeValidation";
 import { importLoadState } from "@/lib/programmatic-load-state";
 import { DEFAULT_SECTION_ORDER } from "@/constants/resume-defaults";
+import {
+  assertImportFileSize,
+  assertTextLength,
+  getImportErrorMessage,
+} from "@/utils/importLimits";
 
 /** Sections the importer attempts to detect and allows the person to select. */
 const IMPORTABLE_SECTIONS: SectionId[] = [
@@ -97,15 +102,18 @@ export function useImportResume() {
       setStage("parsing");
       setErrorMessage(null);
       try {
+        assertImportFileSize(file);
         let parsed;
         if (file.name.toLowerCase().endsWith(".json")) {
           // JSON Resume import -- dynamically imported, same lazy-loading
           // pattern as PDF/DOCX to keep it out of the initial bundle.
           const { parseJsonResume } = await import("@/utils/jsonResume");
           const text = await file.text();
+          assertTextLength(text.length);
           parsed = parseJsonResume(text);
         } else {
           const text = await extractRawText(file);
+          assertTextLength(text.length);
           parsed = parseResumeText(text);
         }
         setResult(parsed);
@@ -131,8 +139,8 @@ export function useImportResume() {
         }
         setSelection(defaults);
         setStage("preview");
-      } catch {
-        setErrorMessage("Unable to import this resume. Please try another PDF, DOCX, or JSON file.");
+      } catch (error) {
+        setErrorMessage(getImportErrorMessage(error));
         setStage("error");
       }
     },

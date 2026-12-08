@@ -13,6 +13,7 @@ import type {
 import { ExperienceType } from "@/types/resume";
 import { createId } from "@/lib/id";
 import { cleanWhitespace, normalizeProfileUrl } from "@/utils/resumeValidation";
+import { assertPdfPageLimit } from "@/utils/importLimits";
 import {
   DEFAULT_SKILL_CATEGORIES,
   DEFAULT_SUMMARY_TITLE,
@@ -56,30 +57,37 @@ async function extractFromPdf(file: File): Promise<string> {
   pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
   const buffer = await file.arrayBuffer();
-  const doc = await pdfjsLib.getDocument({ data: buffer }).promise;
-  const pages: PdfPage[] = [];
+  const loadingTask = pdfjsLib.getDocument({ data: buffer });
 
-  for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
-    const page = await doc.getPage(pageNum);
-    const viewport = page.getViewport({ scale: 1 });
-    const content = await page.getTextContent();
-    const items: TextItem[] = [];
+  try {
+    const doc = await loadingTask.promise;
+    assertPdfPageLimit(doc.numPages);
+    const pages: PdfPage[] = [];
 
-    for (const item of content.items) {
-      if (!("str" in item) || !item.str.trim()) continue;
-      items.push({
-        str: item.str,
-        x: item.transform[4],
-        y: item.transform[5],
-        width: item.width || 0,
-        height: item.height || Math.abs(item.transform[3]) || 0,
-      });
+    for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
+      const page = await doc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1 });
+      const content = await page.getTextContent();
+      const items: TextItem[] = [];
+
+      for (const item of content.items) {
+        if (!("str" in item) || !item.str.trim()) continue;
+        items.push({
+          str: item.str,
+          x: item.transform[4],
+          y: item.transform[5],
+          width: item.width || 0,
+          height: item.height || Math.abs(item.transform[3]) || 0,
+        });
+      }
+
+      if (items.length > 0) pages.push({ items, width: viewport.width });
     }
 
-    if (items.length > 0) pages.push({ items, width: viewport.width });
+    return assemblePdfText(pages);
+  } finally {
+    await loadingTask.destroy();
   }
-
-  return assemblePdfText(pages);
 }
 
 function assemblePdfText(pages: PdfPage[]): string {

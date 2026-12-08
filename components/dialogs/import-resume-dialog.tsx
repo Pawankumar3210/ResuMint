@@ -67,7 +67,9 @@ export function ImportResumeDialog({ open, onClose }: { open: boolean; onClose: 
         >
           <Upload size={24} className="text-foreground-secondary" />
           <p className="text-sm text-foreground">Click to upload, or drag a file here</p>
-          <p className="text-xs text-foreground-secondary">PDF, DOCX, or JSON Resume</p>
+          <p className="text-xs text-foreground-secondary">
+            PDF, DOCX, or JSON Resume · up to 10 MB and 20 PDF pages
+          </p>
           <input
             ref={fileInputRef}
             type="file"
