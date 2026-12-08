@@ -12,6 +12,11 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
+
+# generated service-worker build manifest
+/public/sw-assets.json
 
 # next.js
 /.next/
