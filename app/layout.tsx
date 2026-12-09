@@ -22,6 +22,29 @@ export const metadata: Metadata = {
   description: SITE.description,
   applicationName: SITE.name,
   manifest: "/manifest.json",
+  keywords: [
+    "ATS resume builder",
+    "free resume builder",
+    "resume maker",
+    "student resume",
+    "fresh graduate resume",
+    "privacy-first resume builder",
+    "offline resume builder",
+  ],
+  authors: [{ name: SITE.builtBy }],
+  creator: SITE.builtBy,
+  publisher: SITE.builtBy,
+  category: "productivity",
+  alternates: {
+    canonical: "/",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   icons: {
     icon: "/favicon.png",
     shortcut: "/favicon.png",
@@ -44,6 +67,7 @@ export const metadata: Metadata = {
     title: `${SITE.name} — ${SITE.tagline}`,
     description: SITE.description,
     siteName: SITE.name,
+    locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
