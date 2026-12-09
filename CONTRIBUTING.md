@@ -110,7 +110,11 @@ npx tsc --noEmit
 npm run lint
 npm test
 npm run build
+npm run test:e2e
 ```
+
+`npm run test:e2e` starts the production build on port 3100. Install the browser
+once with `npx playwright install chromium` if it is not already available.
 
 For UI changes, also verify:
 

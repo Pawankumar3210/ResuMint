@@ -55,12 +55,13 @@ Privacy-first · No login · No ads · Forever free.
 
 | Format | Details |
 |---|---|
-| **PDF** | Real, selectable, ATS-safe vector text via `@react-pdf/renderer` — not a screenshot |
+| **PDF** | Real, selectable, ATS-safe vector text via `@react-pdf/renderer` — not a screenshot; warns before exceeding the chosen page target |
 | **DOCX** | Clean Word document via `docx`, respects chosen font and density |
-| **LaTeX (.tex)** | Overleaf-compatible `.tex` output, compiles with standard pdfLaTeX — zero extra dependencies |
+| **LaTeX (.tex)** | Overleaf-compatible `.tex` output using standard pdfLaTeX packages, sized for A4 |
 | **JSON Resume** | Standard JSON Resume schema v1.0.0 export and re-import |
 | **Plain Text** | Unformatted text, ready to paste into job portal application fields |
 | **Import (PDF / DOCX)** | Parse and auto-populate the builder from an existing PDF (`pdfjs-dist`) or DOCX (`mammoth`) — 100% client-side |
+| **Import guardrails** | Files are limited to 10 MB, 20 PDF pages, and 300,000 extracted characters before parsing begins |
 
 ---
 
@@ -70,7 +71,8 @@ Share your resume with anyone — no account, no server, no database:
 
 1. Click **Share** in the preview toolbar (or run `Share Resume Link` from the Command Palette).
 2. ResuMint compresses your entire resume into a URL-safe hash using **lz-string** (`#data=…`).
-3. Paste the link. The recipient opens it and your resume loads instantly, read-only.
+3. Paste the link. The recipient opens it instantly and can save it as a separate
+   resume; replacing their active resume requires explicit confirmation.
 
 ```
 https://resumint.app/#data=N4IgxgpgLg...
@@ -104,6 +106,7 @@ Open the **Command Palette** (`Ctrl/Cmd + K`) for instant access to every action
 - Resume data lives exclusively in your browser's `localStorage`.
 - **Backup & Restore** — download every saved resume as one validated JSON backup, or restore it on another device.
 - **Storage Health Warning** — the builder clearly warns if browser storage is full or unavailable instead of silently losing changes.
+- **Security headers** — a strict Content Security Policy, frame protection, referrer policy, and permissions policy ship with every response.
 - All export and import processing happens entirely in your browser — nothing is ever uploaded.
 
 ---
@@ -111,7 +114,7 @@ Open the **Command Palette** (`Ctrl/Cmd + K`) for instant access to every action
 ### 🌐 PWA & Offline
 
 - Installable as a Progressive Web App (PWA) on desktop and mobile.
-- After the first successful load, the app shell, fonts, PDF worker, and builder assets are precached — the full builder keeps working offline.
+- After the first successful load, the app shell, fonts, PDF worker, and all lazy-loaded export/import assets are precached — the full builder keeps working offline.
 
 ---
 
@@ -136,11 +139,20 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Start the local dev server with Turbopack HMR |
-| `npm run build` | Create an optimized production build |
+| `npm run build` | Create an optimized production build and regenerate the service-worker asset manifest |
 | `npm run start` | Serve the production build locally |
 | `npm run lint` | Run ESLint across the entire project |
-| `npm test` | Run all tests (ATS analysis + backup/restore) |
+| `npx tsc --noEmit` | Run the TypeScript check without emitting files |
+| `npm test` | Run all 25 unit tests (ATS analysis, backups, import/export guards, shared resumes) |
 | `npm run test:ats` | Run only the ATS analysis test suite |
+| `npm run test:e2e` | Run the Playwright browser suite against a production build |
+
+```bash
+# One-time browser setup for local E2E runs
+npx playwright install chromium
+npm run build
+npm run test:e2e
+```
 
 ---
 
@@ -160,7 +172,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | **DOCX Import** | [`mammoth`](https://github.com/mwilliamson/mammoth.js) |
 | **Icons** | [`lucide-react`](https://lucide.dev) |
 | **PWA** | Custom service worker (`public/sw.js`) |
-| **Fonts** | Google Fonts (EB Garamond, Merriweather, Lora, Inter, Roboto, Open Sans) + Geist Sans + Computer Modern (CMU Serif) |
+| **Fonts** | Self-hosted via Fontsource (EB Garamond, Merriweather, Lora, Inter, Roboto, Open Sans, Chakra Petch) + Geist Sans + Computer Modern (CMU Serif) — no third-party font requests |
 
 ---
 
@@ -168,14 +180,14 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ```
 app/
-  layout.tsx              Root layout — font preloads, metadata
-  globals.css             Tailwind v4 @theme tokens, Google Fonts @import
+  layout.tsx              Root layout — metadata, providers, theme
+  globals.css             Tailwind v4 @theme tokens and self-hosted font imports
   page.tsx                Landing page + builder entry point
 
 components/
   resume-provider.tsx     Global resume state (Context + actions + undo/redo)
   command-palette.tsx     ⌘K command palette with all actions
-  shared-resume-loader.tsx Detects #data= hash and auto-loads shared resumes
+  shared-resume-loader.tsx Detects #data= links and offers save-as-new or confirmed replace
   builder/                Builder shell, sidebar, header, entry cards
   preview/
     resume-paper.tsx      Live preview canvas (applies font + density)
@@ -202,6 +214,9 @@ hooks/
 utils/
   latexExport.ts          LaTeX (.tex) generator — Overleaf-compatible
   docxExport.ts           DOCX generator (font + density aware)
+  importLimits.ts         Shared import size, page, and text limits
+  pdfPageCount.ts         PDF page-limit checks for export warnings
+  resumeNames.ts          Unique names for shared and duplicated resumes
   plainTextExport.ts      Plain text serializer
   jsonResume.ts           JSON Resume schema v1.0.0 export/import
   shareResume.ts          lz-string hash encode/decode for shareable URLs
@@ -217,6 +232,10 @@ types/
   resume.ts               Core Resume type, ClassicFont, ModernFont, ResumeDensity
   export.ts               ExportFormat union type
   resume-store.ts         Provider state shape
+
+e2e/                      Playwright browser tests
+scripts/                  PDF worker/font sync and service-worker manifest generation
+.github/workflows/ci.yml  Lint, typecheck, unit tests, build, and E2E on every push/PR
 
 public/
   manifest.json           PWA manifest
