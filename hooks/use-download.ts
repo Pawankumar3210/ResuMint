@@ -3,12 +3,27 @@
 import { useCallback, useState } from "react";
 import { useResume } from "./use-resume";
 import { downloadBlob } from "@/lib/download-file";
+import { countPdfPages, exceedsPageLimit, getPageLimit } from "@/utils/pdfPageCount";
 import type { ExportFormat, PageLayout } from "@/types/export";
 
 interface DownloadOptions {
   filename: string;
   format: ExportFormat;
   layout: PageLayout;
+}
+
+interface DownloadResult {
+  ok: boolean;
+  pageCount?: number;
+  pageLimit?: number;
+  requiresConfirmation?: boolean;
+}
+
+interface PendingPageWarning {
+  blob: Blob;
+  filename: string;
+  pageCount: number;
+  pageLimit: number;
 }
 
 /**
@@ -24,9 +39,10 @@ export function useDownload() {
   const [isDownloading, setIsDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastDownloadedFile, setLastDownloadedFile] = useState<string | null>(null);
+  const [pendingPageWarning, setPendingPageWarning] = useState<PendingPageWarning | null>(null);
 
   const download = useCallback(
-    async ({ filename, format, layout }: DownloadOptions) => {
+    async ({ filename, format, layout }: DownloadOptions): Promise<DownloadResult> => {
       setIsDownloading(true);
       setError(null);
 
@@ -42,12 +58,34 @@ export function useDownload() {
 
       try {
         const safeName = filename.trim() || "Resume";
+        setPendingPageWarning(null);
+
         if (format === "pdf") {
           const { generateResumePdfBlob } = await import("@/utils/pdfExport");
           const blob = await generateResumePdfBlob(resume, layout);
+          const pageCount = await countPdfPages(blob);
+
+          if (pageCount !== null && exceedsPageLimit(pageCount, layout)) {
+            setPendingPageWarning({
+              blob,
+              filename: `${safeName}.pdf`,
+              pageCount,
+              pageLimit: getPageLimit(layout),
+            });
+            return {
+              ok: false,
+              pageCount,
+              pageLimit: getPageLimit(layout),
+              requiresConfirmation: true,
+            };
+          }
+
           downloadBlob(blob, `${safeName}.pdf`);
           setLastDownloadedFile(`${safeName}.pdf`);
-        } else if (format === "docx") {
+          return { ok: true, pageCount: pageCount ?? undefined };
+        }
+
+        if (format === "docx") {
           const [{ buildResumeDocx }, { Packer }] = await Promise.all([
             import("@/utils/docxExport"),
             import("docx"),
@@ -61,11 +99,12 @@ export function useDownload() {
           downloadJsonResume(resume, safeName);
           setLastDownloadedFile(`${safeName}.json`);
         }
-        return true;
+
+        return { ok: true };
       } catch {
         // Never expose technical errors to the user, per spec.
         setError("Unable to generate your resume. Please try again.");
-        return false;
+        return { ok: false };
       } finally {
         setIsDownloading(false);
       }
@@ -73,5 +112,29 @@ export function useDownload() {
     [resume]
   );
 
-  return { download, isDownloading, error, lastDownloadedFile, clearError: () => setError(null) };
+  const confirmPageOverflow = useCallback(() => {
+    if (!pendingPageWarning) return null;
+    downloadBlob(pendingPageWarning.blob, pendingPageWarning.filename);
+    setLastDownloadedFile(pendingPageWarning.filename);
+    const result = {
+      filename: pendingPageWarning.filename,
+      pageCount: pendingPageWarning.pageCount,
+      pageLimit: pendingPageWarning.pageLimit,
+    };
+    setPendingPageWarning(null);
+    return result;
+  }, [pendingPageWarning]);
+
+  const dismissPageOverflow = useCallback(() => setPendingPageWarning(null), []);
+
+  return {
+    download,
+    isDownloading,
+    error,
+    lastDownloadedFile,
+    pendingPageWarning,
+    confirmPageOverflow,
+    dismissPageOverflow,
+    clearError: () => setError(null),
+  };
 }

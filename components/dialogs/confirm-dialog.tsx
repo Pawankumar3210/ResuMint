@@ -11,6 +11,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = "Confirm",
+  overlayClassName,
 }: {
   open: boolean;
   onClose: () => void;
@@ -18,9 +19,10 @@ export function ConfirmDialog({
   title: string;
   description: string;
   confirmLabel?: string;
+  overlayClassName?: string;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title={title}>
+    <Dialog open={open} onClose={onClose} title={title} overlayClassName={overlayClassName}>
       <div className="flex flex-col items-center gap-3 text-center">
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-warning/15 text-warning">
           <AlertTriangle size={22} strokeWidth={1.75} />

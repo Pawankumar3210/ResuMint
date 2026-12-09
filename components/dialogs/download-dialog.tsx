@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Download, Loader2, ClipboardCopy, Check, FileCode, FileJson } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,14 @@ export function DownloadDialog({
   initialLayout?: PageLayout;
 }) {
   const { resume, resumes, activeResumeId } = useResume();
-  const { download, isDownloading, error } = useDownload();
+  const {
+    download,
+    isDownloading,
+    error,
+    pendingPageWarning,
+    confirmPageOverflow,
+    dismissPageOverflow,
+  } = useDownload();
   const { showToast } = useToast();
 
   const activeResumeName = resumes.find((r) => r.id === activeResumeId)?.name ?? "My Resume";
@@ -36,6 +44,7 @@ export function DownloadDialog({
   const [format, setFormat] = useState<ExportFormat>("pdf");
   const [layout, setLayout] = useState<PageLayout>(initialLayout);
   const [justCopied, setJustCopied] = useState(false);
+  const [pageWarningOpen, setPageWarningOpen] = useState(false);
 
   // Re-derive the suggested filename every time the dialog OPENS, so it
   // always reflects the resume's current name in the multi-resume
@@ -53,8 +62,24 @@ export function DownloadDialog({
   }
 
   const handleDownload = async () => {
-    const ok = await download({ filename, format, layout });
-    if (ok) onDownloaded(`${filename.trim() || "Resume"}.${format}`);
+    const result = await download({ filename, format, layout });
+    if (result.ok) {
+      onDownloaded(`${filename.trim() || "Resume"}.${format}`);
+    } else if (result.requiresConfirmation) {
+      setPageWarningOpen(true);
+    }
+  };
+
+  const handleClose = () => {
+    setPageWarningOpen(false);
+    dismissPageOverflow();
+    onClose();
+  };
+
+  const handleConfirmPageOverflow = () => {
+    const result = confirmPageOverflow();
+    setPageWarningOpen(false);
+    if (result) onDownloaded(result.filename);
   };
 
   const handleCopyText = async () => {
@@ -87,7 +112,7 @@ export function DownloadDialog({
 
   const handleDownloadLatex = () => {
     try {
-      const tex = generateLatexResume(resume);
+      const tex = generateLatexResume(resume, layout);
       const blob = new Blob([tex], { type: "text/x-tex;charset=utf-8" });
       const name = `${filename.trim() || "Resume"}.tex`;
       downloadBlob(blob, name);
@@ -112,7 +137,7 @@ export function DownloadDialog({
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       title="Download Resume"
       overlayClassName="z-[60]"
     >
@@ -139,15 +164,20 @@ export function DownloadDialog({
           ]}
         />
 
-        <SegmentedControl
-          label="Pages"
-          value={layout}
-          onChange={setLayout}
-          options={[
-            { value: "one", label: "One Page" },
-            { value: "two", label: "Two Pages" },
-          ]}
-        />
+        <div>
+          <SegmentedControl
+            label="Pages"
+            value={layout}
+            onChange={setLayout}
+            options={[
+              { value: "one", label: "One Page" },
+              { value: "two", label: "Two Pages" },
+            ]}
+          />
+          <p className="mt-2 text-xs text-foreground-secondary">
+            We check the PDF before downloading and ask before adding extra pages.
+          </p>
+        </div>
 
         {error && <p className="text-sm text-error">{error}</p>}
 
@@ -173,7 +203,7 @@ export function DownloadDialog({
           </div>
 
           <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={onClose} disabled={isDownloading}>
+            <Button variant="ghost" onClick={handleClose} disabled={isDownloading}>
               Cancel
             </Button>
             <Button onClick={handleDownload} disabled={isDownloading}>
@@ -190,6 +220,27 @@ export function DownloadDialog({
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={pageWarningOpen && pendingPageWarning !== null}
+        onClose={() => {
+          setPageWarningOpen(false);
+          dismissPageOverflow();
+        }}
+        onConfirm={handleConfirmPageOverflow}
+        overlayClassName="z-[70]"
+        title="This resume needs extra pages"
+        description={
+          pendingPageWarning
+            ? `The generated PDF is ${pendingPageWarning.pageCount} ${
+                pendingPageWarning.pageCount === 1 ? "page" : "pages"
+              }, but you selected ${pendingPageWarning.pageLimit} ${
+                pendingPageWarning.pageLimit === 1 ? "page" : "pages"
+              }. Download it anyway, or cancel and choose Two Pages.`
+            : ""
+        }
+        confirmLabel="Download Anyway"
+      />
     </Dialog>
   );
 }

@@ -102,8 +102,16 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
   const bulletAfter = isCompact ? 10 : isRelaxed ? 40 : 20;
   const entryCellBottom = isCompact ? 10 : isRelaxed ? 30 : 20;
   const entryCellSide = isCompact ? 80 : isRelaxed ? 160 : 120;
-  const pageMarginVertical = isCompact ? 620 : isRelaxed ? 900 : 800;
-  const pageMarginHorizontal = isCompact ? 700 : isRelaxed ? 1000 : 900;
+  const pageMarginVertical = isCompact
+    ? (isModern ? 520 : 600)
+    : isRelaxed
+      ? (isModern ? 800 : 1000)
+      : (isModern ? 680 : 800);
+  const pageMarginHorizontal = isCompact
+    ? (isModern ? 600 : 720)
+    : isRelaxed
+      ? (isModern ? 800 : 880)
+      : (isModern ? 720 : 840);
 
   const {
     personal,
@@ -765,6 +773,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
       {
         properties: {
           page: {
+            size: { width: 11906, height: 16838 },
             margin: {
               top: pageMarginVertical,
               bottom: pageMarginVertical,

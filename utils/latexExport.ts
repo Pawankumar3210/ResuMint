@@ -1,4 +1,5 @@
 import type { Resume } from "@/types/resume";
+import type { PageLayout } from "@/types/export";
 import { getSummaryHeading, splitDescriptionBullets, withLinkScheme } from "@/utils/helpers";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
@@ -46,9 +47,12 @@ function stackedRight(location: string | undefined, dateRange: string): string {
 
 /**
  * Generates clean, standard, Overleaf-compatible LaTeX (.tex) resume markup.
- * Designed to compile cleanly using standard pdfLaTeX with zero extra font/package dependencies.
+ * Designed to compile cleanly using standard pdfLaTeX with only common packages.
  */
-export function generateLatexResume(resume: Resume): string {
+export function generateLatexResume(resume: Resume, layout: PageLayout = "two"): string {
+  const isCompact = layout === "one";
+  const horizontalMargin = isCompact ? "0.5in" : "0.58in";
+  const verticalMargin = isCompact ? "0.42in" : "0.56in";
   const {
     personal,
     summary,
@@ -76,8 +80,8 @@ export function generateLatexResume(resume: Resume): string {
 
   // Preamble
   lines.push(
-    "\\documentclass[letterpaper,10.5pt]{article}",
-    "\\usepackage[empty]{fullpage}",
+    `\\documentclass[a4paper,${isCompact ? "10pt" : "11pt"}]{article}`,
+    `\\usepackage[top=${verticalMargin},bottom=${verticalMargin},left=${horizontalMargin},right=${horizontalMargin}]{geometry}`,
     "\\usepackage{titlesec}",
     "\\usepackage{marvosym}",
     "\\usepackage[usenames,dvipsnames]{color}",
@@ -94,13 +98,6 @@ export function generateLatexResume(resume: Resume): string {
     "\\fancyfoot{}",
     "\\renewcommand{\\headrulewidth}{0pt}",
     "\\renewcommand{\\footrulewidth}{0pt}",
-    "",
-    "% Adjust margins",
-    "\\addtolength{\\oddsidemargin}{-0.5in}",
-    "\\addtolength{\\evensidemargin}{-0.5in}",
-    "\\addtolength{\\textwidth}{1in}",
-    "\\addtolength{\\topmargin}{-.5in}",
-    "\\addtolength{\\textheight}{1.0in}",
     "",
     "\\urlstyle{same}",
     "\\raggedbottom",
