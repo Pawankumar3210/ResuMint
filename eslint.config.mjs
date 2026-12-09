@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "playwright-report/**",
+    "test-results/**",
     "next-env.d.ts",
     // Vendored static assets served as-is (e.g. the pdfjs worker script
     // copied into public/ for PDF import parsing) -- not authored source.
