@@ -7,7 +7,7 @@ import type { ImportStage, ImportSelection } from "@/types/import";
 import type { ReorderableSectionId, SectionId } from "@/types/resume";
 import { isNonEmpty } from "@/utils/resumeValidation";
 import { importLoadState } from "@/lib/programmatic-load-state";
-import { DEFAULT_SECTION_ORDER } from "@/constants/resume-defaults";
+import { DEFAULT_PHONE_PREFIX, DEFAULT_SECTION_ORDER } from "@/constants/resume-defaults";
 import {
   assertImportFileSize,
   assertTextLength,
@@ -26,6 +26,9 @@ const IMPORTABLE_SECTIONS: SectionId[] = [
   "achievements",
   "languages",
   "declaration",
+  "custom",
+  "custom2",
+  "custom3",
 ];
 
 const REORDERABLE_IMPORT_SECTIONS: ReorderableSectionId[] = [
@@ -38,7 +41,25 @@ const REORDERABLE_IMPORT_SECTIONS: ReorderableSectionId[] = [
   "achievements",
   "languages",
   "declaration",
+  "custom",
+  "custom2",
+  "custom3",
 ];
+
+const CUSTOM_SECTION_IDS = ["custom", "custom2", "custom3"] as const;
+
+function isDefaultPhoneValue(value: string): boolean {
+  return value.trim() === DEFAULT_PHONE_PREFIX.trim();
+}
+
+function isPersonalFieldEmpty(value: string | undefined, key?: string): boolean {
+  if (key === "phone" && value) return isDefaultPhoneValue(value);
+  return !isNonEmpty(value ?? "");
+}
+
+function isCustomSectionEmpty(section: { title: string; body: string }): boolean {
+  return !isNonEmpty(section.title) && !isNonEmpty(section.body);
+}
 
 function mergeSectionOrder(order: ReorderableSectionId[]): ReorderableSectionId[] {
   const seen = new Set<ReorderableSectionId>();
@@ -81,9 +102,15 @@ export function useImportResume() {
   const isSectionEmpty = useCallback(
     (id: SectionId): boolean => {
       if (id === "personal") {
-        return !Object.values(resume.personal).some(isNonEmpty);
+        return Object.entries(resume.personal).every(([key, value]) => {
+          if (key === "phone" && isDefaultPhoneValue(value)) return true;
+          return !isNonEmpty(value);
+        });
       }
       if (id === "summary") return !isNonEmpty(resume.summary.text);
+      if (id === "custom" || id === "custom2" || id === "custom3") {
+        return isCustomSectionEmpty(resume[id]);
+      }
       if (id === "declaration") {
         return !(
           isNonEmpty(resume.declaration.text) ||
@@ -125,7 +152,9 @@ export function useImportResume() {
         for (const id of IMPORTABLE_SECTIONS) {
           const detected =
             id === "personal"
-              ? parsed.summary.detectedName || parsed.summary.detectedEmail
+              ? Object.entries(parsed.data.personal ?? {}).some(
+                  ([key, value]) => typeof value === "string" && isPersonalFieldEmpty(value, key) === false
+                )
               : id === "summary"
                 ? !!parsed.data.summary?.text
                 : id === "declaration"
@@ -134,7 +163,9 @@ export function useImportResume() {
                       parsed.data.declaration?.place ||
                       parsed.data.declaration?.date
                     )
-                  : Array.isArray(parsed.data[id]) && (parsed.data[id] as unknown[]).length > 0;
+                  : id === "custom" || id === "custom2" || id === "custom3"
+                    ? !!parsed.data[id]?.body?.trim()
+                    : Array.isArray(parsed.data[id]) && (parsed.data[id] as unknown[]).length > 0;
           defaults[id] = detected && isSectionEmpty(id);
         }
         setSelection(defaults);
@@ -169,7 +200,9 @@ export function useImportResume() {
       next.personal = { ...resume.personal };
       for (const [key, value] of Object.entries(result.data.personal)) {
         const k = key as keyof typeof next.personal;
-        if (!isNonEmpty(next.personal[k]) && value) next.personal[k] = value as string;
+        if (isPersonalFieldEmpty(next.personal[k], key) && isNonEmpty(value ?? "")) {
+          next.personal[k] = value as string;
+        }
       }
     }
     if (selection.summary && result.data.summary) {
@@ -214,14 +247,35 @@ export function useImportResume() {
       next.declaration = { ...result.data.declaration, enabled: true };
       imported.add("declaration");
     }
+    for (const id of CUSTOM_SECTION_IDS) {
+      if (selection[id] && result.data[id]) {
+        next[id] = { ...result.data[id]!, enabled: true, column: result.data[id]!.column ?? "right" };
+        imported.add(id);
+      }
+    }
 
     if (resumeWasEmpty) {
       const detectedOrder = (result.sectionOrder ?? []).filter(
         (id) => REORDERABLE_IMPORT_SECTIONS.includes(id) && imported.has(id)
       );
-      next.sectionOrder = mergeSectionOrder(
-        detectedOrder.length ? detectedOrder : DEFAULT_SECTION_ORDER
-      );
+      next.sectionOrder = detectedOrder.length ? detectedOrder : DEFAULT_SECTION_ORDER;
+
+      // The empty resume starts with optional sections enabled so the person
+      // can opt into them. After an import, only sections that actually
+      // received content should stay on -- otherwise empty Summary,
+      // Achievements, etc. appear as placeholder sections after the real data.
+      next.summaryEnabled = isNonEmpty(next.summary.text);
+      next.educationEnabled = next.education.length > 0;
+      next.certificationsEnabled = next.certifications.length > 0;
+      next.achievementsEnabled = next.achievements.length > 0;
+      next.languagesEnabled = next.languages.length > 0;
+      for (const id of CUSTOM_SECTION_IDS) {
+        next[id] = {
+          ...next[id],
+          enabled: next[id].enabled && (!isCustomSectionEmpty(next[id]) || imported.has(id)),
+        };
+        if (!next[id].body.trim()) next[id] = { ...next[id], enabled: false };
+      }
     } else {
       next.sectionOrder = mergeSectionOrder(resume.sectionOrder);
     }

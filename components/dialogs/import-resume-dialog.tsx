@@ -27,6 +27,9 @@ const PREVIEWABLE_SECTIONS: { id: SectionId; count: (r: NonNullable<ReturnType<t
         ? 1
         : 0,
   },
+  { id: "custom", count: (r) => (r.data.custom?.body?.trim() ? 1 : 0) },
+  { id: "custom2", count: (r) => (r.data.custom2?.body?.trim() ? 1 : 0) },
+  { id: "custom3", count: (r) => (r.data.custom3?.body?.trim() ? 1 : 0) },
 ];
 
 export function ImportResumeDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -118,6 +121,15 @@ export function ImportResumeDialog({ open, onClose }: { open: boolean; onClose: 
           <ul className="flex flex-col gap-2">
             {PREVIEWABLE_SECTIONS.filter((s) => s.count(result) > 0).map(({ id, count }) => {
               const willReplace = !isSectionEmpty(id);
+              const customTitle =
+                id === "custom"
+                  ? result.data.custom?.title
+                  : id === "custom2"
+                    ? result.data.custom2?.title
+                    : id === "custom3"
+                      ? result.data.custom3?.title
+                      : "";
+              const label = customTitle?.trim() || SECTION_META[id].label;
               return (
                 <li key={id}>
                   <label className="flex cursor-pointer items-center gap-3 rounded-input border border-glass-border bg-muted/40 px-3.5 py-2.5">
@@ -128,7 +140,7 @@ export function ImportResumeDialog({ open, onClose }: { open: boolean; onClose: 
                       className="h-4 w-4 rounded accent-primary"
                     />
                     <span className="flex-1 text-sm text-foreground">
-                      {SECTION_META[id].label}
+                      {label}
                       <span className="ml-1.5 text-xs text-foreground-secondary">
                         ({count(result)} found)
                       </span>
