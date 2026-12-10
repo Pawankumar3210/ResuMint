@@ -33,7 +33,7 @@ export async function extractRawText(file: File): Promise<string> {
   throw new Error("Unsupported file type");
 }
 
-interface TextItem {
+export interface TextItem {
   str: string;
   x: number;
   y: number;
@@ -52,9 +52,76 @@ interface PdfPage {
   width: number;
 }
 
+interface PdfLinkAnnotation {
+  subtype?: string;
+  rect?: number[];
+  url?: string;
+  unsafeUrl?: string;
+}
+
+/** Project/resume links are frequently attached as PDF link annotations rather
+ *  than visible text (the page only shows "GitHub"). Surface each annotation
+ *  as an adjacent text run on its visual row so the parser can associate the
+ *  URL with the project or contact it belongs to. */
+function appendPdfLinkItems(items: TextItem[], annotations: PdfLinkAnnotation[]): void {
+  const additions: TextItem[] = [];
+
+  for (const annotation of annotations) {
+    if (annotation.subtype !== "Link") continue;
+    const url = (annotation.url || annotation.unsafeUrl || "").trim();
+    if (!/^(?:https?:\/\/|www\.)/i.test(url)) continue;
+    const rect = annotation.rect;
+    if (!rect || rect.length < 4 || rect.some((value) => typeof value !== "number")) continue;
+
+    const centerY = (rect[1] + rect[3]) / 2;
+    let nearest: TextItem | null = null;
+    let bestDistance = Number.POSITIVE_INFINITY;
+
+    for (const item of items) {
+      const verticalDistance = Math.abs(item.y - centerY);
+      if (verticalDistance > 10) continue;
+      const horizontallyNear =
+        item.x <= rect[2] + 30 && item.x + item.width >= rect[0] - 30;
+      if (!horizontallyNear) continue;
+      if (verticalDistance < bestDistance) {
+        bestDistance = verticalDistance;
+        nearest = item;
+      }
+    }
+
+    if (!nearest) continue;
+
+    const compactUrl = url
+      .replace(/^https?:\/\//i, "")
+      .replace(/^www\./i, "")
+      .replace(/\/+$/, "")
+      .toLowerCase();
+    const alreadyVisible = items.some(
+      (item) =>
+        Math.abs(item.y - nearest!.y) <= 6 &&
+        item.str.toLowerCase().includes(compactUrl)
+    );
+    if (alreadyVisible) continue;
+
+    additions.push({
+      str: ` ${url}`,
+      x: Math.max(rect[2] + 2, nearest.x + nearest.width + 2),
+      y: nearest.y,
+      width: 0,
+      height: nearest.height,
+    });
+  }
+
+  items.push(...additions);
+}
+
 async function extractFromPdf(file: File): Promise<string> {
   const pdfjsLib = await import("pdfjs-dist");
-  pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+  // The browser build needs the public worker URL. Node-based parser checks
+  // (and tests) use pdfjs's fake worker instead, so leave it unset there.
+  if (typeof window !== "undefined") {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+  }
 
   const buffer = await file.arrayBuffer();
   const loadingTask = pdfjsLib.getDocument({ data: buffer });
@@ -81,7 +148,16 @@ async function extractFromPdf(file: File): Promise<string> {
         });
       }
 
-      if (items.length > 0) pages.push({ items, width: viewport.width });
+      if (items.length > 0) {
+        try {
+          const annotations = (await page.getAnnotations()) as PdfLinkAnnotation[];
+          appendPdfLinkItems(items, annotations);
+        } catch {
+          // Annotation recovery is an enhancement; a malformed annotation
+          // dictionary must never prevent the resume itself from importing.
+        }
+        pages.push({ items, width: viewport.width });
+      }
     }
 
     return assemblePdfText(pages);
@@ -150,6 +226,53 @@ function assemblePdfText(pages: PdfPage[]): string {
   return pageTexts.filter(Boolean).join("\n\n");
 }
 
+/**
+ * Rebuilds one visual line from PDF text runs. Runs that touch are parts of
+ * the same word (some PDF exporters split drop caps or font changes into
+ * separate runs, e.g. "E" + "DUCATION"), so they must not get a space.
+ */
+export function joinTextItems(items: TextItem[]): string {
+  const sorted = [...items].sort((a, b) => a.x - b.x);
+  let text = "";
+  let previousEnd = 0;
+  let pendingSpace = false;
+
+  for (const item of sorted) {
+    const value = item.str.trim();
+    if (!value) {
+      if (item.str) pendingSpace = true;
+      continue;
+    }
+
+    if (!text) {
+      text = value;
+      previousEnd = item.x + item.width;
+      pendingSpace = /\s$/.test(item.str);
+      continue;
+    }
+
+    const gap = item.x - previousEnd;
+    const previousChar = text.slice(-1);
+    const nextChar = value.charAt(0);
+    const nextIsPunctuation = /^[,.;:!?%)\]}]/.test(nextChar);
+    const previousNeedsSpaceAfter = /[,;:]$/.test(previousChar);
+    const previousIsOpening = /[([{]$/.test(previousChar);
+    const nextHasLeadingSpace = /^\s/.test(item.str);
+
+    let separator = " ";
+    if (nextIsPunctuation || previousIsOpening) separator = "";
+    else if (!pendingSpace && !nextHasLeadingSpace && gap <= 1.5 && !previousNeedsSpaceAfter) {
+      separator = "";
+    }
+
+    text += separator + value;
+    previousEnd = item.x + item.width;
+    pendingSpace = /\s$/.test(item.str);
+  }
+
+  return text.replace(/\s+/g, " ").trim();
+}
+
 function buildRows(items: TextItem[]): PageRow[] {
   const tolerance = 6;
   const sorted = [...items].sort((a, b) => b.y - a.y);
@@ -165,12 +288,7 @@ function buildRows(items: TextItem[]): PageRow[] {
   }
 
   for (const row of rows) {
-    row.text = row.items
-      .sort((a, b) => a.x - b.x)
-      .map((item) => item.str)
-      .join(" ")
-      .replace(/\s+/g, " ")
-      .trim();
+    row.text = joinTextItems(row.items);
   }
 
   return rows.filter((row) => row.text.length > 0);
@@ -626,6 +744,48 @@ function matchHeading(rawLine: string, allowInline = true): HeadingMatch | null 
   return null;
 }
 
+const COMPOUND_HEADING_SEPARATOR_RE = /\s*(?:\/|\||•|·|&|\+|,)\s*|\s+and\s+/i;
+
+function matchHeadingPhrase(value: string): HeadingMatch | null {
+  if (!value || value.length > 60) return null;
+  const words = value.split(/\s+/);
+  if (words.length > 6) return null;
+
+  for (const rule of HEADING_RULES) {
+    if (rule.pattern.test(value)) {
+      return { target: rule.target, type: rule.type };
+    }
+  }
+
+  return null;
+}
+
+function matchHeadingVariant(value: string, depth = 0): HeadingMatch | null {
+  const direct = matchHeadingPhrase(value);
+  if (direct) return direct;
+
+  const compact = value.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (compact) {
+    const found = LETTER_SPACED_HEADINGS.find(([key]) => key === compact);
+    if (found) return found[1];
+  }
+
+  if (depth < 3) {
+    const parts = value.split(COMPOUND_HEADING_SEPARATOR_RE).filter(Boolean);
+    if (parts.length > 1) {
+      let compoundMatch: HeadingMatch | null = null;
+      for (const part of parts) {
+        const match = matchHeadingVariant(part.trim(), depth + 1);
+        if (!match) return null;
+        compoundMatch ??= match;
+      }
+      return compoundMatch;
+    }
+  }
+
+  return null;
+}
+
 function matchExactHeading(candidate: string): HeadingMatch | null {
   const heading = candidate
     .replace(/^(?:section|part)\s*\d+\s*[:.\-]?\s*/i, "")
@@ -635,25 +795,16 @@ function matchExactHeading(candidate: string): HeadingMatch | null {
     .replace(/\s+/g, " ")
     .trim();
 
-  if (!heading || heading.length > 60) return null;
+  if (!heading) return null;
 
-  const words = heading.split(/\s+/);
+  const variants = new Set([
+    heading,
+    heading.replace(/\b([A-Za-z])\s+(?=[A-Za-z])/g, "$1"),
+  ]);
 
-  if (words.length >= 3) {
-    const shortRatio = words.filter((word) => word.length <= 2).length / words.length;
-    if (shortRatio >= 0.6) {
-      const collapsed = words.join("").toLowerCase();
-      const found = LETTER_SPACED_HEADINGS.find(([key]) => key === collapsed);
-      if (found) return found[1];
-    }
-  }
-
-  if (words.length > 6) return null;
-
-  for (const rule of HEADING_RULES) {
-    if (rule.pattern.test(heading)) {
-      return { target: rule.target, type: rule.type };
-    }
+  for (const variant of variants) {
+    const match = matchHeadingVariant(variant);
+    if (match) return match;
   }
 
   return null;
@@ -686,7 +837,14 @@ function splitIntoSections(text: string): SplitSections {
       ["skills", "projects", "experience", "certifications", "achievements"].includes(currentTarget);
     const trailingColonLabel: boolean = inContentSection && /:\s*$/.test(line.trim());
     let heading = trailingColonLabel ? null : matchHeading(line, currentTarget !== "skills");
-    if (heading && inContentSection && heading.target === currentTarget) heading = null;
+    if (
+      heading &&
+      inContentSection &&
+      heading.target === currentTarget &&
+      heading.type === current?.type
+    ) {
+      heading = null;
+    }
 
     if (heading) {
       if (heading.target === "skip") {
@@ -748,7 +906,7 @@ const PHONE_RE =
 const LINKEDIN_RE = /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/[^\s,<>"')]+/gi;
 const GITHUB_RE = /(?:https?:\/\/)?(?:www\.)?github\.com\/[^\s,<>"')]+/gi;
 const URL_RE =
-  /\b(?:https?:\/\/)?(?:www\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+(?:\/[^\s,<>"')]*)?/gi;
+  /\b(?:https?:\/\/|www\.)[^\s,<>"')]+|\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?!(?:jsx?|tsx?|py|json|md|css|s?css|html?|xml|ya?ml|toml|sh|bash|rb|rs|go|java|cpp|cs|php|sql|txt|pdf|docx?|pptx?|xlsx?|csv)\b)(?:[a-z]{2,24})\b(?:\/[^\s,<>"')]*)?/gi;
 const EMAIL_TEST_RE = new RegExp(EMAIL_RE.source, "i");
 const PHONE_TEST_RE = new RegExp(PHONE_RE.source, "i");
 const LINKEDIN_TEST_RE = new RegExp(LINKEDIN_RE.source, "i");
@@ -757,7 +915,7 @@ const URL_TEST_RE = new RegExp(URL_RE.source, "i");
 const LOCATION_RE =
   /^[A-Za-z][A-Za-z.'\- ]{1,32}(?:,\s*[A-Za-z][A-Za-z.'\- ]{1,32}){1,2}$/;
 const KNOWN_LOCATION_RE =
-  /^(?:bengaluru|bangalore|mumbai|new delhi|delhi|gurugram|gurgaon|noida|hyderabad|pune|chennai|kolkata|ahmedabad|jaipur|indore|coimbatore|kochi|cochin|thiruvananthapuram|trivandrum|chandigarh|lucknow|nagpur|surat|vadodara|mysuru|mysore|mangaluru|mangalore|bhubaneswar|visakhapatnam|vijayawada|tiruchirappalli|trichy|madurai|warangal|gwalior|jodhpur|patna|ranchi|raipur|dehradun|goa|london|new york|san francisco|seattle|boston|austin|chicago|los angeles|toronto|vancouver|berlin|munich|paris|amsterdam|dublin|singapore|dubai|abu dhabi|sydney|melbourne|tokyo|seoul|beijing|shanghai|hong kong|zurich|geneva|stockholm|copenhagen|oslo|helsinki|madrid|barcelona|lisbon|rome|milan|warsaw|prague|vienna|brussels|bangkok|kuala lumpur|jakarta|manila|hanoi|tel aviv|riyadh|doha|karachi|lahore|dhaka|colombo|kathmandu|india|usa|united states|united kingdom|uk|canada|australia|germany|france|netherlands|ireland|uae|united arab emirates|japan|south korea|china|switzerland|sweden|denmark|norway|finland|spain|italy|portugal|poland|czech republic|austria|belgium|thailand|malaysia|indonesia|philippines|vietnam|israel|saudi arabia|qatar|pakistan|bangladesh|sri lanka|new zealand|brazil|mexico|argentina|south africa|nigeria|kenya|egypt)$/i;
+  /^(?:bengaluru|bangalore|mumbai|new delhi|delhi|gurugram|gurgaon|noida|hyderabad|pune|chennai|kolkata|ahmedabad|jaipur|indore|coimbatore|kochi|cochin|thiruvananthapuram|trivandrum|chandigarh|lucknow|nagpur|surat|vadodara|mysuru|mysore|mangaluru|mangalore|bhubaneswar|visakhapatnam|vijayawada|tiruchirappalli|trichy|madurai|warangal|gwalior|jodhpur|patna|ranchi|raipur|dehradun|goa|karnataka|hassan|telangana|andhra pradesh|tamil nadu|kerala|maharashtra|gujarat|rajasthan|madhya pradesh|uttar pradesh|uttarakhand|west bengal|odisha|bihar|jharkhand|chhattisgarh|haryana|punjab|himachal pradesh|assam|london|new york|san francisco|seattle|boston|austin|chicago|los angeles|toronto|vancouver|berlin|munich|paris|amsterdam|dublin|singapore|dubai|abu dhabi|sydney|melbourne|tokyo|seoul|beijing|shanghai|hong kong|zurich|geneva|stockholm|copenhagen|oslo|helsinki|madrid|barcelona|lisbon|rome|milan|warsaw|prague|vienna|brussels|bangkok|kuala lumpur|jakarta|manila|hanoi|tel aviv|riyadh|doha|karachi|lahore|dhaka|colombo|kathmandu|india|usa|united states|united kingdom|uk|canada|australia|germany|france|netherlands|ireland|uae|united arab emirates|japan|south korea|china|switzerland|sweden|denmark|norway|finland|spain|italy|portugal|poland|czech republic|austria|belgium|thailand|malaysia|indonesia|philippines|vietnam|israel|saudi arabia|qatar|pakistan|bangladesh|sri lanka|new zealand|brazil|mexico|argentina|south africa|nigeria|kenya|egypt)$/i;
 
 const NAME_REJECT_RE =
   /\b(resume|curriculum|vitae|profile|summary|objective|engineer|developer|designer|manager|analyst|architect|scientist|consultant|intern|student|specialist|lead|director|officer|executive|administrator|associate|assistant|coordinator|recruiter|portfolio|linkedin|github|email|phone|contact|university|college|institute|school)\b/i;
@@ -771,9 +929,9 @@ const BRANCH_RE =
 const GPA_RE =
   /(?:CGPA|GPA)\s*[:\-]?\s*\d+(?:\.\d+)?(?:\s*(?:\/|out of)\s*\d+(?:\.\d+)?)?|\d+(?:\.\d+)?\s*(?:\/|out of)\s*\d+(?:\.\d+)?\s*(?:CGPA|GPA)|\d+(?:\.\d+)?\s*(?:CGPA|GPA)|\d+(?:\.\d+)?\s*%|(?:First|Second|Third)\s+Class(?:\s+with\s+Distinction)?|(?:Distinction|Merit)/gi;
 const COMPANY_RE =
-  /\b(inc|llc|ltd|limited|pvt|private|corp|corporation|technologies|technology|solutions|systems|labs?|services|consulting|group|studio|agency|foundation|organization|company|enterprises?|industries|ventures?|startup|department)\b/i;
+  /\b(inc|llc|ltd|limited|pvt|private|corp|corporation|technologies|technology|solutions|systems|labs?|services|consulting|group|studio|agency|foundation|organization|company|enterprises?|industries|ventures?|startup|department|authority|airports?|airlines?|bank|trust|council|board|ministry|government|society|association|federation|centre|center|hospital|ngo|charity)\b/i;
 const ROLE_RE =
-  /\b(engineer|developer|designer|manager|analyst|architect|scientist|consultant|intern|lead|director|president|vice\s+president|head|coordinator|specialist|officer|executive|administrator|associate|assistant|researcher|teacher|professor|trainee|apprentice|freelancer|founder|co[-\s]?founder|owner|partner|recruiter|strategist|member|secretary|treasurer|chairperson|sde|swe|qa|hr|ui\/ux)\b/i;
+  /\b(engineer|developer|designer|manager|analyst|architect|scientist|consultant|intern|lead|director|president|vice\s+president|head|coordinator|specialist|officer|executive|administrator|associate|assistant|researcher|teacher|professor|trainee|apprentice|freelancer|founder|co[-\s]?founder|owner|partner|recruiter|strategist|member|secretary|treasurer|chairperson|volunteer|mentee|mentor|ambassador|fellow|contributor|organizer|organiser|sde|swe|qa|hr|ui\/ux)\b/i;
 
 const MONTH_SRC =
   "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
@@ -885,7 +1043,8 @@ function stripDateTokens(line: string): string {
     line
       .replace(DATE_RANGE_GLOBAL_RE, " ")
       .replace(DATE_TOKEN_GLOBAL_RE, " ")
-      .replace(/\b(?:expected|graduated?|graduation|since|from|to|until|till)\b/gi, " ")
+      .replace(/\(\s*\)/g, " ")
+      .replace(/\b(?:expected|graduating|graduated?|graduation|since|from|to|until|till)\b/gi, " ")
   );
 }
 
@@ -967,7 +1126,7 @@ function isLocationToken(value: string): boolean {
     .replace(/\s+/g, " ")
     .trim();
   if (KNOWN_LOCATION_RE.test(normalized)) return true;
-  return /^(?:remote|hybrid|onsite|on-site)(?:\s+(?:in|from)?\s*[a-z][a-z .'-]*)?$/.test(normalized);
+  return /^(?:remote|virtual|hybrid|onsite|on-site|work\s+from\s+home|wfh)(?:\s+(?:in|from)?\s*[a-z][a-z .'-]*)?$/.test(normalized);
 }
 
 const US_STATE_ABBREVIATIONS = new Set([
@@ -976,6 +1135,52 @@ const US_STATE_ABBREVIATIONS = new Set([
   "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI",
   "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
 ]);
+
+const REMOTE_LOCATION_RE =
+  /^(?:remote|virtual|hybrid|onsite|on-site|work\s+from\s+home|wfh)(?:\s+(?:in|from)?\s*[a-z][a-z .'-]*)?$/i;
+const LOCATION_SUFFIX_RE =
+  /\b(?:airport|airport\s+road|road|street|st\.?|avenue|ave\.?|lane|nagar|colony|layout|district|county|campus|park|city|state|province|region)\s*$/i;
+const LOCATION_STREET_RE = /^(?:sector|plot|house|flat|block|phase)\s+\d+/i;
+const LOCATION_ORGANIZATION_RE =
+  /\b(?:authority|board|commission|council|ministry|department|university|college|institute|company|corporation|agency|organization|organizations|hospital|bank|labs?|technologies|solutions|services|group|foundation|trust)\b/i;
+
+function normalizeLocationToken(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[().]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** A conservative location check used while stripping trailing location text
+ *  from an organization/institution. It is intentionally stricter than
+ *  isLocationToken: generic "City, ST" patterns alone are not enough, because
+ *  stripping those can turn "Bank of America, New York" into "Bank of". */
+function isStrongLocationToken(value: string): boolean {
+  const token = cleanField(
+    value.replace(/^(?:location|address|based\s+in)\s*[:\-]\s*/i, "")
+  );
+  if (!token || token.length > 70) return false;
+
+  const normalized = normalizeLocationToken(token);
+  if (REMOTE_LOCATION_RE.test(normalized)) return true;
+  if (LOCATION_STREET_RE.test(normalized)) return true;
+
+  const parts = token.split(",").map((part) => part.trim()).filter(Boolean);
+  if (parts.length <= 1) {
+    return KNOWN_LOCATION_RE.test(normalized) || LOCATION_SUFFIX_RE.test(normalized);
+  }
+
+  const first = normalizeLocationToken(parts[0]);
+  const last = parts[parts.length - 1];
+  if (KNOWN_LOCATION_RE.test(first)) return true;
+  if (LOCATION_SUFFIX_RE.test(parts.slice(0, -1).join(", "))) return true;
+  if (US_STATE_ABBREVIATIONS.has(last.toUpperCase())) return true;
+  if (/\b(?:india|usa|united states|uk|united kingdom|canada|australia)\b/i.test(last)) {
+    return true;
+  }
+  return false;
+}
 
 function isStandaloneLocation(value: string): boolean {
   const token = cleanField(
@@ -1105,7 +1310,7 @@ function splitListItems(raw: string): string[] {
 }
 
 const BODY_START_RE =
-  /^(?:built|building|developed|developing|designed|implemented|improved|engineered|launched|maintained|automated|migrated|collaborated|worked|responsible|achieved|conducted|analyzed|analysed|delivered|optimized|optimised|reduced|increased|mentored|supported|contributed|assisted|coordinated|owned|spearheaded|streamlined|created|shipped|deployed|integrated)\b/i;
+  /^(?:built|building|developed|developing|designed|implemented|improved|engineered|launched|maintained|automated|migrated|collaborated|worked|responsible|achieved|conducted|analyzed|analysed|delivered|optimized|optimised|reduced|increased|mentored|supported|contributed|assisted|coordinated|owned|spearheaded|streamlined|created|shipped|deployed|integrated|selected|chosen|awarded|recognized|recognised|ranked|elected|nominated|part\s+of)\b/i;
 
 function isBulletLine(line: string): boolean {
   return BULLET_RE.test(line.trim());
@@ -1132,7 +1337,8 @@ function splitBlocks(lines: string[]): string[][] {
 
 function looksLikeHeaderLine(line: string): boolean {
   if (!line || isBulletLine(line)) return false;
-  if (line.length > 120) return false;
+  const withoutUrls = line.replace(URL_RE, " ").trim();
+  if (withoutUrls.length > 120) return false;
   if (isUrlOnlyLine(line) || isLikelyLocation(line)) return false;
   if (/^(?:tech(?:nologies|nology)?(?:\s+stack)?|skills?|tools?|description|responsibilities|achievements?|gpa|cgpa|grade|score|percentage|marks|coursework|relevant\s+coursework|location|place|date|email|phone)\b\s*:?/i.test(line)) {
     return false;
@@ -1168,7 +1374,11 @@ function looksLikeCertificationHeader(line: string): boolean {
 function looksLikeProjectTitle(line: string): boolean {
   if (!looksLikeHeaderLine(line) || isUrlOnlyLine(line)) return false;
   if (/[.!?]$/.test(line) || BODY_START_RE.test(line)) return false;
-  const words = line.split(/\s+/).filter(Boolean);
+  const title = line
+    .replace(DATE_RANGE_GLOBAL_RE, " ")
+    .split(/\s*(?:\||•|·)\s*/)[0]
+    .trim();
+  const words = title.split(/\s+/).filter(Boolean);
   if (words.length === 0 || words.length > 12) return false;
   const alphaWords = words.filter((word) => /^[A-Za-z]/.test(word));
   if (alphaWords.length === 0) return false;
@@ -1336,7 +1546,17 @@ function splitByHeaderBoundaries(
         ((hasHeaderSignal && endsPreviousEntry) || previousIsProjectLink) &&
           (kind === "projects" ? previousIsProjectLink || looksLikeProjectTitle(line) : true));
 
-    if (newEntry) {
+    const currentIsDatedHeader =
+      kind === "experience" && current.length === 1 && hasDateSignal(current[0]);
+    const continuesDatedHeader =
+      currentIsDatedHeader &&
+      !hasDateSignal(line) &&
+      !ROLE_RE.test(line) &&
+      looksLikeHeaderLine(line);
+
+    if (newEntry && continuesDatedHeader) {
+      current.push(line);
+    } else if (newEntry) {
       chunks.push(current);
       current = [line];
     } else {
@@ -1346,6 +1566,23 @@ function splitByHeaderBoundaries(
 
   if (current.length) chunks.push(current);
   return chunks;
+}
+
+function splitBlockIntoEntries(
+  block: string[],
+  kind: "education" | "experience" | "projects" | "certifications"
+): string[][] {
+  if (block.length <= 1 || splitBlocks(block).length !== 1) return [block];
+
+  if (kind !== "projects") {
+    const byDates = splitByDateAnchors(block, kind);
+    if (byDates.length > 1) return byDates;
+  }
+
+  const byHeaders = splitByHeaderBoundaries(block, kind);
+  if (byHeaders.length > 1) return byHeaders;
+
+  return [block];
 }
 
 function segmentEntries(
@@ -1358,17 +1595,17 @@ function segmentEntries(
   const blocks = splitBlocks(cleaned).filter((block) => block.length > 0);
   if (blocks.length > 1) {
     const merged = mergeEntryBlocks(blocks, kind);
-    if (merged.length > 1) return merged;
+    if (merged.length > 1) {
+      // Blank lines can separate paragraphs while a single visual block still
+      // contains several dated entries. Refine each merged block before
+      // returning so one blank line cannot glue two roles together.
+      const refined = merged.flatMap((block) => splitBlockIntoEntries(block, kind));
+      return refined.length > 1 ? refined : merged;
+    }
   }
 
-  if (kind !== "projects") {
-    const byDates = splitByDateAnchors(cleaned, kind);
-    if (byDates.length > 1) return byDates;
-  }
-
-  const byHeaders = splitByHeaderBoundaries(cleaned, kind);
-  if (byHeaders.length > 1) return byHeaders;
-
+  const refined = splitBlockIntoEntries(cleaned, kind);
+  if (refined.length > 1) return refined;
   if (blocks.length > 1) return blocks;
   return [cleaned];
 }
@@ -1518,7 +1755,16 @@ function parseEducationEntry(chunk: string[]): EducationEntry | null {
   }
 
   institution = cleanField(institution.replace(/(?:^|\s)(?:institution|college|university|school)\s*[:\-]\s*/i, " "));
-  degree = cleanField(degree.replace(/^(?:degree|course|program(?:me)?)\s*[:\-]\s*/i, ""));
+  degree = cleanField(
+    degree
+      .replace(/^(?:degree|course|program(?:me)?)\s*[:\-]\s*/i, "")
+      .replace(/\b(?:graduating|graduation|graduated|expected)\s*(?:in\s*)?$/i, " ")
+      .replace(/[,;]\s*(?:in\s*)?$/i, " ")
+      .replace(/\(\s*\)/g, " ")
+  );
+
+  const institutionLocation = splitTrailingLocation(institution);
+  institution = institutionLocation.text;
 
   let branch = findBranch([degree, ...info]);
   if (branch && degree.toLowerCase().includes(branch.toLowerCase())) branch = "";
@@ -1532,7 +1778,7 @@ function parseEducationEntry(chunk: string[]): EducationEntry | null {
     degree,
     branch,
     grade,
-    location: "",
+    location: institutionLocation.location,
     startMonth: dates.startMonth,
     startYear: dates.startYear,
     endMonth: dates.endMonth,
@@ -1580,12 +1826,19 @@ function roleScore(line: string): number {
   return score;
 }
 
+const ROLE_QUALIFIER_RE =
+  /^(?:machine\s+learning|artificial\s+intelligence|data\s+science|data\s+analytics|web\s+development|software\s+engineering|full[\s-]?stack|front[\s-]?end|back[\s-]?end|mobile\s+development|android|ios|nlp|computer\s+vision|cyber\s*security|cloud|devops|research|analytics)$/i;
+
 function organizationScore(line: string): number {
   let score = 0;
   if (COMPANY_RE.test(line)) score += 3;
   if (INSTITUTION_RE.test(line)) score += 2;
   if (ROLE_RE.test(line)) score -= 2;
+  if (ROLE_QUALIFIER_RE.test(cleanField(line))) score -= 4;
   if (isLikelyLocation(line)) score -= 3;
+  if (/^(?:internships?|interns?|training|program(?:me)?|cohort|batch|trainee)\b/i.test(line)) {
+    score -= 5;
+  }
   if (!ROLE_RE.test(line) && line.split(/\s+/).length <= 6) score += 1;
   return score;
 }
@@ -1612,7 +1865,12 @@ function buildRoleCandidates(headerInfo: string[]): Candidate[] {
       });
     };
 
-    if (parts && (roleScore(parts[0]) > 0 || organizationScore(parts[0]) > 0 || roleScore(parts[1]) > 0 || organizationScore(parts[1]) > 0)) {
+    if (roleScore(parts?.[0] ?? "") > 0 && ROLE_QUALIFIER_RE.test(cleanField(parts?.[1] ?? ""))) {
+      // "Summer Intern - Machine Learning" is one role: the right-hand side
+      // is a specialization, not an employer. Keeping it with the role also
+      // lets the actual company line on the next row win the organization.
+      add(`${parts![0]} - ${parts![1]}`);
+    } else if (parts && (roleScore(parts[0]) > 0 || organizationScore(parts[0]) > 0 || roleScore(parts[1]) > 0 || organizationScore(parts[1]) > 0)) {
       add(parts[0]);
       add(parts[1]);
     } else {
@@ -1708,17 +1966,100 @@ function isTechListLine(line: string): boolean {
   return matches >= 2 || (matches >= 1 && /[,/|+]/.test(line));
 }
 
-function stripOrganizationLocation(value: string): string {
-  const parts = value
+function isRegionSuffix(value: string): boolean {
+  const normalized = value.trim();
+  return (
+    US_STATE_ABBREVIATIONS.has(normalized.toUpperCase()) ||
+    /^(?:india|usa|u\.s\.a\.?|united\s+states|united\s+kingdom|uk|canada|australia|germany|france|netherlands|ireland|uae|united\s+arab\s+emirates|japan|south\s+korea|china|switzerland|sweden|denmark|norway|finland|spain|italy|portugal|poland|czech\s+republic|austria|belgium|thailand|malaysia|indonesia|philippines|vietnam|israel|saudi\s+arabia|qatar|pakistan|bangladesh|sri\s+lanka|new\s+zealand|brazil|mexico|argentina|south\s+africa|nigeria|kenya|egypt)$/i.test(
+      normalized
+    )
+  );
+}
+
+function splitTrailingLocation(value: string): { text: string; location: string } {
+  const original = cleanField(value);
+  const parts = original
     .split(/\s*(?:,|\||•)\s*|\s+-\s+/)
     .map((part) => part.trim())
     .filter(Boolean);
-  let stripped = false;
-  while (parts.length > 1 && isLocationToken(parts[parts.length - 1])) {
-    parts.pop();
-    stripped = true;
+  const locations: string[] = [];
+  const connectors = new Set(["of", "at", "in", "de", "du", "la", "the", "for", "and"]);
+
+  let region = "";
+  if (parts.length > 1 && isRegionSuffix(parts[parts.length - 1])) {
+    region = parts.pop()!;
   }
-  return stripped ? parts.join(", ") : value;
+
+  // First remove a trailing comma-separated location group, longest first:
+  // "Technology New Delhi, IN" -> location "New Delhi, IN".
+  if (parts.length > 1) {
+    const maxSuffix = Math.min(3, parts.length - 1);
+    for (let count = maxSuffix; count >= 1; count--) {
+      const candidate = parts.slice(-count).join(", ");
+      if (!isStrongLocationToken(candidate)) continue;
+      const precedingPart = parts[parts.length - count - 1] ?? "";
+      const precedingWord = precedingPart.split(/\s+/).pop()?.toLowerCase() ?? "";
+      if (connectors.has(precedingWord)) continue;
+      locations.unshift(...parts.slice(-count));
+      parts.splice(parts.length - count, count);
+      break;
+    }
+  }
+
+  let text = parts.join(", ");
+
+  // Then peel a location from the remaining words. Skip a partial city name
+  // such as "Delhi" when "New Delhi" itself is the known location, but allow
+  // a landmark suffix like "Safdarjung Airport" to be peeled after a known
+  // city has already been found ("..., New Delhi").
+  if (!text.includes(",") && (locations.length > 0 || parts.length === 1)) {
+    const words = text.split(/\s+/).filter(Boolean);
+    for (const count of [3, 2, 1]) {
+      if (words.length <= count) continue;
+      const tail = words.slice(-count).join(" ");
+      if (!isStrongLocationToken(tail) || LOCATION_ORGANIZATION_RE.test(tail)) continue;
+      const precedingWord = words[words.length - count - 1]?.toLowerCase() ?? "";
+      if (connectors.has(precedingWord)) continue;
+      if (KNOWN_LOCATION_RE.test(normalizeLocationToken(words.slice(-count - 1).join(" ")))) {
+        continue;
+      }
+      locations.unshift(tail);
+      words.splice(words.length - count, count);
+      text = words.join(" ");
+      break;
+    }
+  }
+
+  if (region) {
+    if (locations.length > 0) locations.push(region);
+    else text = cleanField(`${text}, ${region}`);
+  }
+
+  return {
+    text: cleanField(text) || original,
+    location: locations.join(", "),
+  };
+}
+
+function splitInlineHeaderDescription(line: string): { header: string; description: string } {
+  const pipe = line.indexOf("|");
+  if (pipe <= 0) return { header: line, description: "" };
+
+  const header = cleanField(line.slice(0, pipe));
+  const right = cleanField(line.slice(pipe + 1));
+  if (!header || !right) return { header: line, description: "" };
+
+  const words = right.split(/\s+/).filter(Boolean).length;
+  const looksLikeDescription =
+    BODY_START_RE.test(right) ||
+    /[.!?]$/.test(right) ||
+    words >= 8;
+  if (!looksLikeDescription) return { header: line, description: "" };
+
+  return {
+    header,
+    description: cleanField(stripDateTokens(right)),
+  };
 }
 
 function parseExperienceEntry(chunk: string[], typeOverride?: ExperienceType): ExperienceEntry | null {
@@ -1737,6 +2078,7 @@ function parseExperienceEntry(chunk: string[], typeOverride?: ExperienceType): E
     if (headerInfo.length > 0) {
       const lineHasDate =
         extractDateRange(line).startYear !== "" || extractDateRange(line).endYear !== "";
+      const previousHasDate = headerInfo.some((headerLine) => hasDateSignal(headerLine));
       const lineLooksHeader =
         ROLE_RE.test(line) ||
         COMPANY_RE.test(line) ||
@@ -1744,7 +2086,11 @@ function parseExperienceEntry(chunk: string[], typeOverride?: ExperienceType): E
         isStandaloneLocation(line) ||
         lineHasDate ||
         detectExplicitExperienceType(line) !== null ||
-        line.split(/\s+/).filter(Boolean).length <= 3;
+        line.split(/\s+/).filter(Boolean).length <= 3 ||
+        (previousHasDate &&
+          line.split(/\s+/).filter(Boolean).length <= 12 &&
+          !BODY_START_RE.test(line) &&
+          !/[.!?]$/.test(line));
 
       if (
         !lineLooksHeader ||
@@ -1767,9 +2113,12 @@ function parseExperienceEntry(chunk: string[], typeOverride?: ExperienceType): E
   const dates = extractDateRange(headerInfo.join(" "));
   let explicitType: ExperienceType | null = null;
   const cleanedHeader: string[] = [];
+  const inlineDescriptions: string[] = [];
 
   for (const line of headerInfo) {
-    const withoutDate = stripDateTokens(line);
+    const split = splitInlineHeaderDescription(line);
+    if (split.description) inlineDescriptions.push(split.description);
+    const withoutDate = stripDateTokens(split.header);
     if (!withoutDate) continue;
     const type = detectExplicitExperienceType(withoutDate);
     if (type) {
@@ -1785,9 +2134,33 @@ function parseExperienceEntry(chunk: string[], typeOverride?: ExperienceType): E
   const role = picked.role;
   let organization = picked.organization;
 
-  organization = stripOrganizationLocation(organization);
+  const organizationLocation = splitTrailingLocation(organization);
+  organization = organizationLocation.text;
+  let location = organizationLocation.location;
 
-  const bodyLines = chunk.slice(Math.max(bodyStart, 0));
+  const bodyLines = [
+    ...inlineDescriptions,
+    ...chunk.slice(Math.max(bodyStart, 0)),
+  ];
+
+  // A location word is sometimes appended to the first prose line instead of
+  // the header ("Selected amongst ... applicants Remote"). Pull it out of the
+  // description when the header had no location of its own.
+  if (!location) {
+    const proseIndex = bodyLines.findIndex(
+      (line) => line && !isBulletLine(line) && !/^[:\-|•\s]*$/.test(line)
+    );
+    if (proseIndex !== -1) {
+      const remoteMatch = bodyLines[proseIndex].match(/\s+(remote|virtual|hybrid)\s*$/i);
+      if (remoteMatch) {
+        location = cleanField(remoteMatch[1]);
+        bodyLines[proseIndex] = cleanField(
+          bodyLines[proseIndex].slice(0, remoteMatch.index)
+        );
+      }
+    }
+  }
+
   const description = formatDescription(bodyLines);
 
   if (!role && !organization && !description) return null;
@@ -1800,7 +2173,7 @@ function parseExperienceEntry(chunk: string[], typeOverride?: ExperienceType): E
     type,
     organization,
     role,
-    location: "",
+    location,
     description,
     bullets: true,
     startMonth: dates.startMonth,
@@ -1865,7 +2238,7 @@ function parseProjectEntry(chunk: string[]): ProjectEntry | null {
 
   const urls = dedupeCaseInsensitive(
     chunk
-      .flatMap((line) => matchAll(line, URL_RE))
+      .flatMap((line) => matchAll(line.replace(EMAIL_RE, " "), URL_RE))
       .map(stripUrlPunctuation)
       .filter((url) => url.includes("."))
   ).map(normalizeProfileUrl);
@@ -1873,11 +2246,20 @@ function parseProjectEntry(chunk: string[]): ProjectEntry | null {
   const githubUrl = urls.find((url) => /github\.com/i.test(url)) ?? "";
   const liveUrl = urls.find((url) => url !== githubUrl) ?? "";
 
+  const headerParts = headerLine
+    .replace(DATE_RANGE_GLOBAL_RE, " ")
+    .split(/\s*(?:\||•|·)\s*/)
+    .map(cleanField)
+    .filter(Boolean);
   const name = cleanField(
-    headerLine
-      .replace(DATE_RANGE_GLOBAL_RE, " ")
+    (headerParts[0] ?? headerLine)
       .replace(URL_RE, " ")
-      .replace(/\b(?:github|live|demo|link|website|url)\s*[:\-]?/gi, " ")
+      .replace(/\s+(?:github|gitlab|live\s*demo|demo|website|link)\s*$/i, " ")
+  );
+  const headerTech = cleanField(
+    (headerParts.length > 1 ? headerParts.slice(1).join(", ") : "")
+      .replace(URL_RE, " ")
+      .replace(/\s+(?:github|gitlab|live\s*demo|demo|website|link)\s*$/i, " ")
   );
 
   const bodyLines = chunk.filter(
@@ -1894,7 +2276,7 @@ function parseProjectEntry(chunk: string[]): ProjectEntry | null {
         )
     )
   );
-  const techStack = extractTechStack(chunk);
+  const techStack = headerTech || extractTechStack(chunk);
 
   if (!name && !description) return null;
 
@@ -1979,6 +2361,29 @@ function parseCertificationEntry(chunk: string[]): CertificationEntry | null {
     year,
   };
 }
+
+/** Certifications are often typed as one wrapped paragraph with several
+ *  dated items separated by " - " (e.g. three DeepLearning.AI courses).
+ *  Split those into individual lines before normal entry segmentation. */
+function expandCertificationLines(lines: string[]): string[] {
+  const expanded: string[] = [];
+  for (const line of lines) {
+    const pieces = line
+      .split(/\s+[-–—]\s+/)
+      .map(cleanField)
+      .filter(Boolean);
+    const datedPieces = pieces.filter((piece) => /\b(?:19|20)\d{2}\b/.test(piece));
+    if (pieces.length > 1 && datedPieces.length > 1) {
+      expanded.push(...pieces);
+    } else {
+      expanded.push(line);
+    }
+  }
+  return expanded;
+}
+
+const CERTIFICATION_ITEM_RE =
+  /\b(?:certified|certification|certificate|licen[cs]e|licensed|credential|nanodegree)\b/i;
 
 function extractAchievementItems(lines: string[]): string[] {
   const items: string[] = [];
@@ -2273,6 +2678,75 @@ function extractSummaryText(lines: string[]): string {
   ).slice(0, MAX_SUMMARY_LENGTH);
 }
 
+/** Many resumes put a summary paragraph directly under the contact line with
+ *  no "Summary" heading. Recover that prose without mistaking the name,
+ *  contact details, address, or a short tagline for a summary. */
+function extractHeaderSummary(headerLines: string[], personal: Resume["personal"]): string {
+  const normalizedName = cleanWhitespace(personal.fullName).toLowerCase();
+  const proseLines = headerLines
+    .map((line) => cleanWhitespace(stripBullet(line)))
+    .filter((line) => {
+      if (!line) return false;
+      if (normalizedName && line.toLowerCase() === normalizedName) return false;
+      if (EMAIL_TEST_RE.test(line) || PHONE_TEST_RE.test(line)) return false;
+      if (URL_TEST_RE.test(line) || LINKEDIN_TEST_RE.test(line) || GITHUB_TEST_RE.test(line)) return false;
+      if (isStandaloneLocation(line)) return false;
+      if (/^(?:resume|curriculum\s+vitae|curriculum vitae)\b/i.test(line)) return false;
+      return line.length >= 20;
+    });
+
+  const text = cleanWhitespace(proseLines.join(" ")).slice(0, MAX_SUMMARY_LENGTH);
+  const wordCount = text.split(/\s+/).filter(Boolean).length;
+  if (text.length < 70 || wordCount < 10) return "";
+  if (!/[.!?]/.test(text) && proseLines.length < 2) return "";
+  return text;
+}
+
+function formatCustomDateRange(entry: ExperienceEntry): string {
+  const start = [entry.startMonth, entry.startYear].filter(Boolean).join(" ");
+  if (entry.current) return start ? `${start} — Present` : "";
+  const end = [entry.endMonth, entry.endYear].filter(Boolean).join(" ");
+  if (!start && !end) return "";
+  if (start && end) return `${start} — ${end}`;
+  return start || end;
+}
+
+function isVolunteerExperience(entry: ExperienceEntry): boolean {
+  return (
+    entry.type === ExperienceType.Volunteer ||
+    /\bvolunteer(?:ing|ed|s)?\b/i.test(`${entry.role} ${entry.organization}`)
+  );
+}
+
+function formatCustomExperienceBody(entries: ExperienceEntry[]): string {
+  return entries
+    .map((entry) => {
+      const heading = [entry.role, entry.organization].filter(Boolean).join(" — ");
+      const isVolunteerRole = /\bvolunteer(?:ing|ed|s)?\b/i.test(
+        `${entry.role} ${entry.organization}`
+      );
+      const typeLabel =
+        isVolunteerRole || entry.type === ExperienceType.Volunteer ? "" : entry.type;
+      const dates = formatCustomDateRange(entry);
+      const description = entry.description
+        .split("\n")
+        .map((line) => stripBullet(line))
+        .filter(Boolean)
+        .join("\n");
+      return [
+        heading,
+        typeLabel,
+        entry.location,
+        dates,
+        description,
+      ]
+        .filter(Boolean)
+        .join("\n");
+    })
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 export interface ParsedResumeResult {
   data: Partial<Resume>;
   summary: {
@@ -2297,10 +2771,12 @@ export function parseResumeText(rawText: string): ParsedResumeResult {
 
   const data: Partial<Resume> = { personal };
 
-  const summaryText = extractSummaryText(linesForTarget(sections.captures, "summary"));
+  let summaryText = extractSummaryText(linesForTarget(sections.captures, "summary"));
+  if (!summaryText) summaryText = extractHeaderSummary(sections.header, personal);
   if (summaryText) {
     data.summary = { title: DEFAULT_SUMMARY_TITLE, text: summaryText };
     data.summaryEnabled = true;
+    if (!sections.order.includes("summary")) sections.order.unshift("summary");
   }
 
   const education: EducationEntry[] = [];
@@ -2317,14 +2793,28 @@ export function parseResumeText(rawText: string): ParsedResumeResult {
   }
 
   const experience: ExperienceEntry[] = [];
+  const volunteerEntries: ExperienceEntry[] = [];
   for (const capture of sections.captures) {
     if (capture.target !== "experience") continue;
+    const isVolunteerSection =
+      capture.type === ExperienceType.Volunteer || capture.type === ExperienceType.Club;
     for (const chunk of segmentEntries(capture.lines, "experience")) {
       const entry = parseExperienceEntry(chunk, capture.type);
-      if (entry) experience.push(entry);
+      if (!entry) continue;
+      if (isVolunteerSection || isVolunteerExperience(entry)) volunteerEntries.push(entry);
+      else experience.push(entry);
     }
   }
   if (experience.length) data.experience = experience;
+  if (volunteerEntries.length) {
+    data.custom = {
+      enabled: true,
+      title: "Volunteering",
+      body: formatCustomExperienceBody(volunteerEntries),
+      column: "right",
+    };
+    if (!sections.order.includes("custom")) sections.order.push("custom");
+  }
 
   const projects: ProjectEntry[] = [];
   for (const capture of sections.captures) {
@@ -2348,7 +2838,8 @@ export function parseResumeText(rawText: string): ParsedResumeResult {
   const certifications: CertificationEntry[] = [];
   for (const capture of sections.captures) {
     if (capture.target !== "certifications") continue;
-    for (const chunk of segmentEntries(capture.lines, "certifications")) {
+    const certificationLines = expandCertificationLines(capture.lines);
+    for (const chunk of segmentEntries(certificationLines, "certifications")) {
       const entry = parseCertificationEntry(chunk);
       if (entry) certifications.push(entry);
     }
@@ -2361,8 +2852,26 @@ export function parseResumeText(rawText: string): ParsedResumeResult {
   const achievementItems = extractAchievementItems(
     linesForTarget(sections.captures, "achievements")
   );
-  if (achievementItems.length) {
-    const achievements: AchievementEntry[] = achievementItems.map((achievement) => ({
+  const certificationItems = achievementItems.filter((item) => CERTIFICATION_ITEM_RE.test(item));
+  const remainingAchievementItems = achievementItems.filter(
+    (item) => !CERTIFICATION_ITEM_RE.test(item)
+  );
+
+  if (certificationItems.length) {
+    const extraCertifications: CertificationEntry[] = certificationItems.map((item) => ({
+      id: createId(),
+      name: item,
+      organization: "",
+      month: "",
+      year: "",
+    }));
+    data.certifications = [...(data.certifications ?? []), ...extraCertifications];
+    data.certificationsEnabled = true;
+    if (!sections.order.includes("certifications")) sections.order.push("certifications");
+  }
+
+  if (remainingAchievementItems.length) {
+    const achievements: AchievementEntry[] = remainingAchievementItems.map((achievement) => ({
       id: createId(),
       text: achievement,
     }));
@@ -2395,6 +2904,9 @@ export function parseResumeText(rawText: string): ParsedResumeResult {
     if (id === "achievements") return (data.achievements?.length ?? 0) > 0;
     if (id === "languages") return (data.languages?.length ?? 0) > 0;
     if (id === "declaration") return !!data.declaration?.text;
+    if (id === "custom") return !!data.custom?.body?.trim();
+    if (id === "custom2") return !!data.custom2?.body?.trim();
+    if (id === "custom3") return !!data.custom3?.body?.trim();
     return false;
   });
 
@@ -2407,7 +2919,7 @@ export function parseResumeText(rawText: string): ParsedResumeResult {
       experienceCount: experience.length,
       projectCount: projects.length,
       skillCount: data.skills?.length ?? 0,
-      certificationCount: certifications.length,
+      certificationCount: data.certifications?.length ?? 0,
       achievementCount: data.achievements?.length ?? 0,
       languageCount: data.languages?.length ?? 0,
     },
