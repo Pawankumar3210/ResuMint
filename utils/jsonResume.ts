@@ -23,6 +23,12 @@ import {
 } from "@/constants/resume-defaults";
 import type { ParsedResumeResult } from "./resumeParser";
 import { cleanWhitespace, normalizeProfileUrl } from "./resumeValidation";
+import {
+  getCodingProfileLabel,
+  getCodingProfileUsername,
+  isCodingProfileNetwork,
+  isCodingProfileUrl,
+} from "@/utils/codingProfiles";
 
 const MONTH_NAMES = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -73,6 +79,14 @@ export function exportToJsonResume(resume: Resume): Record<string, unknown> {
     profiles.push({
       network: "GitHub",
       username: clean.replace(/^github\.com\//i, "").replace(/\/+$/, ""),
+      url: `https://${clean}`,
+    });
+  }
+  if (personal.codingProfile) {
+    const clean = normalizeProfileUrl(personal.codingProfile);
+    profiles.push({
+      network: getCodingProfileLabel(clean),
+      username: getCodingProfileUsername(clean),
       url: `https://${clean}`,
     });
   }
@@ -632,6 +646,7 @@ function normalizeDirectResume(parsed: Record<string, unknown>): {
     linkedin: normalizeProfileUrl(asString(personalRecord.linkedin)),
     github: normalizeProfileUrl(asString(personalRecord.github)),
     portfolio: normalizeProfileUrl(asString(personalRecord.portfolio)),
+    codingProfile: normalizeProfileUrl(asString(personalRecord.codingProfile)),
   };
 
   const summaryRecord = asRecord(parsed.summary);
@@ -781,6 +796,7 @@ export function parseJsonResume(jsonString: string): ParsedResumeResult {
   let linkedin = "";
   let github = "";
   let portfolio = "";
+  let codingProfile = "";
 
   if (Array.isArray(basics.profiles)) {
     for (const item of basics.profiles) {
@@ -793,6 +809,8 @@ export function parseJsonResume(jsonString: string): ParsedResumeResult {
         if (!linkedin) linkedin = url;
       } else if (network.includes("github") || /github\.com/i.test(url)) {
         if (!github) github = url;
+      } else if (isCodingProfileUrl(url) || isCodingProfileNetwork(network)) {
+        if (!codingProfile) codingProfile = url;
       } else if (!portfolio) {
         portfolio = url;
       }
@@ -819,6 +837,7 @@ export function parseJsonResume(jsonString: string): ParsedResumeResult {
     linkedin,
     github,
     portfolio: portfolioFromBasics || portfolio,
+    codingProfile,
   };
 
   const summary: Resume["summary"] = {

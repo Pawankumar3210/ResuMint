@@ -18,11 +18,11 @@ const STATUS_VALUE: Record<SectionStatus, number> = {
 export function getSectionStatus(resume: Resume, section: SectionId): SectionStatus {
   switch (section) {
     case "personal": {
-      const { fullName, email, phone, location, linkedin, github, portfolio } =
+      const { fullName, email, phone, location, linkedin, github, portfolio, codingProfile } =
         resume.personal;
       const required = [fullName, email, phone, location];
       const filledRequired = required.filter(isNonEmpty).length;
-      const optionalFilled = [linkedin, github, portfolio].some(isNonEmpty);
+      const optionalFilled = [linkedin, github, portfolio, codingProfile].some(isNonEmpty);
       if (filledRequired === required.length) return "complete";
       if (filledRequired > 0 || optionalFilled) return "partial";
       return "empty";

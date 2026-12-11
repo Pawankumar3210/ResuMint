@@ -125,7 +125,22 @@ export function PersonalDetailsSection() {
         onBlur={() => updatePersonal({ portfolio: normalizeProfileUrl(p.portfolio) })}
         placeholder="aaravmehta.dev"
         error={p.portfolio && !isValidUrl(p.portfolio) ? "Enter a valid URL." : undefined}
-        className="sm:col-span-2"
+      />
+      <Input
+        label="Coding Profile"
+        optional
+        value={p.codingProfile}
+        onChange={(e) => updatePersonal({ codingProfile: e.target.value })}
+        onPaste={(e) => {
+          const pasted = e.clipboardData.getData("text");
+          if (pasted && /^(https?:\/\/|www\.)/i.test(pasted.trim())) {
+            e.preventDefault();
+            updatePersonal({ codingProfile: normalizeProfileUrl(pasted) });
+          }
+        }}
+        onBlur={() => updatePersonal({ codingProfile: normalizeProfileUrl(p.codingProfile) })}
+        placeholder="leetcode.com/u/aaravmehta"
+        error={p.codingProfile && !isValidUrl(p.codingProfile) ? "Enter a valid URL." : undefined}
       />
     </div>
   );

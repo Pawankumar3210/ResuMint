@@ -21,6 +21,7 @@ export const DEMO_RESUME: Resume = {
     linkedin: "linkedin.com/in/aaravmehta",
     github: "github.com/aaravmehta",
     portfolio: "",
+    codingProfile: "leetcode.com/u/aaravmehta",
   },
   summary: {
     title: DEFAULT_SUMMARY_TITLE,

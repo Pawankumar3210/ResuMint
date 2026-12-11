@@ -10,6 +10,7 @@ const load = (file) => jiti.import(path.join(root, file));
 const { getPageLimit, exceedsPageLimit } = await load("utils/pdfPageCount.ts");
 const { generateLatexResume } = await load("utils/latexExport.ts");
 const { buildResumePlainText } = await load("utils/plainTextExport.ts");
+const { exportToJsonResume, parseJsonResume } = await load("utils/jsonResume.ts");
 const { EMPTY_RESUME } = await load("constants/resume-defaults.ts");
 
 test("page limits match the one-page and two-page targets", () => {
@@ -96,3 +97,22 @@ test("text-style custom sections keep their free-text body", () => {
   assert.doesNotMatch(text, /Entry/);
 });
 
+test("JSON Resume round-trips an optional coding profile without treating it as a portfolio", () => {
+  const resume = {
+    ...EMPTY_RESUME,
+    personal: {
+      ...EMPTY_RESUME.personal,
+      codingProfile: "leetcode.com/u/aaravmehta",
+    },
+  };
+
+  const exported = exportToJsonResume(resume);
+  const profiles = exported.basics.profiles;
+  const codingProfile = profiles.find((profile) => profile.network === "LeetCode");
+  assert.equal(codingProfile.url, "https://leetcode.com/u/aaravmehta");
+  assert.equal(codingProfile.username, "aaravmehta");
+
+  const imported = parseJsonResume(JSON.stringify(exported));
+  assert.equal(imported.data.personal?.codingProfile, "leetcode.com/u/aaravmehta");
+  assert.equal(imported.data.personal?.portfolio, "");
+});

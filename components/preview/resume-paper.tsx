@@ -201,6 +201,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
       personal.linkedin,
       personal.github,
       personal.portfolio,
+      personal.codingProfile,
     ],
     isModern ? "  •  " : "  |  "
   );

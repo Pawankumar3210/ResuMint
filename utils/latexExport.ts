@@ -2,6 +2,7 @@ import type { CustomSection, Resume } from "@/types/resume";
 import type { PageLayout } from "@/types/export";
 import { getSummaryHeading, splitDescriptionBullets, withLinkScheme } from "@/utils/helpers";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
+import { getCodingProfileLabel } from "@/utils/codingProfiles";
 import {
   customEntryHeading,
   getCustomSectionEntries,
@@ -139,6 +140,12 @@ export function generateLatexResume(resume: Resume, layout: PageLayout = "two"):
   }
   if (personal.portfolio?.trim()) {
     contactItems.push(`\\href{${escapeLatex(withLinkScheme(personal.portfolio.trim()))}}{\\underline{Portfolio}}`);
+  }
+  if (personal.codingProfile?.trim()) {
+    const label = getCodingProfileLabel(personal.codingProfile);
+    contactItems.push(
+      `\\href{${escapeLatex(withLinkScheme(personal.codingProfile.trim()))}}{\\underline{${escapeLatex(label)}}}`
+    );
   }
 
   if (contactItems.length > 0) {

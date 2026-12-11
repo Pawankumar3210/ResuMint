@@ -79,6 +79,7 @@ export function getContactItems(personal: {
   linkedin: string;
   github: string;
   portfolio: string;
+  codingProfile: string;
 }): ContactItem[] {
   const items: (ContactItem | null)[] = [
     personal.email?.trim()
@@ -96,6 +97,12 @@ export function getContactItems(personal: {
       : null,
     personal.portfolio?.trim()
       ? { text: personal.portfolio.trim(), href: withLinkScheme(personal.portfolio.trim()) }
+      : null,
+    personal.codingProfile?.trim()
+      ? {
+          text: personal.codingProfile.trim(),
+          href: withLinkScheme(personal.codingProfile.trim()),
+        }
       : null,
   ];
   return items.filter((item): item is ContactItem => item !== null);

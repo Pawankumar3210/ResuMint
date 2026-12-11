@@ -16,6 +16,7 @@ import { createId } from "@/lib/id";
 import { cleanWhitespace, normalizeProfileUrl } from "@/utils/resumeValidation";
 import { assertPdfPageLimit } from "@/utils/importLimits";
 import { createCustomSectionEntry, serializeCustomEntries } from "@/utils/customSections";
+import { isCodingProfileUrl } from "@/utils/codingProfiles";
 import {
   DEFAULT_SKILL_CATEGORIES,
   DEFAULT_SUMMARY_TITLE,
@@ -1261,12 +1262,22 @@ function extractProfileUrl(text: string, regex: RegExp): string {
   return value ? normalizeProfileUrl(value) : "";
 }
 
+function extractCodingProfile(headerLines: string[]): string {
+  const text = headerLines.join("\n").replace(EMAIL_RE, " ");
+  for (const candidate of matchAll(text, URL_RE).map(stripUrlPunctuation)) {
+    const clean = normalizeProfileUrl(candidate);
+    if (isCodingProfileUrl(clean)) return clean;
+  }
+  return "";
+}
+
 function extractPortfolio(headerLines: string[]): string {
   const text = headerLines.join("\n").replace(EMAIL_RE, " ");
   const candidates = matchAll(text, URL_RE).map(stripUrlPunctuation);
   for (const candidate of candidates) {
     if (LINKEDIN_TEST_RE.test(candidate) || GITHUB_TEST_RE.test(candidate)) continue;
     const clean = normalizeProfileUrl(candidate);
+    if (isCodingProfileUrl(clean)) continue;
     if (clean && clean.includes(".") && !clean.includes("@")) return clean;
   }
   return "";
@@ -1286,6 +1297,7 @@ function extractPersonal(headerLines: string[], fullText: string): Resume["perso
     linkedin: extractProfileUrl(headerText, LINKEDIN_RE),
     github: extractProfileUrl(headerText, GITHUB_RE),
     portfolio: extractPortfolio(headerLines),
+    codingProfile: extractCodingProfile(headerLines),
   };
 }
 

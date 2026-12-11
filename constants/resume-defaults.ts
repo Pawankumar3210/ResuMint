@@ -47,6 +47,7 @@ export const EMPTY_RESUME: Resume = {
     linkedin: "",
     github: "",
     portfolio: "",
+    codingProfile: "",
   },
   summary: { title: DEFAULT_SUMMARY_TITLE, text: "" },
   summaryEnabled: true,

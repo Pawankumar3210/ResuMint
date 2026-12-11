@@ -244,3 +244,17 @@ DeepLearning.AI: Advanced Learning Algorithms (2026) - Supervised Learning: Regr
   );
   assert.ok(parsed.sectionOrder.includes("custom"));
 });
+
+test("separates an optional coding profile from the portfolio link", () => {
+  const parsed = parseResumeText(`Example Person
+person@example.com | +91 98765 43210 | leetcode.com/u/example | portfolio.example.dev
+
+Experience
+Software Engineer Jan 2025 - Present
+Example Company
+Built web applications.
+`);
+
+  assert.equal(parsed.data.personal?.codingProfile, "leetcode.com/u/example");
+  assert.equal(parsed.data.personal?.portfolio, "portfolio.example.dev");
+});

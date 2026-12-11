@@ -63,6 +63,7 @@ export function buildResumePlainText(resume: Resume): string {
       personal.linkedin,
       personal.github,
       personal.portfolio,
+      personal.codingProfile,
     ],
     " | "
   );

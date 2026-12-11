@@ -13,6 +13,7 @@ export interface PersonalDetails {
   linkedin: string;
   github: string;
   portfolio: string; // optional
+  codingProfile: string; // optional -- e.g. LeetCode, HackerRank
 }
 
 export interface ProfessionalSummary {

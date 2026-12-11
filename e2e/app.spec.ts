@@ -176,6 +176,7 @@ test("PDF page overflow is explained and requires explicit confirmation", async 
               linkedin: "",
               github: "",
               portfolio: "",
+              codingProfile: "",
             },
             summary: {
               title: "Professional Summary",
@@ -212,4 +213,18 @@ test("PDF page overflow is explained and requires explicit confirmation", async 
   const download = page.waitForEvent("download");
   await warning.getByRole("button", { name: "Download Anyway" }).click();
   await download;
+});
+
+test("coding profile is optional and appears in the contact line", async ({ page }) => {
+  await waitForBuilder(page);
+
+  const field = page.getByLabel(/^Coding Profile/);
+  const preview = page.locator("article");
+
+  await expect(field).toBeVisible();
+  await field.fill("leetcode.com/u/example");
+  await expect(preview.getByText("leetcode.com/u/example", { exact: true })).toBeVisible();
+
+  await field.fill("");
+  await expect(preview.getByText("leetcode.com/u/example", { exact: true })).toHaveCount(0);
 });
