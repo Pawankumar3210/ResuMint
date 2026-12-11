@@ -228,3 +228,29 @@ test("coding profile is optional and appears in the contact line", async ({ page
   await field.fill("");
   await expect(preview.getByText("leetcode.com/u/example", { exact: true })).toHaveCount(0);
 });
+
+test("import keeps every builder section available but hides empty sections from the preview", async ({ page }) => {
+  await waitForBuilder(page);
+
+  await page.getByRole("button", { name: "Import resume" }).click();
+  await page.locator('input[type="file"][accept=".pdf,.docx,.json"]').setInputFiles({
+    name: "resume.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        basics: { name: "Import Example", email: "import@example.com" },
+        work: [{ name: "Example Company", position: "Software Engineer", startDate: "2024-01" }],
+      })
+    ),
+  });
+
+  await expect(page.getByRole("button", { name: "Confirm Import" })).toBeVisible();
+  await page.getByRole("button", { name: "Confirm Import" }).click();
+
+  await expect(page.locator("#accordion-trigger-summary")).toBeVisible();
+  await expect(page.locator("#accordion-trigger-languages")).toBeVisible();
+  await expect(page.locator("#accordion-trigger-custom2")).toBeVisible();
+  await expect(page.locator("article h2", { hasText: "Professional Summary" })).toHaveCount(0);
+  await expect(page.locator("article h2", { hasText: "Languages" })).toHaveCount(0);
+  await expect(page.locator("article h2", { hasText: "Projects" })).toHaveCount(0);
+});

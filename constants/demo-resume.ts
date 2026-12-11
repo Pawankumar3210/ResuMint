@@ -163,6 +163,7 @@ export const DEMO_RESUME: Resume = {
   custom2: { enabled: false, title: "", body: "", layout: "text", entries: [], column: "right" },
   custom3: { enabled: false, title: "", body: "", layout: "text", entries: [], column: "right" },
   sectionOrder: DEFAULT_SECTION_ORDER,
+  hideEmptySections: false,
   onePageFit: false,
   template: "classic",
   classicFont: "computer-modern",

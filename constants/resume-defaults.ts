@@ -78,6 +78,7 @@ export const EMPTY_RESUME: Resume = {
   custom2: { enabled: false, title: "", body: "", layout: "text", entries: [], column: "right" },
   custom3: { enabled: false, title: "", body: "", layout: "text", entries: [], column: "right" },
   sectionOrder: DEFAULT_SECTION_ORDER,
+  hideEmptySections: false,
   onePageFit: false,
   template: "classic",
   classicFont: "garamond",
@@ -325,6 +326,8 @@ export function mergeResumeWithDefaults(loaded: unknown, fallback: Resume): Resu
     custom2: { ...fallback.custom2, ...(l.custom2 ?? {}) },
     custom3: { ...fallback.custom3, ...(l.custom3 ?? {}) },
     sectionOrder: normalizeSectionOrder(l.sectionOrder),
+    hideEmptySections:
+      typeof l.hideEmptySections === "boolean" ? l.hideEmptySections : fallback.hideEmptySections ?? false,
     onePageFit: typeof l.onePageFit === "boolean" ? l.onePageFit : fallback.onePageFit ?? false,
     template: l.template === "modern" ? "modern" : (fallback.template ?? "classic"),
     classicFont:

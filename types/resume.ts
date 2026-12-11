@@ -218,6 +218,9 @@ export interface Resume {
    *  "personal", so existing resumes keep their current visual order
    *  unchanged until the person deliberately reorders something. */
   sectionOrder: ReorderableSectionId[];
+  /** Hides empty section placeholders in the live preview after an import,
+   *  while leaving every section available in the builder. */
+  hideEmptySections?: boolean;
   /** Optional legacy 1-page fit flag (deprecated in favor of density). */
   onePageFit?: boolean;
   /** Visual template style: "classic" (single-column serif) or "modern" (two-column sans-serif). */

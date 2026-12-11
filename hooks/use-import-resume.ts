@@ -262,7 +262,10 @@ export function useImportResume() {
       const detectedOrder = (result.sectionOrder ?? []).filter(
         (id) => REORDERABLE_IMPORT_SECTIONS.includes(id) && imported.has(id)
       );
-      next.sectionOrder = detectedOrder.length ? detectedOrder : DEFAULT_SECTION_ORDER;
+      next.sectionOrder =
+        detectedOrder.length > 0
+          ? mergeSectionOrder(detectedOrder)
+          : DEFAULT_SECTION_ORDER;
 
       // The empty resume starts with optional sections enabled so the person
       // can opt into them. After an import, only sections that actually
@@ -284,6 +287,7 @@ export function useImportResume() {
       next.sectionOrder = mergeSectionOrder(resume.sectionOrder);
     }
 
+    next.hideEmptySections = true;
 
     importLoadState.active = true;
     setResume(next);

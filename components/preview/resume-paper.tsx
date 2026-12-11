@@ -104,6 +104,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
     custom2,
     custom3,
     sectionOrder,
+    hideEmptySections,
   } = resume;
 
   const isModern = resume.template === "modern";
@@ -335,7 +336,8 @@ export function ResumePaper({ resume }: { resume: Resume }) {
         </PlaceholderSection>
       ) : null,
 
-    experience: () => (
+    experience: () =>
+      hideEmptySections && experience.length === 0 ? null : (
       <PlaceholderSection
         key="experience"
         title="Experience"
@@ -370,7 +372,8 @@ export function ResumePaper({ resume }: { resume: Resume }) {
       </PlaceholderSection>
     ),
 
-    projects: () => (
+    projects: () =>
+      hideEmptySections && projects.length === 0 ? null : (
       <PlaceholderSection
         key="projects"
         title="Projects"
@@ -425,7 +428,8 @@ export function ResumePaper({ resume }: { resume: Resume }) {
       </PlaceholderSection>
     ),
 
-    skills: () => (
+    skills: () =>
+      hideEmptySections && skills.length === 0 ? null : (
       <PlaceholderSection
         key="skills"
         title="Skills"
