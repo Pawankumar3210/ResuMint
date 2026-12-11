@@ -15,6 +15,7 @@ import { ExperienceType } from "@/types/resume";
 import { createId } from "@/lib/id";
 import { cleanWhitespace, normalizeProfileUrl } from "@/utils/resumeValidation";
 import { assertPdfPageLimit } from "@/utils/importLimits";
+import { getPdfWorkerUrl } from "@/utils/a4Preview";
 import { createCustomSectionEntry, serializeCustomEntries } from "@/utils/customSections";
 import { isCodingProfileUrl } from "@/utils/codingProfiles";
 import {
@@ -123,7 +124,7 @@ async function extractFromPdf(file: File): Promise<string> {
   // The browser build needs the public worker URL. Node-based parser checks
   // (and tests) use pdfjs's fake worker instead, so leave it unset there.
   if (typeof window !== "undefined") {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+    pdfjsLib.GlobalWorkerOptions.workerSrc = getPdfWorkerUrl(pdfjsLib.version);
   }
 
   const buffer = await file.arrayBuffer();

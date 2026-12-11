@@ -132,6 +132,40 @@ test("dialog restores focus and body scroll after closing", async ({ page }) => 
   await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
 });
 
+test("ATS Insights and A4 preview release page scroll after closing", async ({ page }) => {
+  await waitForBuilder(page);
+
+  const atsButton = page.getByRole("button", { name: "Open ATS Insights" });
+  await atsButton.click();
+  const atsDialog = page.getByRole("dialog", { name: "ATS Insights" });
+  await expect(atsDialog).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
+  await page.keyboard.press("Escape");
+  await expect(atsDialog).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("");
+
+  const previewButton = page.getByRole("button", { name: "Preview exact A4 pages" });
+  await previewButton.click();
+  const previewDialog = page.getByRole("dialog", { name: "Resume A4 preview" });
+  await expect(previewDialog).toBeVisible();
+  await expect(previewDialog.locator('canvas[aria-label="Resume page 1"]')).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
+  await page.keyboard.press("Escape");
+  await expect(previewDialog).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("");
+
+  // Reopening should reuse the cached PDF and still release the lock.
+  await previewButton.click();
+  await expect(previewDialog.locator('canvas[aria-label="Resume page 1"]')).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.keyboard.press("Escape");
+  await expect(previewDialog).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("");
+});
+
 test("oversized imports are rejected before parsing", async ({ page }) => {
   await waitForBuilder(page);
   await page.getByRole("button", { name: "Import resume" }).click();

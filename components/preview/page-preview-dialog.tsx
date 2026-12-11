@@ -8,10 +8,13 @@ import { DENSITY_OPTIONS } from "@/constants/resume-defaults";
 import { useResume } from "@/hooks/use-resume";
 import { cn } from "@/lib/utils";
 import type { Resume } from "@/types/resume";
+import { getPdfWorkerUrl } from "@/utils/a4Preview";
 
 type PreviewStatus = "loading" | "ready" | "error";
+type PreviewStage = "generating" | "loading";
 
-const PREVIEW_TIMEOUT_MS = 30_000;
+const PREVIEW_TIMEOUT_MS = 15_000;
+const AUTO_RETRY_DELAY_MS = 350;
 
 export function PagePreviewDialog({
   open,
@@ -29,29 +32,23 @@ export function PagePreviewDialog({
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [attempt, setAttempt] = useState(0);
+  const [stage, setStage] = useState<PreviewStage>("generating");
 
   const handleClose = () => {
     setPdf(null);
     setNumPages(0);
     setStatus("loading");
+    setStage("generating");
+    setAttempt(0);
     onClose();
   };
-
-  useEffect(() => {
-    if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;
 
     let disposed = false;
     let activeTask: { destroy: () => Promise<void> } | null = null;
-    let timeoutId: number | undefined;
+    let retryId: number | undefined;
     let timedOut = false;
 
     queueMicrotask(() => {
@@ -59,51 +56,70 @@ export function PagePreviewDialog({
         setPdf(null);
         setNumPages(0);
         setStatus("loading");
+        setStage("generating");
       }
     });
 
     const load = async () => {
-      try {
-        const { generateResumePdfBlob } = await import("@/utils/pdfExport");
-        const blob = await generateResumePdfBlob(resume, "two");
-        if (disposed) return;
-
-        const pdfjsLib = await import("pdfjs-dist");
-        // Version the worker URL and bypass the service-worker cache for it
-        // (see public/sw.js). A worker left over from a previous pdfjs-dist
-        // version is the main reason this preview used to fail after an
-        // upgrade. The extra retry param also sidesteps a bad HTTP cache.
-        const retrySuffix = attempt > 0 ? `&retry=${attempt}` : "";
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-          `/pdf.worker.min.mjs?v=${encodeURIComponent(pdfjsLib.version)}${retrySuffix}`;
-
-        const data = new Uint8Array(await blob.arrayBuffer());
-        const loadingTask = pdfjsLib.getDocument({ data });
-        activeTask = loadingTask;
-
+      let timeoutId: number | undefined;
+      const timeout = new Promise<never>((_, reject) => {
         timeoutId = window.setTimeout(() => {
           timedOut = true;
-          void loadingTask.destroy().catch(() => {});
+          void activeTask?.destroy().catch(() => {});
+          reject(new Error("A4 preview timed out"));
         }, PREVIEW_TIMEOUT_MS);
+      });
 
-        const loaded = await loadingTask.promise;
+      try {
+        const work = (async () => {
+          const { generateResumePdfBlob } = await import("@/utils/pdfExport");
+          const blob = await generateResumePdfBlob(resume, "two");
+          if (disposed || timedOut) return null;
 
-        if (disposed) {
-          void loadingTask.destroy().catch(() => {});
-          return;
-        }
+          setStage("loading");
+          const pdfjsLib = await import("pdfjs-dist");
+          if (disposed || timedOut) return null;
+
+          pdfjsLib.GlobalWorkerOptions.workerSrc = getPdfWorkerUrl(
+            pdfjsLib.version,
+            attempt
+          );
+          const data = new Uint8Array(await blob.arrayBuffer());
+          if (disposed || timedOut) return null;
+
+          const loadingTask = pdfjsLib.getDocument({ data });
+          activeTask = loadingTask;
+          const loaded = await loadingTask.promise;
+          if (disposed || timedOut) {
+            await loadingTask.destroy().catch(() => {});
+            return null;
+          }
+          return loaded;
+        })();
+
+        const loaded = await Promise.race([work, timeout]);
+        if (!loaded || disposed) return;
 
         setPdf(loaded);
         setNumPages(loaded.numPages);
         setStatus("ready");
       } catch (error) {
-        if (!disposed) {
-          console.error("[Resume preview] Failed to generate A4 preview", error);
-          if (timedOut) {
-            console.error("[Resume preview] Timed out after", PREVIEW_TIMEOUT_MS, "ms");
-          }
-          setStatus("error");
+        if (disposed) return;
+        console.error("[Resume preview] Failed to generate A4 preview", error);
+        if (timedOut) {
+          console.error("[Resume preview] Timed out after", PREVIEW_TIMEOUT_MS, "ms");
         }
+
+        // A worker/parser hiccup is usually fixed by a second attempt with
+        // a fresh worker URL. Don't retry a full timeout automatically; let
+        // the person decide instead of making them wait another 15 seconds.
+        if (attempt === 0 && !timedOut) {
+          retryId = window.setTimeout(() => {
+            if (!disposed) setAttempt(1);
+          }, AUTO_RETRY_DELAY_MS);
+          return;
+        }
+        setStatus("error");
       } finally {
         if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       }
@@ -113,7 +129,7 @@ export function PagePreviewDialog({
 
     return () => {
       disposed = true;
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      if (retryId !== undefined) window.clearTimeout(retryId);
       // Let React unmount the page canvases and cancel their render tasks
       // before tearing down the PDF worker. Destroying it immediately
       // makes any in-flight `getPage()` reject with a null transport error.
@@ -131,7 +147,7 @@ export function PagePreviewDialog({
       ? `${numPages} A4 ${numPages === 1 ? "page" : "pages"}`
       : status === "error"
         ? "Preview unavailable"
-        : "Counting pages...";
+        : "Preparing preview...";
 
   return (
     <Dialog
@@ -208,7 +224,11 @@ export function PagePreviewDialog({
           <div className="mx-auto flex aspect-[210/297] w-full max-w-[820px] items-center justify-center rounded-sm bg-white shadow-[0_16px_45px_-18px_rgba(0,0,0,0.55)]">
             <div className="flex flex-col items-center gap-2 text-sm text-zinc-500">
               <Loader2 size={22} className="animate-spin" />
-              <span>Generating A4 preview...</span>
+              <span>
+                {stage === "generating"
+                  ? "Building A4 preview..."
+                  : "Opening PDF viewer..."}
+              </span>
             </div>
           </div>
         )}

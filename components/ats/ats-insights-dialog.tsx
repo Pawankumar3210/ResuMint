@@ -85,15 +85,6 @@ export function AtsInsightsDialog({
   );
 
   useEffect(() => {
-    if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [open]);
-
-  useEffect(() => {
     if (!open || !analysis || !submittedJobDescription) return;
 
     const fingerprint = jobDescriptionFingerprint(submittedJobDescription);

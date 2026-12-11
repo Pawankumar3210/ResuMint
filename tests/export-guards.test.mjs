@@ -12,6 +12,7 @@ const { generateLatexResume } = await load("utils/latexExport.ts");
 const { buildResumePlainText } = await load("utils/plainTextExport.ts");
 const { exportToJsonResume, parseJsonResume } = await load("utils/jsonResume.ts");
 const { EMPTY_RESUME } = await load("constants/resume-defaults.ts");
+const { getPdfWorkerUrl } = await load("utils/a4Preview.ts");
 
 test("page limits match the one-page and two-page targets", () => {
   assert.equal(getPageLimit("one"), 1);
@@ -20,6 +21,14 @@ test("page limits match the one-page and two-page targets", () => {
   assert.equal(exceedsPageLimit(2, "one"), true);
   assert.equal(exceedsPageLimit(2, "two"), false);
   assert.equal(exceedsPageLimit(3, "two"), true);
+});
+
+test("PDF worker URLs are versioned and retries get a fresh URL", () => {
+  assert.equal(getPdfWorkerUrl("6.2.108"), "/pdf.worker.min.mjs?v=6.2.108");
+  assert.equal(
+    getPdfWorkerUrl("6.2.108", 2),
+    "/pdf.worker.min.mjs?v=6.2.108&retry=2"
+  );
 });
 
 test("LaTeX export uses A4 and page-sensitive margins", () => {

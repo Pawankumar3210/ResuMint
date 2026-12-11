@@ -24,6 +24,7 @@ import {
   DENSITY_OPTIONS,
 } from "@/constants/resume-defaults";
 import { encodeResumeToHash } from "@/utils/shareResume";
+import { preloadA4PreviewAssets } from "@/utils/a4Preview";
 import type { ClassicFont, ModernFont, ResumeDensity } from "@/types/resume";
 import { cn } from "@/lib/utils";
 
@@ -349,6 +350,9 @@ export function PreviewToolbar({
         <button
           type="button"
           onClick={onPreviewClick}
+          onPointerEnter={() => void preloadA4PreviewAssets()}
+          onPointerDown={() => void preloadA4PreviewAssets()}
+          onFocus={() => void preloadA4PreviewAssets()}
           aria-label="Preview exact A4 pages"
           title="Preview the exact A4 pages"
           className="flex items-center gap-[5.7px] rounded-button border border-primary/30 bg-primary/10 px-[9.83px] py-[5.89px] font-medium text-primary transition-colors hover:border-primary/50 hover:bg-primary/15 sm:px-[11.78px]"

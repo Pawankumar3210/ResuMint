@@ -1,4 +1,5 @@
 import type { PageLayout } from "@/types/export";
+import { getPdfWorkerUrl } from "@/utils/a4Preview";
 
 export function getPageLimit(layout: PageLayout): number {
   return layout === "one" ? 1 : 2;
@@ -11,7 +12,7 @@ export function exceedsPageLimit(pageCount: number, layout: PageLayout): boolean
 export async function countPdfPages(blob: Blob): Promise<number | null> {
   try {
     const pdfjsLib = await import("pdfjs-dist");
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+    pdfjsLib.GlobalWorkerOptions.workerSrc = getPdfWorkerUrl(pdfjsLib.version);
     const data = new Uint8Array(await blob.arrayBuffer());
     const loadingTask = pdfjsLib.getDocument({ data });
     try {

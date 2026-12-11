@@ -7,6 +7,7 @@ import { useResume } from "@/hooks/use-resume";
 import { useDemoResume } from "@/hooks/use-demo-resume";
 import { useToast } from "@/hooks/use-toast";
 import { useRegisterAppAction } from "@/hooks/use-app-actions";
+import { preloadA4PreviewAssets } from "@/utils/a4Preview";
 import { PreviewToolbar } from "./preview-toolbar";
 import { ResumePaper, RESUME_PAPER_WIDTH_PX } from "./resume-paper";
 import { PagePreviewDialog } from "./page-preview-dialog";
@@ -231,6 +232,9 @@ export function ResumePreview() {
           <button
             type="button"
             onClick={() => setPagePreviewOpen(true)}
+            onPointerEnter={() => void preloadA4PreviewAssets()}
+            onPointerDown={() => void preloadA4PreviewAssets()}
+            onFocus={() => void preloadA4PreviewAssets()}
             aria-label="Open A4 preview"
             title="A4 preview"
             className="flex h-8 w-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-muted"

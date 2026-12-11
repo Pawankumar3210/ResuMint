@@ -6,7 +6,7 @@
 // requests are kept up to date with stale-while-revalidate. This is what
 // lets the builder itself work offline, not just the empty page shell.
 
-const CACHE_NAME = "resumint-v5";
+const CACHE_NAME = "resumint-v6";
 const APP_SHELL = "/";
 const BUILD_ASSET_MANIFEST = "/sw-assets.json";
 
@@ -251,20 +251,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // PDF.js requires its worker to match the library version. Always prefer
-  // the network when online so an upgrade can never serve a stale worker;
-  // fall back to the cached copy only when offline.
+  // PDF.js requires its worker to match the library version. The app requests
+  // it with the library version in the URL, so a cached copy is safe: a new
+  // pdfjs version produces a new URL automatically. Cache-first avoids
+  // re-downloading this 1.3 MB worker every time the A4 preview opens.
   if (url.pathname === "/pdf.worker.min.mjs") {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME);
+        const cached = await cache.match(request);
+        if (cached) return cached;
         try {
           const response = await fetch(request);
-          if (response.ok) cache.put(url.pathname, response.clone()).catch(() => {});
+          if (response.ok) cache.put(request, response.clone()).catch(() => {});
           return response;
         } catch {
-          const cached = (await cache.match(request)) || (await cache.match(url.pathname));
-          if (cached) return cached;
+          const fallback = await cache.match(url.pathname);
+          if (fallback) return fallback;
           return offlineResponse("The PDF worker isn't cached yet.");
         }
       })()
