@@ -118,19 +118,19 @@ export function ResumePaper({ resume }: { resume: Resume }) {
 
   const articleClass = isModern
     ? isCompact
-      ? "resume-paper relative flex aspect-[210/297] w-full shrink-0 flex-col gap-[12px] px-[32px] py-[28px] text-[10px] leading-[1.45] text-zinc-800"
+      ? "resume-paper relative flex aspect-[210/297] w-full shrink-0 flex-col gap-[9px] px-[32px] py-[28px] text-[10px] leading-[1.45] text-zinc-800"
       : isRelaxed
-      ? "resume-paper relative flex aspect-[210/297] w-full shrink-0 flex-col gap-[20px] px-[40px] py-[44px] text-[11.5px] leading-[1.65] text-zinc-800"
-      : "resume-paper relative flex aspect-[210/297] w-full shrink-0 flex-col gap-[16px] px-[36px] py-[38px] text-[11px] leading-[1.55] text-zinc-800"
+      ? "resume-paper relative flex aspect-[210/297] w-full shrink-0 flex-col gap-[15px] px-[40px] py-[44px] text-[11.5px] leading-[1.65] text-zinc-800"
+      : "resume-paper relative flex aspect-[210/297] w-full shrink-0 flex-col gap-[12px] px-[36px] py-[38px] text-[11px] leading-[1.55] text-zinc-800"
     : isCompact
-      ? "resume-paper relative flex aspect-[210/297] w-full shrink-0 flex-col gap-[14px] px-[36px] py-[36px] text-[10.5px] leading-[1.5] text-zinc-800"
+      ? "resume-paper relative flex aspect-[210/297] w-full shrink-0 flex-col gap-[10px] px-[36px] py-[36px] text-[10.5px] leading-[1.5] text-zinc-800"
       : isRelaxed
-      ? "resume-paper relative flex aspect-[210/297] w-full shrink-0 flex-col gap-[30px] px-[44px] py-[56px] text-[12.5px] leading-[1.7] text-zinc-800"
-      : "resume-paper relative flex aspect-[210/297] w-full shrink-0 flex-col gap-[24px] px-[40px] py-[48px] text-[12px] leading-[1.6] text-zinc-800";
+      ? "resume-paper relative flex aspect-[210/297] w-full shrink-0 flex-col gap-[22px] px-[44px] py-[56px] text-[12.5px] leading-[1.7] text-zinc-800"
+      : "resume-paper relative flex aspect-[210/297] w-full shrink-0 flex-col gap-[17px] px-[40px] py-[48px] text-[12px] leading-[1.6] text-zinc-800";
 
   const sectionGap = isModern
-    ? isCompact ? "gap-[5px]" : isRelaxed ? "gap-[8px]" : "gap-[6px]"
-    : isCompact ? "gap-[6px]" : isRelaxed ? "gap-[11px]" : "gap-[8px]";
+    ? isCompact ? "gap-[4px]" : isRelaxed ? "gap-[6px]" : "gap-[5px]"
+    : isCompact ? "gap-[5px]" : isRelaxed ? "gap-[9px]" : "gap-[6px]";
   const entryGap = isModern
     ? isCompact ? "gap-[8px]" : isRelaxed ? "gap-[13px]" : "gap-[10px]"
     : isCompact ? "gap-[10px]" : isRelaxed ? "gap-[15px]" : "gap-[12px]";
@@ -147,15 +147,15 @@ export function ResumePaper({ resume }: { resume: Resume }) {
   const contactFontClass = isCompact ? "text-[8px]" : isRelaxed ? "text-[9.5px]" : "text-[9px]";
   const sectionTitleClass = isModern
     ? isCompact
-      ? "border-b border-transparent resume-rule-modern pb-[3px] text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-950"
+      ? "border-b border-transparent resume-rule-modern pb-[2px] text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-950"
       : isRelaxed
-      ? "border-b border-transparent resume-rule-modern pb-[5px] text-[11.5px] font-bold uppercase tracking-[0.12em] text-zinc-950"
-      : "border-b border-transparent resume-rule-modern pb-[4px] text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-950"
+      ? "border-b border-transparent resume-rule-modern pb-[4px] text-[11.5px] font-bold uppercase tracking-[0.12em] text-zinc-950"
+      : "border-b border-transparent resume-rule-modern pb-[3px] text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-950"
     : isCompact
-      ? "border-b-[2px] border-transparent resume-rule-classic pb-[5px] text-[11.5px] font-bold uppercase tracking-[0.14em] text-black"
+      ? "border-b-[2px] border-transparent resume-rule-classic pb-[4px] text-[11.5px] font-bold uppercase tracking-[0.14em] text-black"
       : isRelaxed
-      ? "border-b-[2px] border-transparent resume-rule-classic pb-[10px] text-[13.5px] font-bold uppercase tracking-[0.14em] text-black"
-      : "border-b-[2px] border-transparent resume-rule-classic pb-[8px] text-[13px] font-bold uppercase tracking-[0.14em] text-black";
+      ? "border-b-[2px] border-transparent resume-rule-classic pb-[8px] text-[13.5px] font-bold uppercase tracking-[0.14em] text-black"
+      : "border-b-[2px] border-transparent resume-rule-classic pb-[6px] text-[13px] font-bold uppercase tracking-[0.14em] text-black";
   const dateClass = isCompact ? "whitespace-nowrap text-right text-[8.5px] font-semibold text-black" : isRelaxed ? "whitespace-nowrap text-right text-[10px] font-semibold text-black" : "whitespace-nowrap text-right text-[9.5px] font-semibold text-black";
   const locationClass = isCompact
     ? "text-[9.2px] font-medium text-black"
