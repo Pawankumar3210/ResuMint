@@ -13,6 +13,12 @@ import {
   sentenceBounds,
 } from "./context";
 import { findTermSpans, makeSnippet, normalizeSearch } from "./normalize";
+import {
+  customEntryHeading,
+  formatCustomEntryDateRange,
+  getCustomSectionEntries,
+  hasCustomSectionContent,
+} from "@/utils/customSections";
 
 export interface ResumeEvidenceSegment {
   section: AtsSection;
@@ -149,10 +155,17 @@ export function buildResumeEvidence(resume: Resume): ResumeEvidenceSegment[] {
   }
 
   for (const custom of [resume.custom, resume.custom2, resume.custom3]) {
-    if (!custom.enabled) continue;
+    if (!custom.enabled || !hasCustomSectionContent(custom)) continue;
+    const entryFields = getCustomSectionEntries(custom).flatMap((entry) => [
+      customEntryHeading(entry),
+      entry.type,
+      entry.location,
+      formatCustomEntryDateRange(entry),
+      entry.description,
+    ]);
     add(
       "custom",
-      joinFields([custom.title, custom.body]),
+      joinFields([custom.title, custom.body, ...entryFields]),
       "supporting",
       custom.title || "Custom Section"
     );

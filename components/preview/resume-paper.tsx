@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import type { Resume, ReorderableSectionId } from "@/types/resume";
+import type { CustomSection, Resume, ReorderableSectionId } from "@/types/resume";
 import { CLASSIC_FONTS, MODERN_FONTS } from "@/constants/resume-defaults";
 import {
   formatDateRange,
@@ -11,6 +11,12 @@ import {
   splitDescriptionBullets,
 } from "@/utils/helpers";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
+import {
+  customEntryHeading,
+  formatCustomEntryDateRange,
+  getCustomSectionEntries,
+  hasCustomSectionContent,
+} from "@/utils/customSections";
 
 /**
  * Pure, presentational renderer for a Resume, used ONLY by the live
@@ -198,6 +204,55 @@ export function ResumePaper({ resume }: { resume: Resume }) {
     ],
     isModern ? "  •  " : "  |  "
   );
+
+  const renderCustomSection = (
+    key: "custom" | "custom2" | "custom3",
+    section: CustomSection,
+    fallbackTitle: string
+  ) => {
+    if (!section.enabled || !hasCustomSectionContent(section)) return null;
+    const entries = getCustomSectionEntries(section);
+    return (
+      <Section
+        key={key}
+        title={section.title || fallbackTitle}
+        sectionGap={sectionGap}
+        sectionTitleClass={sectionTitleClass}
+      >
+        {entries.length > 0 ? (
+          <div className={`flex flex-col ${bodyEntryGap}`}>
+            {entries.map((entry) => {
+              const heading = customEntryHeading(entry);
+              const dates = formatCustomEntryDateRange(entry);
+              return (
+                <div key={entry.id} className={`flex flex-col ${entryInnerGap}`}>
+                  <div className="flex items-start justify-between gap-[16px]">
+                    <div className="min-w-0 flex-1">
+                      {heading && (
+                        <p className="break-words font-bold text-black">{heading}</p>
+                      )}
+                      {entry.type.trim() && <p className={expTypeClass}>{entry.type}</p>}
+                    </div>
+                    <div className="flex max-w-[45%] shrink-0 flex-col items-end gap-[1px] text-right">
+                      {entry.location.trim() && (
+                        <span className={`break-words ${locationClass}`}>{entry.location}</span>
+                      )}
+                      {dates && <span className={dateClass}>{dates}</span>}
+                    </div>
+                  </div>
+                  {entry.description.trim() && (
+                    <DescriptionBlock text={entry.description} bullets={entry.bullets} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="whitespace-pre-line">{section.body}</p>
+        )}
+      </Section>
+    );
+  };
 
   const sectionRenderers: Record<ReorderableSectionId, () => React.ReactNode> = {
     summary: () =>
@@ -517,26 +572,11 @@ export function ResumePaper({ resume }: { resume: Resume }) {
         </Section>
       ) : null,
 
-    custom: () =>
-      custom.enabled && (custom.title.trim() || custom.body.trim()) ? (
-        <Section key="custom" title={custom.title || "Custom Section"} sectionGap={sectionGap} sectionTitleClass={sectionTitleClass}>
-          <p className="whitespace-pre-line">{custom.body}</p>
-        </Section>
-      ) : null,
+    custom: () => renderCustomSection("custom", custom, "Custom Section"),
 
-    custom2: () =>
-      custom2.enabled && (custom2.title.trim() || custom2.body.trim()) ? (
-        <Section key="custom2" title={custom2.title || "Custom Section 2"} sectionGap={sectionGap} sectionTitleClass={sectionTitleClass}>
-          <p className="whitespace-pre-line">{custom2.body}</p>
-        </Section>
-      ) : null,
+    custom2: () => renderCustomSection("custom2", custom2, "Custom Section 2"),
 
-    custom3: () =>
-      custom3.enabled && (custom3.title.trim() || custom3.body.trim()) ? (
-        <Section key="custom3" title={custom3.title || "Custom Section 3"} sectionGap={sectionGap} sectionTitleClass={sectionTitleClass}>
-          <p className="whitespace-pre-line">{custom3.body}</p>
-        </Section>
-      ) : null,
+    custom3: () => renderCustomSection("custom3", custom3, "Custom Section 3"),
   };
 
   return (

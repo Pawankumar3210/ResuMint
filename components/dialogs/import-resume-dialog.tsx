@@ -8,6 +8,7 @@ import { useImportResume } from "@/hooks/use-import-resume";
 import { useToast } from "@/hooks/use-toast";
 import { SECTION_META } from "@/constants/resume-defaults";
 import type { SectionId } from "@/types/resume";
+import { hasCustomSectionBody } from "@/utils/customSections";
 
 const PREVIEWABLE_SECTIONS: { id: SectionId; count: (r: NonNullable<ReturnType<typeof useImportResume>["result"]>) => number }[] = [
   { id: "personal", count: (r) => (r.summary.detectedName || r.summary.detectedEmail ? 1 : 0) },
@@ -27,9 +28,9 @@ const PREVIEWABLE_SECTIONS: { id: SectionId; count: (r: NonNullable<ReturnType<t
         ? 1
         : 0,
   },
-  { id: "custom", count: (r) => (r.data.custom?.body?.trim() ? 1 : 0) },
-  { id: "custom2", count: (r) => (r.data.custom2?.body?.trim() ? 1 : 0) },
-  { id: "custom3", count: (r) => (r.data.custom3?.body?.trim() ? 1 : 0) },
+  { id: "custom", count: (r) => (hasCustomSectionBody(r.data.custom) ? 1 : 0) },
+  { id: "custom2", count: (r) => (hasCustomSectionBody(r.data.custom2) ? 1 : 0) },
+  { id: "custom3", count: (r) => (hasCustomSectionBody(r.data.custom3) ? 1 : 0) },
 ];
 
 export function ImportResumeDialog({ open, onClose }: { open: boolean; onClose: () => void }) {

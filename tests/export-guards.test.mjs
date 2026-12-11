@@ -9,6 +9,7 @@ const load = (file) => jiti.import(path.join(root, file));
 
 const { getPageLimit, exceedsPageLimit } = await load("utils/pdfPageCount.ts");
 const { generateLatexResume } = await load("utils/latexExport.ts");
+const { buildResumePlainText } = await load("utils/plainTextExport.ts");
 const { EMPTY_RESUME } = await load("constants/resume-defaults.ts");
 
 test("page limits match the one-page and two-page targets", () => {
@@ -29,3 +30,69 @@ test("LaTeX export uses A4 and page-sensitive margins", () => {
   assert.match(twoPage, /\\documentclass\[a4paper,11pt\]\{article\}/);
   assert.match(twoPage, /top=0\.56in,bottom=0\.56in,left=0\.58in,right=0\.58in/);
 });
+
+test("custom sections render structured entries in text and LaTeX exports", () => {
+  const resume = {
+    ...EMPTY_RESUME,
+    custom: {
+      enabled: true,
+      title: "Volunteering",
+      body: "Mentor Program Mentee\nClub Experience\nRemote\nFeb 2026 — Jun 2026\nSelected amongst top 100",
+      layout: "entries",
+      column: "right",
+      entries: [
+        {
+          id: "entry-1",
+          title: "Mentor Program Mentee",
+          organization: "",
+          type: "Club Experience",
+          location: "Remote",
+          startMonth: "Feb",
+          startYear: "2026",
+          endMonth: "Jun",
+          endYear: "2026",
+          current: false,
+          description: "Selected amongst top 100\n• Engaged in technical mentorship",
+          bullets: true,
+        },
+      ],
+    },
+    sectionOrder: ["custom"],
+  };
+
+  const text = buildResumePlainText(resume);
+  assert.match(text, /VOLUNTEERING/);
+  assert.match(text, /Mentor Program Mentee/);
+  assert.match(text, /Club Experience/);
+  assert.match(text, /Remote \| Feb 2026 — Jun 2026/);
+  assert.match(text, /- Selected amongst top 100/);
+  assert.match(text, /- Engaged in technical mentorship/);
+
+  const latex = generateLatexResume(resume, "one");
+  assert.match(latex, /\\section\{Volunteering\}/);
+  assert.match(latex, /\\textbf\{Mentor Program Mentee\}/);
+  assert.match(latex, /\\emph\{\\small Club Experience\}/);
+  assert.match(latex, /Feb 2026 -- Jun 2026/);
+  assert.match(latex, /Engaged in technical mentorship/);
+});
+
+test("text-style custom sections keep their free-text body", () => {
+  const resume = {
+    ...EMPTY_RESUME,
+    custom: {
+      enabled: true,
+      title: "Hobbies",
+      body: "Long-distance running and film photography.",
+      layout: "text",
+      column: "right",
+      entries: [],
+    },
+    sectionOrder: ["custom"],
+  };
+
+  const text = buildResumePlainText(resume);
+  assert.match(text, /HOBBIES/);
+  assert.match(text, /Long-distance running and film photography\./);
+  assert.doesNotMatch(text, /Entry/);
+});
+

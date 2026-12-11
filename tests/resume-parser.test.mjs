@@ -186,6 +186,34 @@ DeepLearning.AI: Advanced Learning Algorithms (2026) - Supervised Learning: Regr
   assert.equal(parsed.data.experience?.[0]?.location, "Safdarjung Airport, New Delhi");
 
   assert.equal(parsed.data.custom?.title, "Volunteering");
+  assert.equal(parsed.data.custom?.layout, "entries");
+  assert.equal(parsed.data.custom?.entries?.length, 3);
+  assert.deepEqual(
+    parsed.data.custom?.entries?.map((entry) => [
+      entry.title,
+      entry.organization,
+      entry.type,
+      entry.location,
+    ]),
+    [
+      ["Mentor Program Mentee", "", "Club Experience", "Remote"],
+      ["Codess.cafe Mentee", "", "Club Experience", ""],
+      ["Volunteer", "Example Charity", "", ""],
+    ]
+  );
+  assert.equal(parsed.data.custom?.entries?.[0]?.startMonth, "Feb");
+  assert.equal(parsed.data.custom?.entries?.[0]?.startYear, "2026");
+  assert.equal(parsed.data.custom?.entries?.[0]?.endMonth, "Jun");
+  assert.equal(parsed.data.custom?.entries?.[0]?.bullets, true);
+  assert.match(
+    parsed.data.custom?.entries?.[0]?.description ?? "",
+    /Selected amongst top 100 from 21,000\+ applicants/
+  );
+  assert.equal(parsed.data.custom?.entries?.[1]?.current, true);
+  assert.match(
+    parsed.data.custom?.entries?.[1]?.description ?? "",
+    /Women in STEM/
+  );
   assert.match(
     parsed.data.custom?.body ?? "",
     /Mentor Program Mentee\nClub Experience\nRemote\nFeb 2026 — Jun 2026/

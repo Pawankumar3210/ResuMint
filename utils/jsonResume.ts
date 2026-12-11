@@ -10,6 +10,7 @@ import type {
   LanguageItem,
   Declaration,
   CustomSection,
+  CustomSectionEntry,
   ReorderableSectionId,
 } from "@/types/resume";
 import { ExperienceType } from "@/types/resume";
@@ -368,13 +369,51 @@ function normalizeDirectDeclaration(value: unknown): Declaration | undefined {
   };
 }
 
+function normalizeCustomEntry(value: unknown): CustomSectionEntry | null {
+  const record = asRecord(value);
+  if (!record) return null;
+  const entry: CustomSectionEntry = {
+    id: createId(),
+    title: asString(record.title),
+    organization: asString(record.organization),
+    type: asString(record.type || record.label),
+    location: asString(record.location),
+    startMonth: normalizeMonthValue(record.startMonth),
+    startYear: asString(record.startYear),
+    endMonth: normalizeMonthValue(record.endMonth),
+    endYear: asString(record.endYear),
+    current: asBool(record.current, false),
+    description: asMultilineString(record.description),
+    bullets: asBool(record.bullets, true),
+  };
+  const hasContent =
+    entry.title ||
+    entry.organization ||
+    entry.type ||
+    entry.location ||
+    entry.startYear ||
+    entry.endYear ||
+    entry.description;
+  return hasContent ? entry : null;
+}
+
 function normalizeCustomSection(value: unknown): CustomSection | undefined {
   const record = asRecord(value);
   if (!record) return undefined;
+  const entries = Array.isArray(record.entries)
+    ? record.entries
+        .map((entry) => normalizeCustomEntry(entry))
+        .filter((entry): entry is CustomSectionEntry => entry !== null)
+    : [];
   return {
     enabled: asBool(record.enabled, false),
     title: asString(record.title),
     body: asMultilineString(record.body),
+    layout:
+      record.layout === "entries" || (record.layout === undefined && entries.length > 0)
+        ? "entries"
+        : "text",
+    entries,
     column: record.column === "left" ? "left" : "right",
   };
 }

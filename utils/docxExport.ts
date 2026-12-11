@@ -13,7 +13,7 @@ import {
   ExternalHyperlink,
 } from "docx";
 import type { ParagraphChild } from "docx";
-import type { Resume, ReorderableSectionId } from "@/types/resume";
+import type { CustomSection, Resume, ReorderableSectionId } from "@/types/resume";
 import type { PageLayout } from "@/types/export";
 import {
   formatDateRange,
@@ -23,6 +23,12 @@ import {
   joinNonEmpty,
   splitDescriptionBullets,
 } from "@/utils/helpers";
+import {
+  customEntryHeading,
+  formatCustomEntryDateRange,
+  getCustomSectionEntries,
+  hasCustomSectionContent,
+} from "@/utils/customSections";
 
 const COLOR_BLACK = "000000";
 const COLOR_MUTED = "52525B";
@@ -340,6 +346,37 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
       );
       return runs;
     });
+  };
+
+  const customSectionNodes = (section: CustomSection, fallbackTitle: string): DocxNode[] => {
+    if (!section.enabled || !hasCustomSectionContent(section)) return [];
+    const nodes: DocxNode[] = [sectionTitle(section.title || fallbackTitle)];
+    const entries = getCustomSectionEntries(section);
+    if (entries.length === 0) {
+      if (section.body.trim()) nodes.push(bodyPara(section.body, { color: COLOR_BODY }));
+      return nodes;
+    }
+    entries.forEach((entry) => {
+      nodes.push(
+        entryHeadPara(
+          customEntryHeading(entry) || "Entry",
+          formatCustomEntryDateRange(entry),
+          entry.location || "",
+          entry.type.trim()
+            ? {
+                below: entry.type,
+                belowBold: true,
+                belowColor: COLOR_BLACK,
+                belowSize: bodySize,
+              }
+            : {}
+        )
+      );
+      if (entry.description.trim()) {
+        nodes.push(...descriptionParas(entry.description, entry.bullets));
+      }
+    });
+    return nodes;
   };
 
   const sectionBuilders: Record<ReorderableSectionId, () => DocxNode[]> = {
@@ -678,26 +715,11 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
       return nodes;
     },
 
-    custom: () => {
-      if (!custom.enabled || !(custom.title.trim() || custom.body.trim())) return [];
-      const nodes: DocxNode[] = [sectionTitle(custom.title || "Custom Section")];
-      if (custom.body) nodes.push(bodyPara(custom.body, { color: COLOR_BODY }));
-      return nodes;
-    },
+    custom: () => customSectionNodes(custom, "Custom Section"),
 
-    custom2: () => {
-      if (!custom2.enabled || !(custom2.title.trim() || custom2.body.trim())) return [];
-      const nodes: DocxNode[] = [sectionTitle(custom2.title || "Custom Section 2")];
-      if (custom2.body) nodes.push(bodyPara(custom2.body, { color: COLOR_BODY }));
-      return nodes;
-    },
+    custom2: () => customSectionNodes(custom2, "Custom Section 2"),
 
-    custom3: () => {
-      if (!custom3.enabled || !(custom3.title.trim() || custom3.body.trim())) return [];
-      const nodes: DocxNode[] = [sectionTitle(custom3.title || "Custom Section 3")];
-      if (custom3.body) nodes.push(bodyPara(custom3.body, { color: COLOR_BODY }));
-      return nodes;
-    },
+    custom3: () => customSectionNodes(custom3, "Custom Section 3"),
   };
 
   const SIDEBAR_SECTIONS = new Set<ReorderableSectionId>([

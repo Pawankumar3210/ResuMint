@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { Document, Page, Text, View, StyleSheet, Font, Link } from "@react-pdf/renderer";
-import type { Resume, ReorderableSectionId } from "@/types/resume";
+import type { CustomSection, Resume, ReorderableSectionId } from "@/types/resume";
 import type { PageLayout } from "@/types/export";
 import {
   formatDateRange,
@@ -10,6 +10,12 @@ import {
   joinNonEmpty,
   splitDescriptionBullets,
 } from "@/utils/helpers";
+import {
+  customEntryHeading,
+  formatCustomEntryDateRange,
+  getCustomSectionEntries,
+  hasCustomSectionContent,
+} from "@/utils/customSections";
 
 // react-pdf's hyphenation engine assumes justified text; disabling it
 // keeps word breaks natural (matching the unjustified live preview).
@@ -136,6 +142,70 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
 
   const sidebarOrder = sectionOrder.filter((id) => SIDEBAR_SECTIONS.has(id));
   const mainOrder = sectionOrder.filter((id) => !SIDEBAR_SECTIONS.has(id));
+
+  const renderCustomSection = (
+    key: "custom" | "custom2" | "custom3",
+    section: CustomSection,
+    fallbackTitle: string
+  ) => {
+    if (!section.enabled || !hasCustomSectionContent(section)) return null;
+    const entries = getCustomSectionEntries(section);
+    return (
+      <Section key={key} title={section.title || fallbackTitle} s={s}>
+        {entries.length > 0 ? (
+          entries.map((entry) => {
+            const heading = customEntryHeading(entry);
+            const dates = formatCustomEntryDateRange(entry);
+            return (
+              <View key={entry.id} style={s.entry} wrap={false}>
+                <View style={base.entryHeadRow}>
+                  <View style={base.headTitle}>
+                    {heading ? <Text style={s.entryTitle}>{heading}</Text> : null}
+                    {entry.type.trim() ? (
+                      <Text style={[s.entrySub, { marginTop: 0, color: "#000000", ...dateTextStyle }]}>
+                        {entry.type}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View style={base.entryRightCol}>
+                    {entry.location.trim() ? (
+                      <Text
+                        style={[
+                          s.entrySub,
+                          {
+                            marginTop: 0,
+                            textAlign: "right",
+                            color: "#000000",
+                            fontSize: s.entrySub.fontSize * 1.15,
+                          },
+                        ]}
+                      >
+                        {entry.location}
+                      </Text>
+                    ) : null}
+                    {dates ? (
+                      <Text style={[s.entryDate, base.dateCell, dateTextStyle]}>{dates}</Text>
+                    ) : null}
+                  </View>
+                </View>
+                {entry.description.trim()
+                  ? entry.bullets
+                    ? splitDescriptionBullets(entry.description).map((line, index) => (
+                        <Text key={index} style={s.bullet}>
+                          •  {line}
+                        </Text>
+                      ))
+                    : <Text style={s.body}>{entry.description}</Text>
+                  : null}
+              </View>
+            );
+          })
+        ) : (
+          <Text style={s.body}>{section.body}</Text>
+        )}
+      </Section>
+    );
+  };
 
   const sectionRenderers: Record<ReorderableSectionId, () => React.ReactNode> = {
     summary: () =>
@@ -440,26 +510,11 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
         </Section>
       ) : null,
 
-    custom: () =>
-      custom.enabled && (custom.title.trim() || custom.body.trim()) ? (
-        <Section key="custom" title={custom.title || "Custom Section"} s={s}>
-          <Text style={s.body}>{custom.body}</Text>
-        </Section>
-      ) : null,
+    custom: () => renderCustomSection("custom", custom, "Custom Section"),
 
-    custom2: () =>
-      custom2.enabled && (custom2.title.trim() || custom2.body.trim()) ? (
-        <Section key="custom2" title={custom2.title || "Custom Section 2"} s={s}>
-          <Text style={s.body}>{custom2.body}</Text>
-        </Section>
-      ) : null,
+    custom2: () => renderCustomSection("custom2", custom2, "Custom Section 2"),
 
-    custom3: () =>
-      custom3.enabled && (custom3.title.trim() || custom3.body.trim()) ? (
-        <Section key="custom3" title={custom3.title || "Custom Section 3"} s={s}>
-          <Text style={s.body}>{custom3.body}</Text>
-        </Section>
-      ) : null,
+    custom3: () => renderCustomSection("custom3", custom3, "Custom Section 3"),
   };
 
   return (

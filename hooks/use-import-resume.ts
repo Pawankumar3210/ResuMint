@@ -4,9 +4,13 @@ import { useCallback, useState } from "react";
 import { useResume } from "./use-resume";
 import { extractRawText, parseResumeText, type ParsedResumeResult } from "@/utils/resumeParser";
 import type { ImportStage, ImportSelection } from "@/types/import";
-import type { ReorderableSectionId, SectionId } from "@/types/resume";
+import type { CustomSection, ReorderableSectionId, SectionId } from "@/types/resume";
 import { isNonEmpty } from "@/utils/resumeValidation";
 import { importLoadState } from "@/lib/programmatic-load-state";
+import {
+  hasCustomSectionBody,
+  hasCustomSectionContent,
+} from "@/utils/customSections";
 import { DEFAULT_PHONE_PREFIX, DEFAULT_SECTION_ORDER } from "@/constants/resume-defaults";
 import {
   assertImportFileSize,
@@ -57,8 +61,8 @@ function isPersonalFieldEmpty(value: string | undefined, key?: string): boolean 
   return !isNonEmpty(value ?? "");
 }
 
-function isCustomSectionEmpty(section: { title: string; body: string }): boolean {
-  return !isNonEmpty(section.title) && !isNonEmpty(section.body);
+function isCustomSectionEmpty(section: CustomSection): boolean {
+  return !hasCustomSectionContent(section);
 }
 
 function mergeSectionOrder(order: ReorderableSectionId[]): ReorderableSectionId[] {
@@ -86,9 +90,9 @@ function isResumeEffectivelyEmpty(resume: ReturnType<typeof useResume>["resume"]
   if (resume.declaration.text.trim() || resume.declaration.place.trim() || resume.declaration.date.trim()) {
     return false;
   }
-  if (resume.custom.enabled && resume.custom.body.trim()) return false;
-  if (resume.custom2.enabled && resume.custom2.body.trim()) return false;
-  if (resume.custom3.enabled && resume.custom3.body.trim()) return false;
+  if (CUSTOM_SECTION_IDS.some((id) => resume[id].enabled && hasCustomSectionContent(resume[id]))) {
+    return false;
+  }
   return true;
 }
 
@@ -164,7 +168,7 @@ export function useImportResume() {
                       parsed.data.declaration?.date
                     )
                   : id === "custom" || id === "custom2" || id === "custom3"
-                    ? !!parsed.data[id]?.body?.trim()
+                    ? hasCustomSectionBody(parsed.data[id])
                     : Array.isArray(parsed.data[id]) && (parsed.data[id] as unknown[]).length > 0;
           defaults[id] = detected && isSectionEmpty(id);
         }
@@ -274,11 +278,12 @@ export function useImportResume() {
           ...next[id],
           enabled: next[id].enabled && (!isCustomSectionEmpty(next[id]) || imported.has(id)),
         };
-        if (!next[id].body.trim()) next[id] = { ...next[id], enabled: false };
+        if (!hasCustomSectionBody(next[id])) next[id] = { ...next[id], enabled: false };
       }
     } else {
       next.sectionOrder = mergeSectionOrder(resume.sectionOrder);
     }
+
 
     importLoadState.active = true;
     setResume(next);

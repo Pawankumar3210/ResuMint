@@ -1,4 +1,4 @@
-import type { Resume, ReorderableSectionId } from "@/types/resume";
+import type { CustomSection, Resume, ReorderableSectionId } from "@/types/resume";
 import {
   formatDateRange,
   getProjectLinks,
@@ -6,6 +6,12 @@ import {
   joinNonEmpty,
   splitDescriptionBullets,
 } from "@/utils/helpers";
+import {
+  customEntryHeading,
+  formatCustomEntryDateRange,
+  getCustomSectionEntries,
+  hasCustomSectionContent,
+} from "@/utils/customSections";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
 /**
@@ -61,6 +67,34 @@ export function buildResumePlainText(resume: Resume): string {
     " | "
   );
   if (contactLine) lines.push(contactLine);
+
+  const customSectionBuilder = (section: CustomSection, fallbackTitle: string) => {
+    if (!section.enabled || !hasCustomSectionContent(section)) return;
+    heading(section.title || fallbackTitle);
+    const entries = getCustomSectionEntries(section);
+    if (entries.length === 0) {
+      if (section.body.trim()) lines.push(section.body.trim());
+      return;
+    }
+    entries.forEach((entry, index) => {
+      if (index > 0) blank();
+      const entryHeading = customEntryHeading(entry);
+      if (entryHeading) lines.push(entryHeading);
+      if (entry.type.trim()) lines.push(entry.type.trim());
+      const meta = joinNonEmpty(
+        [entry.location.trim(), formatCustomEntryDateRange(entry)],
+        " | "
+      );
+      if (meta) lines.push(meta);
+      if (entry.description.trim()) {
+        if (entry.bullets) {
+          splitDescriptionBullets(entry.description).forEach((line) => lines.push(`- ${line}`));
+        } else {
+          lines.push(entry.description.trim());
+        }
+      }
+    });
+  };
 
   const sectionBuilders: Record<ReorderableSectionId, () => void> = {
     summary: () => {
@@ -170,23 +204,11 @@ export function buildResumePlainText(resume: Resume): string {
       }
     },
 
-    custom: () => {
-      if (!custom.enabled || !(custom.title.trim() || custom.body.trim())) return;
-      heading(custom.title || "Custom Section");
-      if (custom.body.trim()) lines.push(custom.body.trim());
-    },
+    custom: () => customSectionBuilder(custom, "Custom Section"),
 
-    custom2: () => {
-      if (!custom2.enabled || !(custom2.title.trim() || custom2.body.trim())) return;
-      heading(custom2.title || "Custom Section 2");
-      if (custom2.body.trim()) lines.push(custom2.body.trim());
-    },
+    custom2: () => customSectionBuilder(custom2, "Custom Section 2"),
 
-    custom3: () => {
-      if (!custom3.enabled || !(custom3.title.trim() || custom3.body.trim())) return;
-      heading(custom3.title || "Custom Section 3");
-      if (custom3.body.trim()) lines.push(custom3.body.trim());
-    },
+    custom3: () => customSectionBuilder(custom3, "Custom Section 3"),
   };
 
   sectionOrder.forEach((id) => sectionBuilders[id]());

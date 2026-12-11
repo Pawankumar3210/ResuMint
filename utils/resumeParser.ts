@@ -8,12 +8,14 @@ import type {
   CertificationEntry,
   AchievementEntry,
   LanguageItem,
+  CustomSectionEntry,
   ReorderableSectionId,
 } from "@/types/resume";
 import { ExperienceType } from "@/types/resume";
 import { createId } from "@/lib/id";
 import { cleanWhitespace, normalizeProfileUrl } from "@/utils/resumeValidation";
 import { assertPdfPageLimit } from "@/utils/importLimits";
+import { createCustomSectionEntry, serializeCustomEntries } from "@/utils/customSections";
 import {
   DEFAULT_SKILL_CATEGORIES,
   DEFAULT_SUMMARY_TITLE,
@@ -2702,15 +2704,6 @@ function extractHeaderSummary(headerLines: string[], personal: Resume["personal"
   return text;
 }
 
-function formatCustomDateRange(entry: ExperienceEntry): string {
-  const start = [entry.startMonth, entry.startYear].filter(Boolean).join(" ");
-  if (entry.current) return start ? `${start} — Present` : "";
-  const end = [entry.endMonth, entry.endYear].filter(Boolean).join(" ");
-  if (!start && !end) return "";
-  if (start && end) return `${start} — ${end}`;
-  return start || end;
-}
-
 function isVolunteerExperience(entry: ExperienceEntry): boolean {
   return (
     entry.type === ExperienceType.Volunteer ||
@@ -2718,33 +2711,23 @@ function isVolunteerExperience(entry: ExperienceEntry): boolean {
   );
 }
 
-function formatCustomExperienceBody(entries: ExperienceEntry[]): string {
-  return entries
-    .map((entry) => {
-      const heading = [entry.role, entry.organization].filter(Boolean).join(" — ");
-      const isVolunteerRole = /\bvolunteer(?:ing|ed|s)?\b/i.test(
-        `${entry.role} ${entry.organization}`
-      );
-      const typeLabel =
-        isVolunteerRole || entry.type === ExperienceType.Volunteer ? "" : entry.type;
-      const dates = formatCustomDateRange(entry);
-      const description = entry.description
-        .split("\n")
-        .map((line) => stripBullet(line))
-        .filter(Boolean)
-        .join("\n");
-      return [
-        heading,
-        typeLabel,
-        entry.location,
-        dates,
-        description,
-      ]
-        .filter(Boolean)
-        .join("\n");
-    })
-    .filter(Boolean)
-    .join("\n\n");
+function toCustomSectionEntry(entry: ExperienceEntry): CustomSectionEntry {
+  const isVolunteerRole = /\bvolunteer(?:ing|ed|s)?\b/i.test(
+    `${entry.role} ${entry.organization}`
+  );
+  return createCustomSectionEntry({
+    title: entry.role,
+    organization: entry.organization,
+    type: isVolunteerRole ? "" : entry.type,
+    location: entry.location,
+    startMonth: entry.startMonth,
+    startYear: entry.startYear,
+    endMonth: entry.endMonth,
+    endYear: entry.endYear,
+    current: entry.current,
+    description: entry.description,
+    bullets: entry.bullets,
+  });
 }
 
 export interface ParsedResumeResult {
@@ -2807,10 +2790,13 @@ export function parseResumeText(rawText: string): ParsedResumeResult {
   }
   if (experience.length) data.experience = experience;
   if (volunteerEntries.length) {
+    const customEntries = volunteerEntries.map(toCustomSectionEntry);
     data.custom = {
       enabled: true,
       title: "Volunteering",
-      body: formatCustomExperienceBody(volunteerEntries),
+      body: serializeCustomEntries(customEntries),
+      layout: "entries",
+      entries: customEntries,
       column: "right",
     };
     if (!sections.order.includes("custom")) sections.order.push("custom");

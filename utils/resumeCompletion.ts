@@ -2,6 +2,7 @@ import type { Resume, SectionId, SectionStatus } from "@/types/resume";
 import { SECTION_IDS } from "@/types/resume";
 import { SECTION_WEIGHTS } from "@/constants/resume-defaults";
 import { isNonEmpty } from "./resumeValidation";
+import { hasCustomSectionBody } from "@/utils/customSections";
 
 const STATUS_VALUE: Record<SectionStatus, number> = {
   empty: 0,
@@ -96,15 +97,21 @@ export function getSectionStatus(resume: Resume, section: SectionId): SectionSta
 
     case "custom":
       if (!resume.custom.enabled) return "empty";
-      return isNonEmpty(resume.custom.title) && isNonEmpty(resume.custom.body) ? "complete" : "partial";
+      return isNonEmpty(resume.custom.title) && hasCustomSectionBody(resume.custom)
+        ? "complete"
+        : "partial";
 
     case "custom2":
       if (!resume.custom2.enabled) return "empty";
-      return isNonEmpty(resume.custom2.title) && isNonEmpty(resume.custom2.body) ? "complete" : "partial";
+      return isNonEmpty(resume.custom2.title) && hasCustomSectionBody(resume.custom2)
+        ? "complete"
+        : "partial";
 
     case "custom3":
       if (!resume.custom3.enabled) return "empty";
-      return isNonEmpty(resume.custom3.title) && isNonEmpty(resume.custom3.body) ? "complete" : "partial";
+      return isNonEmpty(resume.custom3.title) && hasCustomSectionBody(resume.custom3)
+        ? "complete"
+        : "partial";
 
     default:
       return "empty";

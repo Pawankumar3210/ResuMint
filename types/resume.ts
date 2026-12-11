@@ -129,17 +129,45 @@ export interface Declaration {
 
 export type CustomSectionColumn = "left" | "right";
 
-/** A user-defined, free-text section (title + body), toggleable on/off
- *  the same way Declaration/Achievements are. Three independent slots are
- *  supported (see Resume.custom / Resume.custom2 / Resume.custom3 below)
- *  rather than a dynamic list -- covers "I want extra sections the builder
+/** How a custom section's content is rendered. "text" is the original
+ *  free-text paragraph; "entries" renders each item with a heading,
+ *  dates, and bullet/paragraph description like the Experience section. */
+export type CustomSectionLayout = "text" | "entries";
+
+export interface CustomSectionEntry {
+  id: string;
+  title: string;
+  organization: string;
+  /** Free-form label shown under the title, e.g. "Club Experience". */
+  type: string;
+  location: string;
+  startMonth: string;
+  startYear: string;
+  endMonth: string;
+  endYear: string;
+  current: boolean;
+  description: string;
+  bullets: boolean;
+}
+
+/** A user-defined section, toggleable on/off the same way
+ *  Declaration/Achievements are. Three independent slots are supported
+ *  (see Resume.custom / Resume.custom2 / Resume.custom3 below) rather
+ *  than a dynamic list -- covers "I want extra sections the builder
  *  doesn't have a dedicated form for" without introducing
  *  dynamically-keyed sections into a codebase where every other section
- *  is a fixed, statically-typed SectionId. */
+ *  is a fixed, statically-typed SectionId.
+ *
+ *  A section can hold either a free-text body, structured entries, or
+ *  both; `layout` chooses which representation is shown. Keeping `body`
+ *  populated for structured sections preserves a readable plain-text
+ *  fallback for older saved resumes and exports. */
 export interface CustomSection {
   enabled: boolean;
   title: string;
   body: string;
+  layout: CustomSectionLayout;
+  entries: CustomSectionEntry[];
   /** In the Modern two-column layout only: placement in left sidebar vs right main column. Defaults to "right". */
   column?: CustomSectionColumn;
 }

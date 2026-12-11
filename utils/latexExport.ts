@@ -1,7 +1,12 @@
-import type { Resume } from "@/types/resume";
+import type { CustomSection, Resume } from "@/types/resume";
 import type { PageLayout } from "@/types/export";
 import { getSummaryHeading, splitDescriptionBullets, withLinkScheme } from "@/utils/helpers";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
+import {
+  customEntryHeading,
+  getCustomSectionEntries,
+  hasCustomSectionContent,
+} from "@/utils/customSections";
 
 /**
  * Escapes reserved LaTeX characters so generated documents compile
@@ -142,6 +147,43 @@ export function generateLatexResume(resume: Resume, layout: PageLayout = "two"):
   lines.push("\\end{center}", "");
 
   // Section builders
+  const customSectionBuilder = (section: CustomSection, fallbackTitle: string) => {
+    if (!section.enabled || !hasCustomSectionContent(section)) return;
+    const title = section.title || fallbackTitle;
+    lines.push(`%-----------${escapeLatex(title).toUpperCase()}-----------`);
+    lines.push(`\\section{${escapeLatex(title)}}`);
+    const entries = getCustomSectionEntries(section);
+    if (entries.length === 0) {
+      if (section.body.trim()) lines.push(`\\small{${escapeLatex(section.body.trim())}}`, "");
+      return;
+    }
+    entries.forEach((entry) => {
+      const start = formatDate(entry.startMonth, entry.startYear);
+      const end = entry.current ? "Present" : formatDate(entry.endMonth, entry.endYear);
+      const dateRange = [start, end].filter(Boolean).join(" -- ");
+      const right = stackedRight(entry.location, dateRange);
+      const heading = customEntryHeading(entry) || "Entry";
+      lines.push(ENTRY_ROW_START);
+      lines.push(`    \\textbf{${escapeLatex(heading)}} & ${right} \\\\`);
+      lines.push(ENTRY_ROW_END);
+      if (entry.type.trim()) {
+        lines.push(`    \\emph{\\small ${escapeLatex(entry.type)}}`);
+      }
+      if (entry.description.trim()) {
+        if (entry.bullets) {
+          lines.push("\\begin{itemize}[leftmargin=0.15in, label={$\\bullet$}]");
+          splitDescriptionBullets(entry.description).forEach((bullet) => {
+            lines.push(`    \\item\\small{${escapeLatex(bullet)}}`);
+          });
+          lines.push("\\end{itemize}\\vspace{-2pt}");
+        } else {
+          lines.push(`\\small{${escapeLatex(entry.description.trim())}}`, "");
+        }
+      }
+      lines.push("");
+    });
+  };
+
   const sectionBuilders: Record<string, () => void> = {
     summary: () => {
       if (!summaryEnabled || !summary.text.trim()) return;
@@ -314,26 +356,11 @@ export function generateLatexResume(resume: Resume, layout: PageLayout = "two"):
       }
     },
 
-    custom: () => {
-      if (!custom.enabled || !(custom.title.trim() || custom.body.trim())) return;
-      lines.push(`%-----------${escapeLatex(custom.title).toUpperCase()}-----------`);
-      lines.push(`\\section{${escapeLatex(custom.title || "Custom Section")}}`);
-      lines.push(`\\small{${escapeLatex(custom.body)}}`, "");
-    },
+    custom: () => customSectionBuilder(custom, "Custom Section"),
 
-    custom2: () => {
-      if (!custom2.enabled || !(custom2.title.trim() || custom2.body.trim())) return;
-      lines.push(`%-----------${escapeLatex(custom2.title).toUpperCase()}-----------`);
-      lines.push(`\\section{${escapeLatex(custom2.title || "Custom Section 2")}}`);
-      lines.push(`\\small{${escapeLatex(custom2.body)}}`, "");
-    },
+    custom2: () => customSectionBuilder(custom2, "Custom Section 2"),
 
-    custom3: () => {
-      if (!custom3.enabled || !(custom3.title.trim() || custom3.body.trim())) return;
-      lines.push(`%-----------${escapeLatex(custom3.title).toUpperCase()}-----------`);
-      lines.push(`\\section{${escapeLatex(custom3.title || "Custom Section 3")}}`);
-      lines.push(`\\small{${escapeLatex(custom3.body)}}`, "");
-    },
+    custom3: () => customSectionBuilder(custom3, "Custom Section 3"),
   };
 
   sectionOrder.forEach((id) => {
