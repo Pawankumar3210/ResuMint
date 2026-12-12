@@ -97,7 +97,7 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search keywords..."
-            className="h-10 w-full rounded-input border border-glass-border bg-transparent pl-9 pr-3 text-sm text-foreground transition-colors placeholder:text-foreground-secondary/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+            className="h-[42px] w-full rounded-input border border-glass-border bg-transparent pl-9 pr-3 text-[13px] text-foreground transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-foreground-secondary/60 focus:border-primary focus:bg-popover/40 focus:outline-none focus:ring-2 focus:ring-primary/25"
           />
         </label>
 
@@ -109,7 +109,7 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
               aria-pressed={filter === option.value}
               onClick={() => setFilter(option.value)}
               className={cn(
-                "rounded-chip border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                "rounded-chip border px-2.5 py-1.5 text-[12px] font-medium transition-[color,background-color,border-color,transform] duration-200 motion-safe:active:scale-95",
                 filter === option.value
                   ? "border-primary/40 bg-primary/15 text-primary"
                   : "border-glass-border text-foreground-secondary hover:border-primary/30 hover:text-foreground"
@@ -120,17 +120,20 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
           ))}
         </div>
 
-        <p aria-live="polite" className="text-[11px] text-foreground-secondary">
+        <p aria-live="polite" className="text-[12px] text-foreground-secondary">
           {filtered.length} of {keywords.length} keywords
         </p>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="ats-pop rounded-card border border-glass-border bg-muted/20 px-4 py-8 text-center text-sm text-foreground-secondary">
+        <div className="ats-pop rounded-card border border-glass-border bg-muted/20 px-4 py-8 text-center text-[13px] text-foreground-secondary">
           No keywords match this filter.
         </div>
       ) : (
-        <ul className="ats-stagger overflow-hidden rounded-card border border-glass-border">
+        <ul
+          key={filter}
+          className="ats-stagger overflow-hidden rounded-card border border-glass-border"
+        >
           {filtered.map((keyword) => {
             const isExpanded = expandedId === keyword.id;
             const canExpand = keyword.locations.length > 0 || !!keyword.jdSnippet;
@@ -146,7 +149,7 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
                   aria-label={`${isExpanded ? "Hide" : "Show"} details for ${keyword.label}`}
                   disabled={!canExpand}
                   className={cn(
-                    "group flex w-full items-start gap-3 px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/35 sm:px-4",
+                    "group flex w-full items-start gap-3 px-3.5 py-3.5 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/35 sm:px-4",
                     canExpand && "cursor-pointer hover:bg-muted/30",
                     !canExpand && "cursor-default"
                   )}
@@ -157,7 +160,7 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
 
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-sm font-semibold text-foreground">
+                      <span className="text-[13px] font-semibold text-foreground">
                         {keyword.label}
                       </span>
                       <span
@@ -174,7 +177,7 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
                       </span>
                     </span>
 
-                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-foreground-secondary">
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-foreground-secondary">
                       <span>{ATS_CATEGORY_LABELS[keyword.category]}</span>
                       <span aria-hidden="true">·</span>
                       <span
@@ -222,13 +225,13 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
                     className="ats-detail border-t border-glass-border bg-muted/20 px-3.5 py-3 sm:px-4"
                   >
                     {keyword.jdSnippet && (
-                      <p className="text-xs leading-relaxed text-foreground-secondary">
+                      <p className="text-[12px] leading-relaxed text-foreground-secondary">
                         <span className="font-semibold text-foreground">Job description: </span>
                         “{keyword.jdSnippet}”
                       </p>
                     )}
 
-                    <p className="mt-2 text-[11px] leading-relaxed text-foreground-secondary">
+                    <p className="mt-2 text-[12px] leading-relaxed text-foreground-secondary">
                       <span className="font-semibold text-foreground">Evidence confidence: </span>
                       {ATS_CONFIDENCE_DESCRIPTIONS[keyword.confidence]}
                     </p>
@@ -240,7 +243,7 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
                             key={`${keyword.id}-${location.section}-${index}`}
                             className="rounded-input border border-glass-border bg-popover/60 px-2.5 py-2"
                           >
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]">
                               <span className="font-semibold text-foreground">
                                 {location.sectionLabel}
                               </span>
@@ -258,7 +261,7 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
                                 {location.match === "exact" ? "Exact wording" : "Related wording"}
                               </span>
                             </div>
-                            <p className="mt-1 text-xs leading-relaxed text-foreground-secondary">
+                            <p className="mt-1 text-[12px] leading-relaxed text-foreground-secondary">
                               {location.snippet}
                             </p>
                           </li>
@@ -267,7 +270,7 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
                     )}
 
                     {keyword.locations.length === 0 && (
-                      <p className="mt-2 text-xs leading-relaxed text-foreground-secondary">
+                      <p className="mt-2 text-[12px] leading-relaxed text-foreground-secondary">
                         This keyword was not found anywhere in your resume.
                         {keyword.relatedSkills && keyword.relatedSkills.length > 0
                           ? ` Your resume does mention related skills: ${keyword.relatedSkills.join(", ")}. Only add ${keyword.label} if you have real experience with it.`

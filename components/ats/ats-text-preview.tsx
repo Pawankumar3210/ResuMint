@@ -49,7 +49,7 @@ export function AtsTextPreview({ resume }: { resume: Resume }) {
               <FileText size={14} className="text-primary" />
               Plain-text view
             </div>
-            <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-foreground-secondary">
+            <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-foreground-secondary">
               This is close to what a simple ATS parser can read. It keeps your content and
               reading order, but removes columns, colors, and other visual styling.
             </p>
@@ -60,7 +60,7 @@ export function AtsTextPreview({ resume }: { resume: Resume }) {
           </Button>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-2 text-[10px] text-foreground-secondary">
+        <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-foreground-secondary">
           <span className="rounded-chip border border-glass-border bg-popover/60 px-2 py-1 tabular-nums">
             {words} words
           </span>
@@ -78,7 +78,7 @@ export function AtsTextPreview({ resume }: { resume: Resume }) {
         {resume.template === "modern" && (
           <div className="mt-3 flex items-start gap-2 rounded-input border border-warning/25 bg-warning/10 px-3 py-2">
             <AlertTriangle size={13} className="mt-0.5 shrink-0 text-warning" />
-            <p className="text-[11px] leading-relaxed text-foreground-secondary">
+            <p className="text-[12px] leading-relaxed text-foreground-secondary">
               Your resume uses the Modern two-column layout. If a portal garbles the file,
               export the Classic layout instead.
             </p>
@@ -88,18 +88,18 @@ export function AtsTextPreview({ resume }: { resume: Resume }) {
 
       <section className="ats-card overflow-hidden rounded-card border border-glass-border bg-popover/60">
         <div className="flex items-center justify-between gap-2 border-b border-glass-border px-3.5 py-2.5">
-          <span className="text-[11px] font-medium text-foreground">Parser-style preview</span>
-          <span className="flex items-center gap-1 text-[10px] text-success">
+          <span className="text-[12px] font-medium text-foreground">Parser-style preview</span>
+          <span className="flex items-center gap-1 text-[11px] text-success">
             <ShieldCheck size={10} />
             Stays in your browser
           </span>
         </div>
-        <pre className="max-h-[52vh] min-h-[320px] overflow-auto whitespace-pre-wrap break-words px-4 py-4 font-mono text-[11px] leading-relaxed text-foreground-secondary">
+        <pre className="max-h-[52vh] min-h-[320px] overflow-auto whitespace-pre-wrap break-words px-4 py-4 font-mono text-[12px] leading-relaxed text-foreground-secondary">
           {text}
         </pre>
       </section>
 
-      <p className="text-[11px] leading-relaxed text-foreground-secondary">
+      <p className="text-[12px] leading-relaxed text-foreground-secondary">
         ATS parsing varies by vendor. This preview checks readability — it cannot guarantee how
         a specific system will interpret your file.
       </p>

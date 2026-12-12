@@ -4,12 +4,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   AlertTriangle,
+  CheckCircle2,
+  FileText,
+  LayoutDashboard,
   ListFilter,
+  Pencil,
   ScanSearch,
   ShieldCheck,
   Target,
   X,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import { useAppActions } from "@/hooks/use-app-actions";
 import { useAtsAnalysis } from "@/hooks/use-ats-analysis";
 import { useAtsCheckpoints } from "@/hooks/use-ats-checkpoints";
@@ -19,6 +24,7 @@ import { copyText } from "@/lib/clipboard";
 import { downloadBlob, suggestedFilename } from "@/lib/download-file";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { CollapsibleReveal } from "@/components/ui/collapsible-reveal";
 import type { AtsKeyword, AtsSection } from "@/types/ats";
 import type { SkillCategory, SkillItem } from "@/types/resume";
 import {
@@ -26,10 +32,12 @@ import {
   createAtsCheckpoint,
   jobDescriptionFingerprint,
 } from "@/utils/ats/checkpoint";
-import { canAddKeywordToSkills, skillCategoryForKeyword } from "@/utils/ats/keyword-actions";
+import { canAddKeywordToSkills, resolveSkillCategoryForKeyword } from "@/utils/ats/keyword-actions";
 import { buildAtsReportText } from "@/utils/ats/report";
 import { cn } from "@/lib/utils";
+import { AtsJobDescriptionPanel } from "./ats-job-description-panel";
 import { AtsKeywordList } from "./ats-keyword-list";
+import { AtsMatchSummary } from "./ats-match-summary";
 import { AtsOverviewPanel } from "./ats-overview-panel";
 import { AtsReadinessPanel } from "./ats-readiness-panel";
 import { AtsTextPreview } from "./ats-text-preview";
@@ -70,9 +78,12 @@ export function AtsInsightsDialog({
   } = useAtsAnalysis(resume, open);
 
   const [activeTab, setActiveTab] = useState<AtsTab>("overview");
+  const [editorExpanded, setEditorExpanded] = useState(false);
   const [addedSkills, setAddedSkills] = useState<SkillItem[]>([]);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const tabListRef = useRef<HTMLDivElement>(null);
+  const tabPanelRef = useRef<HTMLDivElement>(null);
   const autoBaselineFingerprintRef = useRef<string | null>(null);
   const skippedAutoBaselineFingerprintRef = useRef<string | null>(null);
 
@@ -109,6 +120,7 @@ export function AtsInsightsDialog({
     const ok = analyze();
     if (!ok) return;
 
+    setEditorExpanded(false);
     setActiveTab("overview");
     window.setTimeout(() => {
       if (window.innerWidth < 1024) {
@@ -119,8 +131,14 @@ export function AtsInsightsDialog({
 
   const handleClear = () => {
     clear();
+    setEditorExpanded(false);
     setActiveTab("overview");
   };
+
+  const handleClose = useCallback(() => {
+    setEditorExpanded(false);
+    onClose();
+  }, [onClose]);
 
   const handleJumpToSection = useCallback(
     (section: AtsSection) => {
@@ -140,7 +158,10 @@ export function AtsInsightsDialog({
   const handleAddSkill = useCallback(
     (keyword: AtsKeyword): SkillItem | null => {
       if (!canAddKeywordToSkills(keyword, resume)) return null;
-      const category = skillCategoryForKeyword(keyword.category);
+      const category = resolveSkillCategoryForKeyword(
+        keyword.category,
+        resume.skillCategories ?? []
+      );
       if (!category) return null;
 
       const label = keyword.label.trim();
@@ -160,7 +181,10 @@ export function AtsInsightsDialog({
 
       for (const keyword of keywords) {
         if (!canAddKeywordToSkills(keyword, resume)) continue;
-        const category = skillCategoryForKeyword(keyword.category);
+        const category = resolveSkillCategoryForKeyword(
+          keyword.category,
+          resume.skillCategories ?? []
+        );
         if (!category) continue;
 
         const label = keyword.label.trim().replace(/\s+/g, " ");
@@ -247,16 +271,54 @@ export function AtsInsightsDialog({
     );
   }, [buildCurrentReport, showToast]);
 
-  const tabs: { id: AtsTab; label: string; count?: number }[] = [
-    { id: "overview", label: "Overview" },
-    { id: "keywords", label: "Keywords", count: analysis?.keywords.length },
-    { id: "readiness", label: "ATS Checks" },
-    { id: "text", label: "Plain Text" },
+  const tabs: {
+    id: AtsTab;
+    label: string;
+    icon: typeof LayoutDashboard;
+    count?: number;
+  }[] = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "keywords", label: "Keywords", icon: ListFilter, count: analysis?.keywords.length },
+    { id: "readiness", label: "ATS Checks", icon: ShieldCheck },
+    { id: "text", label: "Plain Text", icon: FileText },
   ];
 
-  const currentWords = jobDescription.trim()
-    ? jobDescription.trim().split(/\s+/).length
-    : 0;
+  const showEditor = !analysis || editorExpanded;
+  const readinessIssues =
+    analysis?.readiness.filter((check) => check.status !== "pass").length ?? 0;
+
+  const scrollToTabContent = useCallback(() => {
+    const container = scrollContainerRef.current;
+    const tabs = tabListRef.current;
+    const panel = tabPanelRef.current;
+    if (!container || !tabs || !panel) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const tabsRect = tabs.getBoundingClientRect();
+    if (tabsRect.top > containerRect.top + 1) return;
+
+    const offset =
+      panel.getBoundingClientRect().top -
+      (containerRect.top + tabsRect.height + 8);
+    if (Math.abs(offset) < 1) return;
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    container.scrollBy({
+      top: offset,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  }, []);
+
+  const activateTab = useCallback(
+    (tab: AtsTab) => {
+      if (tab === activeTab) return;
+      setActiveTab(tab);
+      window.requestAnimationFrame(scrollToTabContent);
+    },
+    [activeTab, scrollToTabContent]
+  );
 
   const handleTabKeyDown = (
     event: ReactKeyboardEvent<HTMLButtonElement>,
@@ -276,7 +338,7 @@ export function AtsInsightsDialog({
 
     if (nextIndex === null) return;
     event.preventDefault();
-    setActiveTab(tabs[nextIndex].id);
+    activateTab(tabs[nextIndex].id);
     window.requestAnimationFrame(() => {
       tabListRef.current
         ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
@@ -287,272 +349,301 @@ export function AtsInsightsDialog({
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       title="ATS Insights"
       unstyled
       hideCloseButton
-      className="flex h-[min(92vh,980px)] max-w-6xl flex-col overflow-hidden rounded-dialog border border-glass-border bg-popover p-0 text-popover-foreground shadow-2xl"
+      className={cn(
+        "flex max-w-[1120px] flex-col overflow-hidden rounded-dialog border border-glass-border bg-popover p-0 text-popover-foreground shadow-2xl",
+        analysis ? "h-[min(92vh,940px)]" : "max-h-[min(92vh,940px)]"
+      )}
     >
-      <header className="relative flex shrink-0 items-center gap-3 border-b border-glass-border px-4 py-3 pr-14 sm:px-5">
-        <span className="ats-icon-glow flex h-9 w-9 shrink-0 items-center justify-center rounded-button bg-primary/10 text-primary">
-          <ScanSearch size={17} />
+      <header className="relative flex shrink-0 items-center gap-3 border-b border-glass-border px-4 py-3.5 pr-14 sm:px-6">
+        <span className="ats-icon-glow flex h-10 w-10 shrink-0 items-center justify-center rounded-button bg-primary/10 text-primary">
+          <ScanSearch size={18} />
         </span>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold tracking-tight text-foreground">ATS Insights</h2>
-            <span className="hidden items-center gap-1 rounded-chip border border-success/25 bg-success/10 px-2 py-0.5 text-[10px] font-medium text-success sm:inline-flex">
-              <ShieldCheck size={10} />
+            <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
+              ATS Insights
+            </h2>
+            <span className="hidden items-center gap-1 rounded-chip border border-success/25 bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success sm:inline-flex">
+              <ShieldCheck size={11} />
               Local only
             </span>
           </div>
-          <p className="truncate text-[11px] text-foreground-secondary">
+          <p className="truncate text-[12px] text-foreground-secondary">
             {analysis?.roleTitle
               ? `Tailoring for ${analysis.roleTitle}`
-              : "Compare your resume with a pasted job description — privately in your browser."}
+              : "Compare your resume with a job description — privately in your browser."}
           </p>
         </div>
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={handleClose}
           aria-label="Close ATS Insights"
-          className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-button text-foreground-secondary transition-colors hover:bg-muted hover:text-foreground sm:right-4"
+          className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-button text-foreground-secondary transition-[color,background-color,transform] duration-200 hover:bg-muted hover:text-foreground motion-safe:active:scale-95 sm:right-4"
         >
-          <X size={16} />
+          <X size={17} />
         </button>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:items-start">
-          <section className="rounded-card border border-glass-border bg-muted/20 p-4 lg:sticky lg:top-0">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-foreground">Job description</h3>
-              <span className="text-[11px] tabular-nums text-foreground-secondary">
-                {currentWords} words
-              </span>
+      <div
+        ref={scrollContainerRef}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
+        {!analysis ? (
+          <div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-start lg:gap-6">
+            <div className="ats-enter">
+              <AtsJobDescriptionPanel
+                jobDescription={jobDescription}
+                onChange={setJobDescription}
+                onAnalyze={handleAnalyze}
+                onClear={handleClear}
+                analysis={false}
+                error={error}
+                isStale={isStale}
+                minLength={minJobDescriptionLength}
+              />
             </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-foreground-secondary">
-              Paste the role&apos;s requirements, responsibilities, or skills section. The more
-              complete the text, the better the priority detection.
-            </p>
 
-            <label htmlFor="ats-job-description" className="sr-only">
-              Job description
-            </label>
-            <textarea
-              id="ats-job-description"
-              value={jobDescription}
-              onChange={(event) => setJobDescription(event.target.value)}
-              placeholder="Paste the job description here…"
-              className="mt-3 min-h-[230px] w-full resize-y rounded-input border border-glass-border bg-transparent px-3.5 py-3 text-sm leading-relaxed text-foreground placeholder:text-foreground-secondary/60 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+            <aside className="ats-enter rounded-card border border-dashed border-glass-border bg-muted/10 p-5 sm:p-6">
+              <span className="flex h-11 w-11 items-center justify-center rounded-card bg-primary/10 text-primary">
+                <Target size={20} />
+              </span>
+              <h3 className="mt-4 font-display text-[20px] font-semibold leading-tight tracking-tight text-foreground">
+                See what the job asks for — and what your resume proves.
+              </h3>
+              <p className="mt-2 text-[13px] leading-relaxed text-foreground-secondary">
+                Get two separate signals: how well your resume matches the role, and whether
+                its structure is easy for an ATS to read.
+              </p>
+
+              <ol className="ats-stagger mt-5 space-y-2.5">
+                <li className="flex gap-3 rounded-input border border-glass-border bg-popover/55 p-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[12px] font-bold text-primary">
+                    1
+                  </span>
+                  <div>
+                    <p className="text-[12px] font-semibold text-foreground">Paste the role</p>
+                    <p className="mt-0.5 text-[12px] leading-relaxed text-foreground-secondary">
+                      Requirements, responsibilities, or the skills section all work.
+                    </p>
+                  </div>
+                </li>
+                <li className="flex gap-3 rounded-input border border-glass-border bg-popover/55 p-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[12px] font-bold text-primary">
+                    2
+                  </span>
+                  <div>
+                    <p className="text-[12px] font-semibold text-foreground">
+                      Review your match
+                    </p>
+                    <p className="mt-0.5 text-[12px] leading-relaxed text-foreground-secondary">
+                      See which terms you prove in context, and which are only listed.
+                    </p>
+                  </div>
+                </li>
+                <li className="flex gap-3 rounded-input border border-glass-border bg-popover/55 p-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[12px] font-bold text-primary">
+                    3
+                  </span>
+                  <div>
+                    <p className="text-[12px] font-semibold text-foreground">Fix what matters</p>
+                    <p className="mt-0.5 text-[12px] leading-relaxed text-foreground-secondary">
+                      Follow a short, prioritized plan using only your real experience.
+                    </p>
+                  </div>
+                </li>
+              </ol>
+
+              <div className="mt-4 flex items-start gap-2 rounded-input border border-primary/20 bg-primary/5 px-3 py-2.5">
+                <ShieldCheck size={14} className="mt-0.5 shrink-0 text-primary" />
+                <p className="text-[12px] leading-relaxed text-foreground-secondary">
+                  Local and deterministic. No uploads, no account, and no invented experience.
+                </p>
+              </div>
+            </aside>
+          </div>
+        ) : (
+          <div ref={resultsRef} className="space-y-4 p-4 sm:p-6">
+            <div className="ats-enter flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  {isStale ? (
+                    <span className="inline-flex items-center gap-1 rounded-chip border border-warning/25 bg-warning/10 px-2.5 py-1 text-[11px] font-medium text-warning">
+                      <AlertTriangle size={11} />
+                      Needs refresh
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-chip border border-success/25 bg-success/10 px-2.5 py-1 text-[11px] font-medium text-success">
+                      <CheckCircle2 size={11} />
+                      Match ready
+                    </span>
+                  )}
+                </div>
+                <h3 className="mt-2 font-display text-[20px] font-semibold leading-tight tracking-tight text-foreground">
+                  {analysis.roleTitle ?? "Job match snapshot"}
+                </h3>
+                <p className="mt-1 text-[12px] text-foreground-secondary">
+                  {analysis.jdWordCount} job-description words · {analysis.keywords.length}{" "}
+                  keywords extracted
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {isStale && !showEditor && (
+                  <Button size="sm" onClick={handleAnalyze}>
+                    <ScanSearch size={13} />
+                    Re-analyze
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setEditorExpanded((current) => !current)}
+                  aria-expanded={showEditor}
+                  aria-controls={showEditor ? "ats-jd-editor" : undefined}
+                >
+                  <Pencil size={13} />
+                  {showEditor ? "Hide job description" : "Edit job description"}
+                </Button>
+              </div>
+            </div>
+
+            <CollapsibleReveal show={showEditor} gap="gap-0">
+              <div id="ats-jd-editor">
+                <AtsJobDescriptionPanel
+                  jobDescription={jobDescription}
+                  onChange={setJobDescription}
+                  onAnalyze={handleAnalyze}
+                  onClear={handleClear}
+                  analysis
+                  error={error}
+                  isStale={isStale}
+                  minLength={minJobDescriptionLength}
+                />
+              </div>
+            </CollapsibleReveal>
+
+            <AtsMatchSummary
+              analysis={analysis}
+              onOpenKeywords={() => activateTab("keywords")}
+              onOpenReadiness={() => activateTab("readiness")}
             />
 
-            <div className="mt-1.5 flex items-start justify-between gap-2">
-              <p className="text-[10px] text-foreground-secondary">
-                Minimum {minJobDescriptionLength} characters
-              </p>
-              <p className="text-[10px] tabular-nums text-foreground-secondary">
-                {jobDescription.trim().length} characters
-              </p>
+            <div
+              ref={tabListRef}
+              role="tablist"
+              aria-label="ATS Insights sections"
+              className="sticky top-0 z-20 grid grid-cols-2 gap-1 rounded-card border border-glass-border bg-popover/95 p-1.5 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-popover/85 sm:grid-cols-4"
+            >
+              {tabs.map((tab, index) => {
+                const isActive = activeTab === tab.id;
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    id={`ats-tab-${tab.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-controls={`ats-panel-${tab.id}`}
+                    tabIndex={isActive ? 0 : -1}
+                    onClick={() => activateTab(tab.id)}
+                    onKeyDown={(event) => handleTabKeyDown(event, index)}
+                    className={cn(
+                      "relative flex min-w-0 items-center justify-center gap-1.5 rounded-button px-3 py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                      isActive
+                        ? "text-primary-foreground"
+                        : "text-foreground-secondary hover:bg-muted/60 hover:text-foreground"
+                    )}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="ats-active-tab"
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-button bg-primary shadow-sm"
+                        transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                      />
+                    )}
+                    <span className="relative z-10 flex min-w-0 items-center gap-1.5">
+                      <Icon size={14} className="shrink-0" />
+                      <span className="truncate">{tab.label}</span>
+                      {typeof tab.count === "number" && (
+                        <span
+                          className={cn(
+                            "rounded-chip px-1.5 py-0.5 text-[10px] tabular-nums",
+                            isActive
+                              ? "bg-primary-foreground/15 text-primary-foreground/80"
+                              : "bg-muted/70 text-foreground-secondary"
+                          )}
+                        >
+                          {tab.count}
+                        </span>
+                      )}
+                      {tab.id === "readiness" && readinessIssues > 0 && (
+                        <span
+                          aria-hidden="true"
+                          title={`${readinessIssues} check${readinessIssues === 1 ? "" : "s"} need attention`}
+                          className={cn(
+                            "h-1.5 w-1.5 shrink-0 rounded-full",
+                            isActive ? "bg-primary-foreground/80" : "bg-warning"
+                          )}
+                        />
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
-            {error && (
-              <p className="mt-2 flex items-start gap-1.5 text-xs text-error">
-                <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-                {error}
-              </p>
-            )}
-
-            {isStale && !error && (
-              <p className="mt-2 flex items-start gap-1.5 text-xs text-warning">
-                <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-                The job description changed. Analyze again to update the results.
-              </p>
-            )}
-
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                onClick={handleAnalyze}
-                disabled={jobDescription.trim().length === 0}
-                className="flex-1"
-              >
-                <ScanSearch size={14} />
-                {analysis ? "Re-analyze" : "Analyze match"}
-              </Button>
-              {(jobDescription.length > 0 || analysis) && (
-                <Button variant="ghost" size="sm" onClick={handleClear}>
-                  Clear
-                </Button>
+            <div
+              ref={tabPanelRef}
+              key={activeTab}
+              id={`ats-panel-${activeTab}`}
+              role="tabpanel"
+              aria-labelledby={`ats-tab-${activeTab}`}
+              tabIndex={0}
+              className="ats-tab-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
+            >
+              {activeTab === "overview" && (
+                <AtsOverviewPanel
+                  analysis={analysis}
+                  checkpoint={checkpoint}
+                  checkpointMatchesJob={checkpointMatchesCurrentJob}
+                  canAddSkill={canAddSkill}
+                  onAddSkill={handleAddSkill}
+                  onAddSkills={handleAddSkills}
+                  onUpdateAddedSkillCategory={handleUpdateAddedSkillCategory}
+                  onRemoveAddedSkills={handleRemoveAddedSkills}
+                  addedSkills={addedSkills}
+                  onAddedSkillsChange={setAddedSkills}
+                  skillCategories={resume.skillCategories ?? []}
+                  onJumpToSection={handleJumpToSection}
+                  onSaveCheckpoint={handleSaveCheckpoint}
+                  onClearCheckpoint={handleClearCheckpoint}
+                  onExportReport={handleExportReport}
+                  onCopyReport={handleCopyReport}
+                />
               )}
+              {activeTab === "keywords" && <AtsKeywordList keywords={analysis.keywords} />}
+              {activeTab === "readiness" && (
+                <AtsReadinessPanel
+                  checks={analysis.readiness}
+                  score={analysis.scores.readiness}
+                />
+              )}
+              {activeTab === "text" && <AtsTextPreview resume={resume} />}
             </div>
-
-            <div className="mt-4 flex items-start gap-2 border-t border-glass-border pt-3">
-              <ShieldCheck size={13} className="mt-0.5 shrink-0 text-success" />
-              <p className="text-[10px] leading-relaxed text-foreground-secondary">
-                Your resume and the job description stay in this browser. No uploads, no account,
-                and no AI-generated claims.
-              </p>
-            </div>
-          </section>
-
-          <div ref={resultsRef} className="min-w-0">
-            {!analysis ? (
-              <div className="ats-enter rounded-card border border-dashed border-glass-border bg-muted/10 p-5 sm:p-7">
-                <span className="flex h-11 w-11 items-center justify-center rounded-card bg-primary/10 text-primary">
-                  <Target size={20} />
-                </span>
-                <h3 className="mt-4 font-display text-lg font-semibold tracking-tight text-foreground">
-                  See what the job asks for — and what your resume proves.
-                </h3>
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-foreground-secondary">
-                  Paste a job description to get two separate signals: how well your resume
-                  matches the role, and whether the resume is structurally easy for an ATS to
-                  read.
-                </p>
-
-                <div className="ats-stagger mt-5 grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-input border border-glass-border bg-popover/60 p-3">
-                    <Target size={15} className="text-primary" />
-                    <p className="mt-2 text-xs font-semibold text-foreground">Job Match</p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-foreground-secondary">
-                      Weighted coverage of must-have, preferred, and other keywords.
-                    </p>
-                  </div>
-                  <div className="rounded-input border border-glass-border bg-popover/60 p-3">
-                    <ListFilter size={15} className="text-primary" />
-                    <p className="mt-2 text-xs font-semibold text-foreground">Keyword evidence</p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-foreground-secondary">
-                      See exactly where each term appears, or whether it is missing.
-                    </p>
-                  </div>
-                  <div className="rounded-input border border-glass-border bg-popover/60 p-3">
-                    <ShieldCheck size={15} className="text-primary" />
-                    <p className="mt-2 text-xs font-semibold text-foreground">ATS Readiness</p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-foreground-secondary">
-                      Separate checks for contact info, dates, layout, and resume hygiene.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-5 flex items-start gap-2 rounded-input border border-primary/20 bg-primary/5 px-3 py-2.5">
-                  <ShieldCheck size={14} className="mt-0.5 shrink-0 text-primary" />
-                  <p className="text-[11px] leading-relaxed text-foreground-secondary">
-                    Analysis is deterministic and local. It never edits your resume or invents
-                    experience for you.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="ats-enter flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
-                      Analysis ready
-                    </p>
-                    <h3 className="mt-0.5 font-display text-lg font-semibold tracking-tight text-foreground">
-                      {analysis.roleTitle ?? "Job match snapshot"}
-                    </h3>
-                    <p className="mt-0.5 text-[11px] text-foreground-secondary">
-                      {analysis.jdWordCount} job-description words · {analysis.keywords.length}{" "}
-                      keywords extracted
-                    </p>
-                  </div>
-                  <span className="rounded-chip border border-glass-border px-2.5 py-1 text-[10px] text-foreground-secondary">
-                    Re-runs automatically if your resume changes
-                  </span>
-                </div>
-
-                <div
-                  ref={tabListRef}
-                  role="tablist"
-                  aria-label="ATS Insights sections"
-                  className="sticky top-0 z-20 flex overflow-x-auto rounded-input border border-glass-border bg-muted/95 p-1 shadow-xs backdrop-blur supports-[backdrop-filter]:bg-muted/80"
-                >
-                  {tabs.map((tab, index) => {
-                    const isActive = activeTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        id={`ats-tab-${tab.id}`}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        aria-controls={`ats-panel-${tab.id}`}
-                        tabIndex={isActive ? 0 : -1}
-                        onClick={() => setActiveTab(tab.id)}
-                        onKeyDown={(event) => handleTabKeyDown(event, index)}
-                        className={cn(
-                          "relative shrink-0 rounded-button px-3 py-1.5 text-xs font-medium transition-colors",
-                          isActive
-                            ? "ats-tab-active bg-primary text-primary-foreground shadow-xs"
-                            : "text-foreground-secondary hover:text-foreground"
-                        )}
-                      >
-                        {tab.label}
-                        {typeof tab.count === "number" && (
-                          <span
-                            className={cn(
-                              "ml-1 tabular-nums",
-                              isActive ? "text-primary-foreground/75" : "text-foreground-secondary"
-                            )}
-                          >
-                            ({tab.count})
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div
-                  key={activeTab}
-                  id={`ats-panel-${activeTab}`}
-                  role="tabpanel"
-                  aria-labelledby={`ats-tab-${activeTab}`}
-                  tabIndex={0}
-                  className="ats-tab-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
-                >
-                  {activeTab === "overview" && (
-                    <AtsOverviewPanel
-                      analysis={analysis}
-                      checkpoint={checkpoint}
-                      checkpointMatchesJob={checkpointMatchesCurrentJob}
-                      canAddSkill={canAddSkill}
-                      onAddSkill={handleAddSkill}
-                      onAddSkills={handleAddSkills}
-                      onUpdateAddedSkillCategory={handleUpdateAddedSkillCategory}
-                      onRemoveAddedSkills={handleRemoveAddedSkills}
-                      addedSkills={addedSkills}
-                      onAddedSkillsChange={setAddedSkills}
-                      skillCategories={resume.skillCategories ?? []}
-                      onJumpToSection={handleJumpToSection}
-                      onSaveCheckpoint={handleSaveCheckpoint}
-                      onClearCheckpoint={handleClearCheckpoint}
-                      onExportReport={handleExportReport}
-                      onCopyReport={handleCopyReport}
-                    />
-                  )}
-                  {activeTab === "keywords" && (
-                    <AtsKeywordList keywords={analysis.keywords} />
-                  )}
-                  {activeTab === "readiness" && (
-                    <AtsReadinessPanel
-                      checks={analysis.readiness}
-                      score={analysis.scores.readiness}
-                    />
-                  )}
-                  {activeTab === "text" && <AtsTextPreview resume={resume} />}
-                </div>
-              </div>
-            )}
           </div>
-        </div>
+        )}
       </div>
 
-      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-glass-border px-4 py-2.5 text-[10px] text-foreground-secondary sm:px-5">
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-glass-border px-4 py-2.5 text-[11px] text-foreground-secondary sm:px-6">
         <span className="flex items-center gap-1.5">
-          <ShieldCheck size={11} className="text-success" />
+          <ShieldCheck size={12} className="text-success" />
           Private, local analysis
         </span>
         <span>No AI · No uploads · Not a guarantee of ATS results</span>
