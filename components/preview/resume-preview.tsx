@@ -247,7 +247,7 @@ export function ResumePreview() {
       <PagePreviewDialog
         open={pagePreviewOpen}
         onClose={() => setPagePreviewOpen(false)}
-        onDownloadClick={() => openDownloadDialog("two")}
+        onDownloadClick={(layout) => openDownloadDialog(layout)}
         resume={resume}
       />
 

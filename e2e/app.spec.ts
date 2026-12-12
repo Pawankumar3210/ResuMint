@@ -151,6 +151,24 @@ test("ATS Insights and A4 preview release page scroll after closing", async ({ p
   await expect(previewDialog.locator('canvas[aria-label="Resume page 1"]')).toBeVisible({
     timeout: 20_000,
   });
+  await expect(previewDialog.getByRole("radio", { name: "One page" })).toHaveAttribute(
+    "aria-checked",
+    "true"
+  );
+  await expect(previewDialog.getByRole("radio", { name: "Compact" })).toBeEnabled();
+  await expect(previewDialog.getByRole("radio", { name: "Compact" })).toHaveAttribute(
+    "aria-checked",
+    "true"
+  );
+  await previewDialog.getByRole("radio", { name: "Standard" }).click();
+  await expect(previewDialog.getByRole("radio", { name: "Two pages" })).toHaveAttribute(
+    "aria-checked",
+    "true"
+  );
+  await expect(previewDialog.getByRole("radio", { name: "Standard" })).toHaveAttribute(
+    "aria-checked",
+    "true"
+  );
   await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
   await page.keyboard.press("Escape");
   await expect(previewDialog).toBeHidden();

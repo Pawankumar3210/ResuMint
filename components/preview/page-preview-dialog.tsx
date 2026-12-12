@@ -8,6 +8,7 @@ import { DENSITY_OPTIONS } from "@/constants/resume-defaults";
 import { useResume } from "@/hooks/use-resume";
 import { cn } from "@/lib/utils";
 import type { Resume } from "@/types/resume";
+import type { PageLayout } from "@/types/export";
 import { getPdfWorkerUrl } from "@/utils/a4Preview";
 
 type PreviewStatus = "loading" | "ready" | "error";
@@ -24,7 +25,7 @@ export function PagePreviewDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  onDownloadClick: () => void;
+  onDownloadClick: (layout: PageLayout) => void;
   resume: Resume;
 }) {
   const { setDensity } = useResume();
@@ -33,6 +34,7 @@ export function PagePreviewDialog({
   const [numPages, setNumPages] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [stage, setStage] = useState<PreviewStage>("generating");
+  const [layout, setLayout] = useState<PageLayout>("one");
 
   const handleClose = () => {
     setPdf(null);
@@ -40,6 +42,7 @@ export function PagePreviewDialog({
     setStatus("loading");
     setStage("generating");
     setAttempt(0);
+    setLayout("one");
     onClose();
   };
 
@@ -72,8 +75,8 @@ export function PagePreviewDialog({
 
       try {
         const work = (async () => {
-          const { generateResumePdfBlob } = await import("@/utils/pdfExport");
-          const blob = await generateResumePdfBlob(resume, "two");
+          const { generateResumePdf } = await import("@/utils/pdfExport");
+          const generated = await generateResumePdf(resume, layout);
           if (disposed || timedOut) return null;
 
           setStage("loading");
@@ -84,7 +87,7 @@ export function PagePreviewDialog({
             pdfjsLib.version,
             attempt
           );
-          const data = new Uint8Array(await blob.arrayBuffer());
+          const data = new Uint8Array(await generated.blob.arrayBuffer());
           if (disposed || timedOut) return null;
 
           const loadingTask = pdfjsLib.getDocument({ data });
@@ -140,7 +143,7 @@ export function PagePreviewDialog({
         }, 500);
       }
     };
-  }, [attempt, open, resume]);
+  }, [attempt, layout, open, resume]);
 
   const pageLabel =
     status === "ready"
@@ -173,7 +176,7 @@ export function PagePreviewDialog({
 
         <button
           type="button"
-          onClick={onDownloadClick}
+          onClick={() => onDownloadClick(layout)}
           aria-label="Download resume"
           className="flex items-center gap-1.5 justify-self-center rounded-button bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-all hover:-translate-y-[1px] hover:shadow-[0_0_20px_-4px_var(--color-primary)] active:translate-y-0"
         >
@@ -187,14 +190,20 @@ export function PagePreviewDialog({
           className="flex justify-self-center rounded-full border border-glass-border bg-muted/50 p-0.5 text-[11px] font-medium sm:justify-self-end sm:mr-10"
         >
           {DENSITY_OPTIONS.map((option) => {
-            const isActive = (resume.density ?? "standard") === option.id;
+            const isActive =
+              layout === "one"
+                ? option.id === "compact"
+                : (resume.density ?? "standard") === option.id;
             return (
               <button
                 key={option.id}
                 type="button"
                 role="radio"
                 aria-checked={isActive}
-                onClick={() => setDensity(option.id)}
+                onClick={() => {
+                  setDensity(option.id);
+                  if (option.id !== "compact") setLayout("two");
+                }}
                 title={option.description}
                 className={cn(
                   "rounded-full px-2.5 py-1 transition-colors",
@@ -268,8 +277,34 @@ export function PagePreviewDialog({
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-t border-glass-border px-4 py-2.5 text-[11px] text-foreground-secondary sm:px-5">
-        <span>A4 · 210 × 297 mm</span>
-        <span>{pageLabel}</span>
+        <span className="hidden sm:inline">A4 · 210 × 297 mm</span>
+        <div
+          role="radiogroup"
+          aria-label="Preview page layout"
+          className="flex rounded-full border border-glass-border bg-muted/50 p-0.5 font-medium"
+        >
+          {(["one", "two"] as const).map((option) => {
+            const isActive = layout === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={isActive}
+                onClick={() => setLayout(option)}
+                className={cn(
+                  "rounded-full px-2.5 py-0.5 transition-colors",
+                  isActive
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-foreground-secondary hover:text-foreground"
+                )}
+              >
+                {option === "one" ? "One page" : "Two pages"}
+              </button>
+            );
+          })}
+        </div>
+        <span className="text-right">{pageLabel}</span>
       </div>
     </Dialog>
   );

@@ -90,13 +90,28 @@ function applyComputerModernStyles<T extends Record<string, Record<string, unkno
  * an unavoidable limit of "don't split," not a bug, and consistent with
  * the "best-effort" framing above.
  */
-export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: PageLayout }) {
+export function ResumePdfDocument({
+  resume,
+  layout,
+}: {
+  resume: Resume;
+  layout: PageLayout;
+}) {
   const isModern = resume.template === "modern";
-  const isCompact = layout === "one" || resume.density === "compact";
+  const isOnePage = layout === "one";
+  const isCompact = resume.density === "compact";
   const isRelaxed = !isCompact && resume.density === "relaxed";
-  const selectedStyle = isModern
-    ? (isCompact ? styles.modernCompact : isRelaxed ? styles.modernRelaxed : styles.modernNormal)
-    : (isCompact ? styles.compact : isRelaxed ? styles.relaxed : styles.normal);
+  const selectedStyle = (() => {
+    if (isOnePage) {
+      // One Page is the compact layout; Standard/Relaxed are two-page
+      // densities and must not be silently squeezed into one page.
+      return isModern ? styles.modernOnePageTight : styles.onePageTight;
+    }
+    if (isModern) {
+      return isCompact ? styles.modernCompact : isRelaxed ? styles.modernRelaxed : styles.modernNormal;
+    }
+    return isCompact ? styles.compact : isRelaxed ? styles.relaxed : styles.normal;
+  })();
   const useComputerModern =
     (isModern ? resume.modernFont ?? "inter" : resume.classicFont ?? "garamond") === "computer-modern";
   const s = useComputerModern ? applyComputerModernStyles(selectedStyle) : selectedStyle;
@@ -155,15 +170,18 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
         {entries.length > 0 ? (
           entries.map((entry) => {
             const heading = customEntryHeading(entry);
+            const type = entry.type.trim();
+            const compactHeading =
+              isOnePage && type ? [heading, type].filter(Boolean).join(" — ") : heading;
             const dates = formatCustomEntryDateRange(entry);
             return (
               <View key={entry.id} style={s.entry} wrap={false}>
                 <View style={base.entryHeadRow}>
                   <View style={base.headTitle}>
-                    {heading ? <Text style={s.entryTitle}>{heading}</Text> : null}
-                    {entry.type.trim() ? (
+                    {compactHeading ? <Text style={s.entryTitle}>{compactHeading}</Text> : null}
+                    {!isOnePage && type ? (
                       <Text style={[s.entrySub, { marginTop: 0, color: "#000000", ...dateTextStyle }]}>
-                        {entry.type}
+                        {type}
                       </Text>
                     ) : null}
                   </View>
@@ -424,27 +442,40 @@ export function ResumePdfDocument({ resume, layout }: { resume: Resume; layout: 
     certifications: () =>
       certificationsEnabled && certifications.length > 0 ? (
         <Section key="certifications" title="Certifications" s={s}>
-          {certifications.map((c) => (
-            <View key={c.id} style={isModern ? s.entry : base.entryHeadRow} wrap={false}>
-              {isModern ? (
-                <View>
-                  <Text style={s.entryTitle}>{c.name || "Certification"}</Text>
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 6, marginTop: 1 }}>
-                    <Text style={[s.entrySub, base.headTitle]}>{c.organization}</Text>
-                    <Text style={[s.entryDate, base.dateCell, dateTextStyle]}>{joinNonEmpty([c.month, c.year])}</Text>
+          {isOnePage && !isModern ? (
+            <Text style={s.body}>
+              {certifications
+                .map((c) => {
+                  const details = [c.organization, joinNonEmpty([c.month, c.year])]
+                    .filter(Boolean)
+                    .join(" · ");
+                  return [c.name || "Certification", details].filter(Boolean).join(" — ");
+                })
+                .join("; ")}
+            </Text>
+          ) : (
+            certifications.map((c) => (
+              <View key={c.id} style={isModern ? s.entry : base.entryHeadRow} wrap={false}>
+                {isModern ? (
+                  <View>
+                    <Text style={s.entryTitle}>{c.name || "Certification"}</Text>
+                    <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 6, marginTop: 1 }}>
+                      <Text style={[s.entrySub, base.headTitle]}>{c.organization}</Text>
+                      <Text style={[s.entryDate, base.dateCell, dateTextStyle]}>{joinNonEmpty([c.month, c.year])}</Text>
+                    </View>
                   </View>
-                </View>
-              ) : (
-                <>
-                  <Text style={[s.entryTitle, base.headTitle]}>
-                    {c.name || "Certification"}
-                    {c.organization ? <Text style={s.body}> — {c.organization}</Text> : null}
-                  </Text>
-                  <Text style={[s.entryDate, base.dateCell, dateTextStyle]}>{joinNonEmpty([c.month, c.year])}</Text>
-                </>
-              )}
-            </View>
-          ))}
+                ) : (
+                  <>
+                    <Text style={[s.entryTitle, base.headTitle]}>
+                      {c.name || "Certification"}
+                      {c.organization ? <Text style={s.body}> — {c.organization}</Text> : null}
+                    </Text>
+                    <Text style={[s.entryDate, base.dateCell, dateTextStyle]}>{joinNonEmpty([c.month, c.year])}</Text>
+                  </>
+                )}
+              </View>
+            ))
+          )}
         </Section>
       ) : null,
 
@@ -639,12 +670,22 @@ const baseStyles = StyleSheet.create({
 // Times-Roman/Times-Bold are react-pdf's built-in standard serif fonts (no
 // embedding needed), matching the live preview's Times New Roman styling.
 const shared = {
-  name: { fontFamily: "Times-Bold", textTransform: "uppercase" as const, color: "#000000" },
+  name: {
+    fontFamily: "Times-Bold",
+    textTransform: "uppercase" as const,
+    color: "#000000",
+    lineHeight: 1.2,
+  },
   entryTitle: { fontFamily: "Times-Bold", color: "#000000", flexShrink: 1 },
 };
 
 const modernShared = {
-  name: { fontFamily: "Helvetica-Bold", textTransform: "uppercase" as const, color: "#09090b" },
+  name: {
+    fontFamily: "Helvetica-Bold",
+    textTransform: "uppercase" as const,
+    color: "#09090b",
+    lineHeight: 1.2,
+  },
   entryTitle: { fontFamily: "Helvetica-Bold", color: "#09090b", flexShrink: 1 },
 };
 
@@ -696,6 +737,30 @@ const styles = {
     bullet: { fontSize: 9.5, color: "#3F3F46", marginBottom: 1 },
     signatureName: { fontFamily: "Times-Italic", fontSize: 10.5, color: "#000000" },
     signatureLabel: { fontSize: 7, color: "#71717A", textTransform: "uppercase", letterSpacing: 0.8, marginTop: 1.5 },
+  }),
+  onePageTight: StyleSheet.create({
+    page: { paddingHorizontal: 29, paddingVertical: 23, fontSize: 9, lineHeight: 1.25 },
+    name: { ...shared.name, fontSize: 16, marginBottom: 3.5, letterSpacing: -0.25 },
+    contact: { fontSize: 7.5, color: "#52525B", textAlign: "center" },
+    section: { marginBottom: 3 },
+    sectionTitle: {
+      fontFamily: "Times-Bold",
+      fontSize: 8.5,
+      textTransform: "uppercase",
+      letterSpacing: 1.1,
+      color: "#000000",
+      borderBottom: "1.275px solid #333333",
+      paddingBottom: 0.75,
+      marginBottom: 1.5,
+    },
+    entry: { marginBottom: 2 },
+    entryTitle: { ...shared.entryTitle, fontSize: 9 },
+    entryDate: { fontSize: 7.5, color: "#000000" },
+    entrySub: { fontSize: 7.8, color: "#52525B", marginTop: 0.5 },
+    body: { fontSize: 9, color: "#3F3F46", marginTop: 0.5 },
+    bullet: { fontSize: 9, color: "#3F3F46", marginBottom: 0 },
+    signatureName: { fontFamily: "Times-Italic", fontSize: 9.5, color: "#000000" },
+    signatureLabel: { fontSize: 6.5, color: "#71717A", textTransform: "uppercase", letterSpacing: 0.7, marginTop: 1 },
   }),
   relaxed: StyleSheet.create({
     page: { paddingHorizontal: 44, paddingVertical: 50, fontSize: 12, lineHeight: 1.7 },
@@ -792,5 +857,29 @@ const styles = {
     bullet: { fontSize: 8.8, color: "#3F3F46", marginBottom: 1 },
     signatureName: { fontFamily: "Helvetica-Oblique", fontSize: 10, color: "#000000" },
     signatureLabel: { fontSize: 7, color: "#71717A", textTransform: "uppercase", letterSpacing: 0.8, marginTop: 1.5 },
+  }),
+  modernOnePageTight: StyleSheet.create({
+    page: { paddingHorizontal: 29, paddingVertical: 22, fontSize: 9, lineHeight: 1.28 },
+    name: { ...modernShared.name, fontSize: 15, marginBottom: 2.5, letterSpacing: -0.15 },
+    contact: { fontSize: 7.5, color: "#52525B", textAlign: "left" },
+    section: { marginBottom: 3 },
+    sectionTitle: {
+      fontFamily: "Helvetica-Bold",
+      fontSize: 8.2,
+      textTransform: "uppercase",
+      letterSpacing: 0.9,
+      color: "#09090b",
+      borderBottom: "0.85px solid #71717A",
+      paddingBottom: 0.5,
+      marginBottom: 1.5,
+    },
+    entry: { marginBottom: 2.5 },
+    entryTitle: { ...modernShared.entryTitle, fontSize: 8.7 },
+    entryDate: { fontSize: 7.3, color: "#000000" },
+    entrySub: { fontSize: 7.6, color: "#52525B", marginTop: 0.4 },
+    body: { fontSize: 9, color: "#3F3F46", marginTop: 0.4 },
+    bullet: { fontSize: 9, color: "#3F3F46", marginBottom: 0 },
+    signatureName: { fontFamily: "Helvetica-Oblique", fontSize: 9.2, color: "#000000" },
+    signatureLabel: { fontSize: 6.3, color: "#71717A", textTransform: "uppercase", letterSpacing: 0.6, marginTop: 0.8 },
   }),
 } as const;

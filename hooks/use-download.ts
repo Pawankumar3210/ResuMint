@@ -61,9 +61,10 @@ export function useDownload() {
         setPendingPageWarning(null);
 
         if (format === "pdf") {
-          const { generateResumePdfBlob } = await import("@/utils/pdfExport");
-          const blob = await generateResumePdfBlob(resume, layout);
-          const pageCount = await countPdfPages(blob);
+          const { generateResumePdf } = await import("@/utils/pdfExport");
+          const generated = await generateResumePdf(resume, layout);
+          const blob = generated.blob;
+          const pageCount = generated.pageCount ?? (await countPdfPages(blob));
 
           if (pageCount !== null && exceedsPageLimit(pageCount, layout)) {
             setPendingPageWarning({
