@@ -15,6 +15,9 @@ const {
 } = await load("utils/ats/checkpoint.ts");
 const { buildAtsReportText } = await load("utils/ats/report.ts");
 const { buildAtsProgressComparison } = await load("utils/ats/progress.ts");
+const { resolveSkillCategoryForKeyword } = await load(
+  "utils/ats/keyword-actions.ts"
+);
 const { EMPTY_RESUME } = await load("constants/resume-defaults.ts");
 const { buildResumePlainText } = await load("utils/plainTextExport.ts");
 
@@ -271,4 +274,26 @@ test("includes the fix plan and progress labels in the report", () => {
   assert.match(report, /FIX PLAN/);
   assert.match(report, /Draft|Example structure/);
   assert.match(report, /Still missing: PostgreSQL/);
+});
+
+test("resolves ATS keyword categories to a resume's custom skill categories", () => {
+  const categories = [
+    { id: "lang", label: "Languages" },
+    { id: "ml", label: "Machine Learning" },
+    { id: "backend", label: "Backend & Databases" },
+    { id: "toolkit", label: "Tools & Concepts" },
+  ];
+
+  assert.equal(
+    resolveSkillCategoryForKeyword("cloud", categories),
+    "toolkit"
+  );
+  assert.equal(
+    resolveSkillCategoryForKeyword("database", categories),
+    "backend"
+  );
+  assert.equal(resolveSkillCategoryForKeyword("framework", categories), "ml");
+  assert.equal(resolveSkillCategoryForKeyword("language", categories), "lang");
+  assert.equal(resolveSkillCategoryForKeyword("concept", categories), "toolkit");
+  assert.equal(resolveSkillCategoryForKeyword("cloud", []), null);
 });
