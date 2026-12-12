@@ -16,11 +16,11 @@ const VARIANT_CLASSES: Record<Variant, string> = {
   primary:
     "bg-primary text-primary-foreground hover:brightness-110 hover:shadow-[0_0_24px_-4px_var(--color-primary)] active:brightness-95",
   secondary:
-    "glass-surface text-foreground hover:border-primary/40 hover:text-foreground active:scale-[0.98]",
+    "glass-surface text-foreground hover:border-primary/40 hover:text-foreground",
   danger:
-    "border border-error/40 text-error bg-transparent hover:bg-error/10 active:scale-[0.98]",
+    "border border-error/40 text-error bg-transparent hover:bg-error/10",
   ghost:
-    "text-foreground-secondary hover:text-foreground hover:bg-muted active:scale-[0.98]",
+    "text-foreground-secondary hover:text-foreground hover:bg-muted",
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
@@ -38,7 +38,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           "transition-all duration-200 ease-out",
           "disabled:opacity-40 disabled:pointer-events-none",
           "focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2",
-          "hover:-translate-y-[1px]",
+          "motion-safe:hover:-translate-y-[1px]",
+          "motion-safe:active:translate-y-0 motion-safe:active:scale-[0.97]",
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
           className

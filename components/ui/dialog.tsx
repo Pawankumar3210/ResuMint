@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +43,7 @@ export function Dialog({
   unstyled = false,
   hideCloseButton = false,
 }: DialogProps) {
+  const prefersReducedMotion = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -149,7 +150,7 @@ export function Dialog({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: 0.18, ease: "easeOut" }}
         >
           <div
             className="absolute inset-0 bg-background/75 backdrop-blur-md"
@@ -162,10 +163,22 @@ export function Dialog({
             aria-modal="true"
             aria-label={title}
             tabIndex={-1}
-            initial={{ opacity: 0, scale: 0.95, y: 8 }}
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.955, y: 18 }
+            }
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 8 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.965, y: 12 }
+            }
+            transition={
+              prefersReducedMotion
+                ? { duration: 0.12, ease: "easeOut" }
+                : { type: "spring", stiffness: 420, damping: 34, mass: 0.8 }
+            }
             className={cn(
               "relative w-full max-w-md rounded-dialog shadow-2xl outline-none",
               // Solid bg-popover, not glass-surface: this panel sits over
@@ -186,7 +199,7 @@ export function Dialog({
                 type="button"
                 onClick={onClose}
                 aria-label="Close dialog"
-                className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-button text-foreground-secondary transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-button text-foreground-secondary transition-[color,background-color,transform] duration-200 hover:bg-muted hover:text-foreground motion-safe:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <X size={16} />
               </button>

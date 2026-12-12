@@ -138,7 +138,7 @@ export function AccordionItem({
           aria-controls={panelId}
           onClick={() => ctx.setActiveId(isOpen ? null : id)}
           className={cn(
-            "flex min-w-0 flex-1 items-center gap-3 py-4 pr-2 text-left transition-[padding] duration-200 focus-visible:outline-none active:scale-[0.99]",
+            "flex min-w-0 flex-1 items-center gap-3 py-4 pr-2 text-left transition-[padding] duration-200 focus-visible:outline-none motion-safe:active:scale-[0.99]",
             showReorder ? "pl-3 group-hover:pl-4" : "pl-5 group-hover:pl-6"
           )}
         >

@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 export function ProgressBar({
@@ -10,6 +10,7 @@ export function ProgressBar({
   value: number; // 0-100
   className?: string;
 }) {
+  const prefersReducedMotion = useReducedMotion();
   const clamped = Math.max(0, Math.min(100, value));
 
   return (
@@ -24,7 +25,7 @@ export function ProgressBar({
         className="h-full rounded-chip bg-gradient-to-r from-primary to-accent"
         initial={false}
         animate={{ width: `${clamped}%` }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
       />
     </div>
   );

@@ -8,12 +8,12 @@ export function ResumeHealthCard() {
   const { score, checks } = useResumeHealth();
 
   return (
-    <div className="glass-surface rounded-card p-5">
+    <div className="glass-surface motion-card motion-rise rounded-card p-5">
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground">Resume Health</h3>
         <span
           className={cn(
-            "rounded-chip px-2.5 py-1 text-xs font-medium tabular-nums",
+            "rounded-chip px-2.5 py-1 text-xs font-medium tabular-nums transition-colors duration-200",
             score >= 80
               ? "bg-success/15 text-success"
               : score >= 50
@@ -25,7 +25,7 @@ export function ResumeHealthCard() {
         </span>
       </div>
 
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <ul className="motion-stagger grid grid-cols-1 gap-2 sm:grid-cols-2">
         {checks.map((check) => (
           <li key={check.id} className="flex items-start gap-2 text-xs">
             {check.status === "pass" ? (

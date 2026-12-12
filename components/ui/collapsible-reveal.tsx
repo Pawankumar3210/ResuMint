@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 /**
  * Smoothly grows/shrinks `children` in and out, instead of them snapping
@@ -23,15 +23,25 @@ export function CollapsibleReveal({
    *  nested group). Defaults to "gap-4", the most common case. */
   gap?: string;
 }) {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <AnimatePresence initial={false}>
       {show && (
         <motion.div
           key="content"
-          initial={{ height: 0, opacity: 0 }}
+          initial={prefersReducedMotion ? false : { height: 0, opacity: 0 }}
           animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          exit={
+            prefersReducedMotion
+              ? { opacity: 0, transition: { duration: 0 } }
+              : { height: 0, opacity: 0 }
+          }
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { duration: 0.3, ease: [0.16, 1, 0.3, 1] }
+          }
           className="overflow-hidden"
         >
           <div className={`flex flex-col ${gap}`}>{children}</div>

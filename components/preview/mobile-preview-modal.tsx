@@ -137,7 +137,7 @@ export function MobilePreviewModal({
                       onClose();
                       onDownloadClick();
                     }}
-                    className="flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90 active:scale-95"
+                    className="flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90 motion-safe:active:scale-95"
                   >
                     <Download size={12} />
                     <span>Download</span>

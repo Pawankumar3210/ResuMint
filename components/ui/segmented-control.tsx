@@ -30,7 +30,7 @@ export function SegmentedControl<T extends string>({
             page that wasn't exhibiting the reported blur artifact. */}
         <span
           aria-hidden="true"
-          className="absolute inset-y-1 rounded-button bg-primary transition-all duration-300"
+          className="absolute inset-y-1 rounded-button bg-primary motion-safe:transition-all motion-safe:duration-300"
           style={{
             width: `calc(${100 / options.length}% - 4px)`,
             left: `calc(${(100 / options.length) * activeIndex}% + 2px)`,
@@ -45,7 +45,7 @@ export function SegmentedControl<T extends string>({
             aria-checked={value === opt.value}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "relative z-10 flex-1 rounded-button px-3 py-2 text-sm font-medium transition-all duration-200 hover:scale-[1.04] active:scale-95",
+              "relative z-10 flex-1 rounded-button px-3 py-2 text-sm font-medium transition-all duration-200 motion-safe:hover:scale-[1.04] motion-safe:active:scale-95",
               value === opt.value ? "text-primary-foreground" : "text-foreground-secondary hover:text-foreground"
             )}
           >

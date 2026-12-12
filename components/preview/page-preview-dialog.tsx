@@ -178,7 +178,7 @@ export function PagePreviewDialog({
           type="button"
           onClick={() => onDownloadClick(layout)}
           aria-label="Download resume"
-          className="flex items-center gap-1.5 justify-self-center rounded-button bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-all hover:-translate-y-[1px] hover:shadow-[0_0_20px_-4px_var(--color-primary)] active:translate-y-0"
+          className="flex items-center gap-1.5 justify-self-center rounded-button bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-all motion-safe:hover:-translate-y-[1px] hover:shadow-[0_0_20px_-4px_var(--color-primary)] motion-safe:active:translate-y-0"
         >
           <Download size={13} />
           <span>Download</span>

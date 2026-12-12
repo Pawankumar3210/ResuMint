@@ -374,7 +374,7 @@ export function PreviewToolbar({
           type="button"
           onClick={onDownloadClick}
           aria-label="Download resume"
-          className="flex items-center gap-[5.7px] rounded-button bg-primary px-[11.78px] py-[5.89px] font-medium text-primary-foreground transition-all hover:-translate-y-[1px] hover:shadow-[0_0_20px_-4px_var(--color-primary)] active:translate-y-0 animate-cta-pulse sm:px-[13.78px]"
+          className="flex items-center gap-[5.7px] rounded-button bg-primary px-[11.78px] py-[5.89px] font-medium text-primary-foreground transition-all motion-safe:hover:-translate-y-[1px] hover:shadow-[0_0_20px_-4px_var(--color-primary)] motion-safe:active:translate-y-0 animate-cta-pulse sm:px-[13.78px]"
         >
           <Download size={13.3} /> <span className="hidden sm:inline">Download ▾</span>
         </button>

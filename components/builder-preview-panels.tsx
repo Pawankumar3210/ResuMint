@@ -37,7 +37,7 @@ export function BuilderPreviewPanels() {
             aria-selected={mobileTab === tab}
             onClick={() => setMobileTab(tab)}
             className={cn(
-              "flex-1 rounded-button px-3 py-2.5 text-sm font-medium capitalize transition-all duration-200 hover:scale-[1.02] active:scale-95",
+              "flex-1 rounded-button px-3 py-2.5 text-sm font-medium capitalize transition-all duration-200 motion-safe:hover:scale-[1.02] motion-safe:active:scale-95",
               mobileTab === tab
                 ? "bg-primary text-primary-foreground shadow-[0_0_14px_color-mix(in_srgb,var(--color-primary)_50%,transparent)]"
                 : "text-foreground-secondary hover:text-foreground"

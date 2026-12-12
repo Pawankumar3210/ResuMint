@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { ThemeProvider } from "@/components/theme-provider";
+import { MotionPreferenceProvider } from "@/components/motion-preference-provider";
 import { ResumeProvider } from "@/components/resume-provider";
 import { ToastProvider } from "@/components/toast-provider";
 import { AppActionsProvider } from "@/components/app-actions-provider";
@@ -95,19 +96,21 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col relative">
         <ThemeProvider>
-          <ToastProvider>
-            <ResumeProvider>
-              <AppActionsProvider>
-                <CommandPaletteProvider>
-                  <AppBackground />
-                  {children}
-                  <SharedResumeLoader />
-                  <GlobalShortcuts />
-                  <ServiceWorkerRegister />
-                </CommandPaletteProvider>
-              </AppActionsProvider>
-            </ResumeProvider>
-          </ToastProvider>
+          <MotionPreferenceProvider>
+            <ToastProvider>
+              <ResumeProvider>
+                <AppActionsProvider>
+                  <CommandPaletteProvider>
+                    <AppBackground />
+                    {children}
+                    <SharedResumeLoader />
+                    <GlobalShortcuts />
+                    <ServiceWorkerRegister />
+                  </CommandPaletteProvider>
+                </AppActionsProvider>
+              </ResumeProvider>
+            </ToastProvider>
+          </MotionPreferenceProvider>
         </ThemeProvider>
       </body>
     </html>
