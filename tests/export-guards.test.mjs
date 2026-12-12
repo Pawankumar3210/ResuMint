@@ -13,6 +13,7 @@ const { buildResumePlainText } = await load("utils/plainTextExport.ts");
 const { exportToJsonResume, parseJsonResume } = await load("utils/jsonResume.ts");
 const { EMPTY_RESUME } = await load("constants/resume-defaults.ts");
 const { getPdfWorkerUrl } = await load("utils/a4Preview.ts");
+const { splitDescriptionBullets } = await load("utils/helpers.ts");
 
 test("page limits match the one-page and two-page targets", () => {
   assert.equal(getPageLimit("one"), 1);
@@ -21,6 +22,22 @@ test("page limits match the one-page and two-page targets", () => {
   assert.equal(exceedsPageLimit(2, "one"), true);
   assert.equal(exceedsPageLimit(2, "two"), false);
   assert.equal(exceedsPageLimit(3, "two"), true);
+});
+
+test("wrapped PDF continuation lines are rejoined before export", () => {
+  assert.deepEqual(
+    splitDescriptionBullets(
+      "• Built an end-to-end firewall layer for adversarial prompt\ndetection, while contributing to a FastAPI backend.\n• Built a second system."
+    ),
+    [
+      "Built an end-to-end firewall layer for adversarial prompt detection, while contributing to a FastAPI backend.",
+      "Built a second system.",
+    ]
+  );
+  assert.deepEqual(
+    splitDescriptionBullets("• Completed the migration.\nnext item should stay separate"),
+    ["Completed the migration.", "next item should stay separate"]
+  );
 });
 
 test("PDF worker URLs are versioned and retries get a fresh URL", () => {

@@ -245,6 +245,28 @@ DeepLearning.AI: Advanced Learning Algorithms (2026) - Supervised Learning: Regr
   assert.ok(parsed.sectionOrder.includes("custom"));
 });
 
+test("wrapped PDF continuation lines stay inside their original bullet", () => {
+  const base = `Example Person
+person@example.com
+
+Experience
+AI/ML Intern Apr 2026 - Present
+Example Co Remote
+• Built an end-to-end firewall layer for adversarial prompt
+
+detection, while contributing to a FastAPI inference backend.
+• Built a second independent system.`;
+
+  for (const text of [base, base.replace("\n\ndetection", "\ndetection")]) {
+    const parsed = parseResumeText(text);
+    assert.equal(parsed.data.experience?.length, 1);
+    assert.equal(
+      parsed.data.experience?.[0]?.description,
+      "• Built an end-to-end firewall layer for adversarial prompt detection, while contributing to a FastAPI inference backend.\n• Built a second independent system."
+    );
+  }
+});
+
 test("separates an optional coding profile from the portfolio link", () => {
   const parsed = parseResumeText(`Example Person
 person@example.com | +91 98765 43210 | leetcode.com/u/example | portfolio.example.dev

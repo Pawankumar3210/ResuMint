@@ -1541,6 +1541,12 @@ function splitByHeaderBoundaries(
       extractDateRange(previous).startYear !== "" ||
       extractDateRange(previous).endYear !== "";
 
+    const startsLikeWrappedContinuation =
+      isBulletLine(previous) &&
+      !isBulletLine(line) &&
+      !hasDateSignal(line) &&
+      (/^[a-z]/.test(line) || /^[,;:)\]]/.test(line));
+
     const looksLikeDescription =
       /[.!?]$/.test(line) || BODY_START_RE.test(line);
     const hasHeaderSignal =
@@ -1554,6 +1560,7 @@ function splitByHeaderBoundaries(
     const newEntry =
       current.length > 0 &&
       line !== "" &&
+      !startsLikeWrappedContinuation &&
       !isBulletLine(line) &&
       !looksLikeDescription &&
       looksLikeHeaderLine(line) &&
@@ -1615,6 +1622,14 @@ function segmentEntries(
       // contains several dated entries. Refine each merged block before
       // returning so one blank line cannot glue two roles together.
       const refined = merged.flatMap((block) => splitBlockIntoEntries(block, kind));
+      return refined.length > 1 ? refined : merged;
+    }
+    if (merged.length === 1) {
+      // A wrapped bullet continuation can look like its own paragraph when
+      // a PDF inserts a blank visual line. Once the merge says it belongs to
+      // the previous entry, keep the merged block instead of falling back to
+      // the original split blocks below.
+      const refined = splitBlockIntoEntries(merged[0], kind);
       return refined.length > 1 ? refined : merged;
     }
   }
@@ -1942,6 +1957,12 @@ function formatDescription(lines: string[]): string {
       flush();
       bullet = true;
       paragraph = stripBullet(line);
+      continue;
+    }
+    const startsLikeWrappedContinuation =
+      /^[a-z]/.test(line) || /^[,;:)\]]/.test(line);
+    if (paragraph && bullet && startsLikeWrappedContinuation && !/[.!?]$/.test(paragraph)) {
+      paragraph = `${paragraph} ${line}`;
       continue;
     }
     if (

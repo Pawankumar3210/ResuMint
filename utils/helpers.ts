@@ -29,13 +29,29 @@ export function getSummaryHeading(summary: { title?: string }): string {
 const BULLET_PREFIX_RE = /^\s*(?:[•●▪◦‣]|[-–—*]\s+|\d+[.)]\s+)\s*/;
 
 /** Splits a description into clean bullet lines, stripping any bullet
- *  markers the person may already have typed so exports never double up. */
+ *  markers the person may already have typed so exports never double up.
+ *  A PDF can wrap one bullet across multiple extracted lines; when the next
+ *  line starts lowercase (or punctuation) and the previous bullet did not end
+ *  a sentence, rejoin them so the wrapped continuation is not exported as a
+ *  new bullet. */
 export function splitDescriptionBullets(text: string): string[] {
-  return text
+  const lines = text
     .replace(/\r\n?/g, "\n")
     .split("\n")
     .map((line) => line.replace(BULLET_PREFIX_RE, "").trim())
     .filter((line) => line.length > 0);
+
+  const merged: string[] = [];
+  for (const line of lines) {
+    const previous = merged[merged.length - 1];
+    const startsLikeContinuation = /^[a-z]/.test(line) || /^[,;:)\]]/.test(line);
+    if (previous && startsLikeContinuation && !/[.!?]["')\]]?$/.test(previous)) {
+      merged[merged.length - 1] = `${previous} ${line}`;
+    } else {
+      merged.push(line);
+    }
+  }
+  return merged;
 }
 
 export interface ContactItem {
