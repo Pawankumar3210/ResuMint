@@ -125,7 +125,7 @@ export function PreviewToolbar({
             onClick={() => setTemplate("classic")}
             title="Classic: Single-column serif layout"
             className={cn(
-              "relative z-10 flex items-center gap-[5.7px] rounded-full px-[9.83px] py-[3.94px] font-medium transition-colors duration-200",
+              "relative z-10 flex items-center gap-[5.7px] rounded-full px-[9.83px] py-[3.94px] font-medium transition-colors duration-200 motion-safe:active:scale-95",
               currentTemplate === "classic"
                 ? "text-primary-foreground font-semibold"
                 : "text-foreground-secondary hover:text-foreground"
@@ -154,7 +154,7 @@ export function PreviewToolbar({
             onClick={() => setTemplate("modern")}
             title="Modern: Two-column sans-serif layout"
             className={cn(
-              "relative z-10 flex items-center gap-[5.7px] rounded-full px-[9.83px] py-[3.94px] font-medium transition-colors duration-200",
+              "relative z-10 flex items-center gap-[5.7px] rounded-full px-[9.83px] py-[3.94px] font-medium transition-colors duration-200 motion-safe:active:scale-95",
               currentTemplate === "modern"
                 ? "text-primary-foreground font-semibold"
                 : "text-foreground-secondary hover:text-foreground"
@@ -185,7 +185,7 @@ export function PreviewToolbar({
             aria-label="Appearance settings: Font and Density"
             title={`Font: ${activeFontLabel} | Density: ${activeDensity}`}
             className={cn(
-              "flex items-center gap-[5.7px] rounded-button border px-[9.83px] py-[5.89px] font-medium transition-all sm:px-[11.78px]",
+              "flex items-center gap-[5.7px] rounded-button border px-[9.83px] py-[5.89px] font-medium transition-all motion-safe:active:scale-95 sm:px-[11.78px]",
               appearanceOpen
                 ? "border-primary/60 bg-primary/10 text-primary"
                 : "border-glass-border text-foreground-secondary hover:border-primary/40 hover:text-foreground"
@@ -216,54 +216,63 @@ export function PreviewToolbar({
                     </span>
                     <span className="text-[10px] text-zinc-400">ATS-Safe</span>
                   </div>
-                  <div className="flex flex-col gap-1">
-                    {(currentTemplate === "modern" ? MODERN_FONTS : CLASSIC_FONTS).map((font) => {
-                      const isActive =
-                        currentTemplate === "modern"
-                          ? (resume.modernFont ?? "inter") === font.id
-                          : (resume.classicFont ?? "garamond") === font.id;
-                      return (
-                        <button
-                          key={font.id}
-                          type="button"
-                          onClick={() => {
-                            if (currentTemplate === "modern") {
-                              setModernFont(font.id as ModernFont);
-                            } else {
-                              setClassicFont(font.id as ClassicFont);
-                            }
-                          }}
-                          className={cn(
-                            "relative flex items-center justify-between rounded-xl px-2.5 py-1.5 text-sm transition-all duration-150",
-                            isActive
-                              ? "bg-primary/15 font-semibold text-primary ring-1 ring-primary/30"
-                              : "text-foreground hover:bg-muted/70"
-                          )}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span
-                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-glass-border bg-muted/60 text-xs font-semibold"
-                              style={{ fontFamily: font.fontFamily }}
-                            >
-                              Aa
-                            </span>
-                            <span className="truncate text-xs sm:text-sm" style={{ fontFamily: font.fontFamily }}>
-                              {font.label}
-                            </span>
-                          </div>
-                          {isActive && (
-                            <motion.span
-                              initial={{ scale: 0.5, opacity: 0 }}
-                              animate={{ scale: 1, opacity: 1 }}
-                              className="text-primary"
-                            >
-                              <Check size={14} strokeWidth={2.5} />
-                            </motion.span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={currentTemplate}
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                      className="flex flex-col gap-1"
+                    >
+                      {(currentTemplate === "modern" ? MODERN_FONTS : CLASSIC_FONTS).map((font) => {
+                        const isActive =
+                          currentTemplate === "modern"
+                            ? (resume.modernFont ?? "inter") === font.id
+                            : (resume.classicFont ?? "garamond") === font.id;
+                        return (
+                          <button
+                            key={font.id}
+                            type="button"
+                            onClick={() => {
+                              if (currentTemplate === "modern") {
+                                setModernFont(font.id as ModernFont);
+                              } else {
+                                setClassicFont(font.id as ClassicFont);
+                              }
+                            }}
+                            className={cn(
+                              "relative flex items-center justify-between rounded-xl px-2.5 py-1.5 text-sm transition-all duration-150 motion-safe:active:scale-[0.98]",
+                              isActive
+                                ? "bg-primary/15 font-semibold text-primary ring-1 ring-primary/30"
+                                : "text-foreground hover:bg-muted/70"
+                            )}
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span
+                                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-glass-border bg-muted/60 text-xs font-semibold"
+                                style={{ fontFamily: font.fontFamily }}
+                              >
+                                Aa
+                              </span>
+                              <span className="truncate text-xs sm:text-sm" style={{ fontFamily: font.fontFamily }}>
+                                {font.label}
+                              </span>
+                            </div>
+                            {isActive && (
+                              <motion.span
+                                initial={{ scale: 0.5, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                className="text-primary"
+                              >
+                                <Check size={14} strokeWidth={2.5} />
+                              </motion.span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
 
                 {/* Density Switcher */}
@@ -290,7 +299,7 @@ export function PreviewToolbar({
                           onClick={() => setDensity(opt.id as ResumeDensity)}
                           title={opt.description}
                           className={cn(
-                            "relative z-10 flex-1 rounded-lg py-1.5 text-center text-xs font-medium transition-colors duration-150",
+                            "relative z-10 flex-1 rounded-lg py-1.5 text-center text-xs font-medium transition-colors duration-150 motion-safe:active:scale-95",
                             isActive
                               ? "text-primary-foreground font-semibold"
                               : "text-foreground-secondary hover:text-foreground"
@@ -320,7 +329,7 @@ export function PreviewToolbar({
           onClick={handleDemo}
           disabled={isLoadingDemo}
           aria-label={isLoadingDemo ? "Loading demo resume" : "Try demo resume"}
-          className="flex items-center gap-[5.7px] rounded-button border border-glass-border px-[9.83px] py-[5.89px] font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60 sm:px-[11.78px]"
+          className="flex items-center gap-[5.7px] rounded-button border border-glass-border px-[9.83px] py-[5.89px] font-medium text-foreground-secondary transition-all hover:border-primary/40 hover:text-foreground motion-safe:active:scale-95 disabled:opacity-60 sm:px-[11.78px]"
         >
           {isLoadingDemo ? <Loader2 size={13.3} className="animate-spin" /> : <Sparkles size={13.3} />}
           <span className="hidden sm:inline">{isLoadingDemo ? "Loading..." : "Try Demo"}</span>
@@ -332,19 +341,30 @@ export function PreviewToolbar({
           onClick={handleShare}
           aria-label="Share resume via URL link"
           title="Create a shareable link encoded directly into the URL (Zero backend)"
-          className="flex items-center gap-[5.7px] rounded-button border border-glass-border px-[9.83px] py-[5.89px] font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-foreground sm:px-[11.78px]"
+          className="flex items-center gap-[5.7px] rounded-button border border-glass-border px-[9.83px] py-[5.89px] font-medium text-foreground-secondary transition-all hover:border-primary/40 hover:text-foreground motion-safe:active:scale-95 sm:px-[11.78px]"
         >
-          {shareCopied ? (
-            <>
-              <Check size={13.3} className="text-emerald-500" />
-              <span className="hidden sm:inline text-emerald-500">Copied!</span>
-            </>
-          ) : (
-            <>
-              <Share2 size={13.3} />
-              <span className="hidden sm:inline">Share</span>
-            </>
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={shareCopied ? "copied" : "share"}
+              initial={{ opacity: 0, y: 2 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -2 }}
+              transition={{ duration: 0.14 }}
+              className="flex items-center gap-[5.7px]"
+            >
+              {shareCopied ? (
+                <>
+                  <Check size={13.3} className="text-emerald-500" />
+                  <span className="hidden text-emerald-500 sm:inline">Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Share2 size={13.3} />
+                  <span className="hidden sm:inline">Share</span>
+                </>
+              )}
+            </motion.span>
+          </AnimatePresence>
         </button>
 
         <button
@@ -355,7 +375,7 @@ export function PreviewToolbar({
           onFocus={() => void preloadA4PreviewAssets()}
           aria-label="Preview exact A4 pages"
           title="Preview the exact A4 pages"
-          className="flex items-center gap-[5.7px] rounded-button border border-primary/30 bg-primary/10 px-[9.83px] py-[5.89px] font-medium text-primary transition-colors hover:border-primary/50 hover:bg-primary/15 sm:px-[11.78px]"
+          className="flex items-center gap-[5.7px] rounded-button border border-primary/30 bg-primary/10 px-[9.83px] py-[5.89px] font-medium text-primary transition-all hover:border-primary/50 hover:bg-primary/15 motion-safe:active:scale-95 sm:px-[11.78px]"
         >
           <Eye size={13.3} />
           <span>Preview</span>
@@ -365,7 +385,7 @@ export function PreviewToolbar({
           type="button"
           onClick={onClearClick}
           aria-label="Clear resume"
-          className="flex items-center gap-[5.7px] rounded-button px-[9.83px] py-[5.89px] font-medium text-foreground-secondary transition-colors hover:bg-error/10 hover:text-error sm:px-[11.78px]"
+          className="flex items-center gap-[5.7px] rounded-button px-[9.83px] py-[5.89px] font-medium text-foreground-secondary transition-all hover:bg-error/10 hover:text-error motion-safe:active:scale-95 sm:px-[11.78px]"
         >
           <Trash2 size={13.3} /> <span className="hidden sm:inline">Clear</span>
         </button>

@@ -37,13 +37,20 @@ export function BuilderPreviewPanels() {
             aria-selected={mobileTab === tab}
             onClick={() => setMobileTab(tab)}
             className={cn(
-              "flex-1 rounded-button px-3 py-2.5 text-sm font-medium capitalize transition-all duration-200 motion-safe:hover:scale-[1.02] motion-safe:active:scale-95",
+              "relative flex flex-1 items-center justify-center rounded-button px-3 py-2.5 text-sm font-medium capitalize transition-all duration-200 motion-safe:hover:scale-[1.02] motion-safe:active:scale-95",
               mobileTab === tab
-                ? "bg-primary text-primary-foreground shadow-[0_0_14px_color-mix(in_srgb,var(--color-primary)_50%,transparent)]"
+                ? "text-primary-foreground font-semibold"
                 : "text-foreground-secondary hover:text-foreground"
             )}
           >
-            {tab === "builder" ? "Builder" : "Preview"}
+            {mobileTab === tab && (
+              <motion.span
+                layoutId="mobile-builder-tab-pill"
+                className="absolute inset-0 rounded-button bg-primary shadow-[0_0_14px_color-mix(in_srgb,var(--color-primary)_50%,transparent)]"
+                transition={{ type: "spring", stiffness: 500, damping: 35 }}
+              />
+            )}
+            <span className="relative z-10">{tab === "builder" ? "Builder" : "Preview"}</span>
           </button>
         ))}
       </div>

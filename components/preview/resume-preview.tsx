@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Minus, Plus, Maximize2, Minimize2 } from "lucide-react";
 import { useResume } from "@/hooks/use-resume";
 import { useDemoResume } from "@/hooks/use-demo-resume";
@@ -31,6 +31,7 @@ export function ResumePreview() {
   const { resume, clearResume } = useResume();
   const { loadDemoResume } = useDemoResume();
   const { showToast } = useToast();
+  const prefersReducedMotion = useReducedMotion();
 
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [downloadInitialLayout, setDownloadInitialLayout] = useState<"one" | "two">("one");
@@ -70,6 +71,7 @@ export function ResumePreview() {
   // scale -- 1 means "fit to width".
   // Resets to 1 whenever the resume's natural size changes.
   const [zoomLevel, setZoomLevel] = useState(1);
+  const [isPinching, setIsPinching] = useState(false);
   const [prevNaturalHeight, setPrevNaturalHeight] = useState(naturalHeight);
   if (naturalHeight !== prevNaturalHeight) {
     setPrevNaturalHeight(naturalHeight);
@@ -92,6 +94,7 @@ export function ResumePreview() {
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length === 2) {
+        setIsPinching(true);
         const dx = e.touches[0].clientX - e.touches[1].clientX;
         const dy = e.touches[0].clientY - e.touches[1].clientY;
         initialDistance = Math.hypot(dx, dy);
@@ -114,6 +117,7 @@ export function ResumePreview() {
     const onTouchEnd = (e: TouchEvent) => {
       if (e.touches.length < 2) {
         initialDistance = 0;
+        setIsPinching(false);
       }
     };
 
@@ -170,6 +174,11 @@ export function ResumePreview() {
               width: RESUME_PAPER_WIDTH_PX,
               transformOrigin: "top left",
               transform: `scale(${effectiveScale})`,
+              transition:
+                prefersReducedMotion || isPinching
+                  ? "none"
+                  : "transform 220ms cubic-bezier(0.16, 1, 0.3, 1)",
+              willChange: "transform",
             }}
           >
             <ResumePaper resume={resume} />
@@ -187,7 +196,7 @@ export function ResumePreview() {
             disabled={zoomLevel <= MIN_ZOOM}
             aria-label="Zoom out resume"
             title="Zoom out"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-foreground-secondary transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-foreground-secondary transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-90 disabled:pointer-events-none disabled:opacity-30"
           >
             <Minus size={15} />
           </button>
@@ -202,7 +211,7 @@ export function ResumePreview() {
             }}
             aria-label={isFitPage ? "Fit resume to width" : "Fit entire resume on screen"}
             title={isFitPage ? "Fit to Width" : "Fit Entire Resume on Screen"}
-            className="flex h-8 min-w-[5rem] items-center justify-center gap-1 rounded-full px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+            className="flex h-8 min-w-[5rem] items-center justify-center gap-1 rounded-full px-2.5 text-xs font-medium text-foreground transition-all hover:bg-muted motion-safe:active:scale-95"
           >
             {isFitPage ? (
               <span className="flex items-center gap-1 text-[11px] font-semibold text-primary">
@@ -224,7 +233,7 @@ export function ResumePreview() {
             disabled={zoomLevel >= MAX_ZOOM}
             aria-label="Zoom in resume"
             title="Zoom in"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-foreground-secondary transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-foreground-secondary transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-90 disabled:pointer-events-none disabled:opacity-30"
           >
             <Plus size={15} />
           </button>
@@ -237,7 +246,7 @@ export function ResumePreview() {
             onFocus={() => void preloadA4PreviewAssets()}
             aria-label="Open A4 preview"
             title="A4 preview"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-muted"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-primary transition-all hover:bg-muted motion-safe:active:scale-90"
           >
             <Maximize2 size={14} />
           </button>

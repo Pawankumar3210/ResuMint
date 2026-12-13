@@ -147,7 +147,7 @@ export function MobilePreviewModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close full preview"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-muted/80 text-foreground transition-colors hover:bg-muted"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-muted/80 text-foreground transition-all hover:bg-muted motion-safe:active:scale-90"
                 >
                   <X size={15} />
                 </button>
