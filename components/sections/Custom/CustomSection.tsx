@@ -193,103 +193,114 @@ function CustomSectionFormBase({
             </p>
           </div>
 
-          {layout === "entries" ? (
-            <div className="flex flex-col gap-3">
-              <AnimatePresence initial={false}>
-                {safeEntries.map((entry, index) => (
-                  <EntryCard
-                    key={entry.id}
-                    title={entry.title || entry.organization || `Entry ${index + 1}`}
-                    onRemove={() =>
-                      commitEntries(safeEntries.filter((item) => item.id !== entry.id))
-                    }
-                    onDuplicate={() => duplicateEntry(index)}
-                    onMoveUp={() => moveEntry(index, "up")}
-                    onMoveDown={() => moveEntry(index, "down")}
-                    canMoveUp={index > 0}
-                    canMoveDown={index < safeEntries.length - 1}
-                  >
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <Input
-                        label="Title"
-                        value={entry.title}
-                        onChange={(e) => updateEntry(entry.id, { title: e.target.value })}
-                        placeholder="Volunteer"
-                      />
-                      <Input
-                        label="Organization"
-                        optional
-                        value={entry.organization}
-                        onChange={(e) =>
-                          updateEntry(entry.id, { organization: e.target.value })
-                        }
-                        placeholder="Help the Needy"
-                      />
-                      <Input
-                        label="Label"
-                        optional
-                        value={entry.type}
-                        onChange={(e) => updateEntry(entry.id, { type: e.target.value })}
-                        placeholder="Club Experience"
-                      />
-                      <Input
-                        label="Location"
-                        optional
-                        value={entry.location}
-                        onChange={(e) => updateEntry(entry.id, { location: e.target.value })}
-                        placeholder="Remote"
-                      />
-                      <DescriptionStyleField
-                        name={`custom-entry-description-format-${entry.id}`}
-                        bullets={entry.bullets}
-                        onChange={(bullets) => updateEntry(entry.id, { bullets })}
-                      />
-                      <div className="sm:col-span-2">
-                        <Textarea
-                          label="Description"
-                          value={entry.description}
+          <AnimatePresence mode="wait" initial={false}>
+            {layout === "entries" ? (
+              <motion.div
+                key="entries"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="flex flex-col gap-3"
+              >
+                <AnimatePresence initial={false}>
+                  {safeEntries.map((entry, index) => (
+                    <EntryCard
+                      key={entry.id}
+                      title={entry.title || entry.organization || `Entry ${index + 1}`}
+                      onRemove={() =>
+                        commitEntries(safeEntries.filter((item) => item.id !== entry.id))
+                      }
+                      onDuplicate={() => duplicateEntry(index)}
+                      onMoveUp={() => moveEntry(index, "up")}
+                      onMoveDown={() => moveEntry(index, "down")}
+                      canMoveUp={index > 0}
+                      canMoveDown={index < safeEntries.length - 1}
+                    >
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <Input
+                          label="Title"
+                          value={entry.title}
+                          onChange={(e) => updateEntry(entry.id, { title: e.target.value })}
+                          placeholder="Volunteer"
+                        />
+                        <Input
+                          label="Organization"
+                          optional
+                          value={entry.organization}
                           onChange={(e) =>
-                            updateEntry(entry.id, { description: e.target.value })
+                            updateEntry(entry.id, { organization: e.target.value })
                           }
-                          rows={5}
-                          placeholder={
-                            entry.bullets
-                              ? "One achievement per line, e.g.\nSelected amongst top 100 from 21,000+ applicants\nEngaged in 1:1 technical mentorship"
-                              : "Part of a dedicated community for Women in STEM."
+                          placeholder="Help the Needy"
+                        />
+                        <Input
+                          label="Label"
+                          optional
+                          value={entry.type}
+                          onChange={(e) => updateEntry(entry.id, { type: e.target.value })}
+                          placeholder="Club Experience"
+                        />
+                        <Input
+                          label="Location"
+                          optional
+                          value={entry.location}
+                          onChange={(e) => updateEntry(entry.id, { location: e.target.value })}
+                          placeholder="Remote"
+                        />
+                        <DescriptionStyleField
+                          name={`custom-entry-description-format-${entry.id}`}
+                          bullets={entry.bullets}
+                          onChange={(bullets) => updateEntry(entry.id, { bullets })}
+                        />
+                        <div className="sm:col-span-2">
+                          <Textarea
+                            label="Description"
+                            value={entry.description}
+                            onChange={(e) =>
+                              updateEntry(entry.id, { description: e.target.value })
+                            }
+                            rows={5}
+                            placeholder={
+                              entry.bullets
+                                ? "One achievement per line, e.g.\nSelected amongst top 100 from 21,000+ applicants\nEngaged in 1:1 technical mentorship"
+                                : "Part of a dedicated community for Women in STEM."
+                            }
+                          />
+                        </div>
+                        <Select
+                          label="Start Month"
+                          options={MONTH_OPTIONS}
+                          value={entry.startMonth}
+                          onChange={(e) =>
+                            updateEntry(entry.id, { startMonth: e.target.value })
                           }
                         />
-                      </div>
-                      <Select
-                        label="Start Month"
-                        options={MONTH_OPTIONS}
-                        value={entry.startMonth}
-                        onChange={(e) =>
-                          updateEntry(entry.id, { startMonth: e.target.value })
-                        }
-                      />
-                      <Select
-                        label="Start Year"
-                        options={YEAR_OPTIONS}
-                        value={entry.startYear}
-                        onChange={(e) =>
-                          updateEntry(entry.id, { startYear: e.target.value })
-                        }
-                      />
-
-                      <label className="flex items-center gap-2 text-sm text-foreground-secondary sm:col-span-2">
-                        <input
-                          type="checkbox"
-                          checked={entry.current}
+                        <Select
+                          label="Start Year"
+                          options={YEAR_OPTIONS}
+                          value={entry.startYear}
                           onChange={(e) =>
-                            updateEntry(entry.id, { current: e.target.checked })
+                            updateEntry(entry.id, { startYear: e.target.value })
                           }
-                          className="h-4 w-4 rounded accent-primary"
                         />
-                        I currently do this
-                      </label>
 
-                      {!entry.current && (
-                        <>
+                        <label className="flex items-center gap-2 text-sm text-foreground-secondary sm:col-span-2">
+                          <input
+                            type="checkbox"
+                            checked={entry.current}
+                            onChange={(e) =>
+                              updateEntry(entry.id, { current: e.target.checked })
+                            }
+                            className="h-4 w-4 rounded accent-primary"
+                          />
+                          I currently do this
+                        </label>
+
+                        <CollapsibleReveal
+                          show={!entry.current}
+                          className="sm:col-span-2"
+                          contentClassName="grid grid-cols-1 gap-4 sm:grid-cols-2"
+                        >
                           <Select
                             label="End Month"
                             options={MONTH_OPTIONS}
@@ -306,37 +317,45 @@ function CustomSectionFormBase({
                               updateEntry(entry.id, { endYear: e.target.value })
                             }
                           />
-                        </>
-                      )}
-                    </div>
-                  </EntryCard>
-                ))}
-              </AnimatePresence>
+                        </CollapsibleReveal>
+                      </div>
+                    </EntryCard>
+                  ))}
+                </AnimatePresence>
 
-              {safeEntries.length === 0 && (
-                <p className="rounded-input border border-dashed border-glass-border px-3.5 py-3 text-xs text-foreground-secondary">
-                  Add an entry to show this section like Experience.
-                </p>
-              )}
+                {safeEntries.length === 0 && (
+                  <p className="rounded-input border border-dashed border-glass-border px-3.5 py-3 text-xs text-foreground-secondary">
+                    Add an entry to show this section like Experience.
+                  </p>
+                )}
 
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => commitEntries([...safeEntries, createCustomSectionEntry()])}
-                className="self-start"
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => commitEntries([...safeEntries, createCustomSectionEntry()])}
+                  className="self-start"
+                >
+                  <Plus size={15} /> Add Entry
+                </Button>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="text"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               >
-                <Plus size={15} /> Add Entry
-              </Button>
-            </div>
-          ) : (
-            <Textarea
-              label="Section Content"
-              value={body}
-              onChange={(e) => onUpdate({ body: e.target.value })}
-              placeholder="Write freely -- this appears as plain paragraph text under your title, exactly as typed."
-              rows={5}
-            />
-          )}
+                <Textarea
+                  label="Section Content"
+                  value={body}
+                  onChange={(e) => onUpdate({ body: e.target.value })}
+                  placeholder="Write freely -- this appears as plain paragraph text under your title, exactly as typed."
+                  rows={5}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <div className="flex flex-col gap-1.5 pt-1">
             <div className="flex items-baseline justify-between">

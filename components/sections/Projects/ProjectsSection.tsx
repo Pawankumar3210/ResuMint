@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { CollapsibleReveal } from "@/components/ui/collapsible-reveal";
 import { EntryCard } from "@/components/builder/entry-card";
 import { DescriptionStyleField } from "@/components/builder/description-style-field";
 import {
@@ -142,51 +143,50 @@ export function ProjectsSection() {
               Include start and end dates
             </label>
 
-            {entry.showDates && (
-              <>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Select
-                    label="Start Month"
-                    options={MONTH_OPTIONS}
-                    value={entry.startMonth}
-                    onChange={(e) => updateProject(entry.id, { startMonth: e.target.value })}
-                  />
-                  <Select
-                    label="Start Year"
-                    options={YEAR_OPTIONS}
-                    value={entry.startYear}
-                    onChange={(e) => updateProject(entry.id, { startYear: e.target.value })}
-                  />
-                </div>
+            <CollapsibleReveal show={entry.showDates} gap="gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Select
+                  label="Start Month"
+                  options={MONTH_OPTIONS}
+                  value={entry.startMonth}
+                  onChange={(e) => updateProject(entry.id, { startMonth: e.target.value })}
+                />
+                <Select
+                  label="Start Year"
+                  options={YEAR_OPTIONS}
+                  value={entry.startYear}
+                  onChange={(e) => updateProject(entry.id, { startYear: e.target.value })}
+                />
+              </div>
 
-                <label className="flex items-center gap-2 text-sm text-foreground-secondary">
-                  <input
-                    type="checkbox"
-                    checked={entry.current}
-                    onChange={(e) => updateProject(entry.id, { current: e.target.checked })}
-                    className="h-4 w-4 rounded accent-primary"
-                  />
-                  I&apos;m still working on this project
-                </label>
+              <label className="flex items-center gap-2 text-sm text-foreground-secondary">
+                <input
+                  type="checkbox"
+                  checked={entry.current}
+                  onChange={(e) => updateProject(entry.id, { current: e.target.checked })}
+                  className="h-4 w-4 rounded accent-primary"
+                />
+                I&apos;m still working on this project
+              </label>
 
-                {!entry.current && (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Select
-                      label="End Month"
-                      options={MONTH_OPTIONS}
-                      value={entry.endMonth}
-                      onChange={(e) => updateProject(entry.id, { endMonth: e.target.value })}
-                    />
-                    <Select
-                      label="End Year"
-                      options={YEAR_OPTIONS}
-                      value={entry.endYear}
-                      onChange={(e) => updateProject(entry.id, { endYear: e.target.value })}
-                    />
-                  </div>
-                )}
-              </>
-            )}
+              <CollapsibleReveal
+                show={!entry.current}
+                contentClassName="grid grid-cols-1 gap-4 sm:grid-cols-2"
+              >
+                <Select
+                  label="End Month"
+                  options={MONTH_OPTIONS}
+                  value={entry.endMonth}
+                  onChange={(e) => updateProject(entry.id, { endMonth: e.target.value })}
+                />
+                <Select
+                  label="End Year"
+                  options={YEAR_OPTIONS}
+                  value={entry.endYear}
+                  onChange={(e) => updateProject(entry.id, { endYear: e.target.value })}
+                />
+              </CollapsibleReveal>
+            </CollapsibleReveal>
           </EntryCard>
         ))}
       </AnimatePresence>

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { cn } from "@/lib/utils";
 
 /**
  * Smoothly grows/shrinks `children` in and out, instead of them snapping
@@ -14,6 +15,8 @@ export function CollapsibleReveal({
   show,
   children,
   gap = "gap-4",
+  className,
+  contentClassName,
 }: {
   show: boolean;
   children: React.ReactNode;
@@ -22,6 +25,11 @@ export function CollapsibleReveal({
    *  same children were they not wrapped (e.g. "gap-3" for a tighter
    *  nested group). Defaults to "gap-4", the most common case. */
   gap?: string;
+  /** Optional class for the animated height wrapper. */
+  className?: string;
+  /** Optional class replacing the default vertical flex wrapper, for
+   *  reveals whose children need their own grid layout. */
+  contentClassName?: string;
 }) {
   const prefersReducedMotion = useReducedMotion();
 
@@ -42,9 +50,9 @@ export function CollapsibleReveal({
               ? { duration: 0 }
               : { duration: 0.3, ease: [0.16, 1, 0.3, 1] }
           }
-          className="overflow-hidden"
+          className={cn("overflow-hidden", className)}
         >
-          <div className={`flex flex-col ${gap}`}>{children}</div>
+          <div className={contentClassName ?? `flex flex-col ${gap}`}>{children}</div>
         </motion.div>
       )}
     </AnimatePresence>

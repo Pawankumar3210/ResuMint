@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { CollapsibleReveal } from "@/components/ui/collapsible-reveal";
 import { EntryCard } from "@/components/builder/entry-card";
 import { DescriptionStyleField } from "@/components/builder/description-style-field";
 import { MONTH_OPTIONS, YEAR_OPTIONS, EXPERIENCE_TYPE_OPTIONS } from "@/constants/resume-defaults";
@@ -100,22 +101,24 @@ export function ExperienceSection() {
                 I currently work / volunteer here
               </label>
 
-              {!entry.current && (
-                <>
-                  <Select
-                    label="End Month"
-                    options={MONTH_OPTIONS}
-                    value={entry.endMonth}
-                    onChange={(e) => updateExperience(entry.id, { endMonth: e.target.value })}
-                  />
-                  <Select
-                    label="End Year"
-                    options={YEAR_OPTIONS}
-                    value={entry.endYear}
-                    onChange={(e) => updateExperience(entry.id, { endYear: e.target.value })}
-                  />
-                </>
-              )}
+              <CollapsibleReveal
+                show={!entry.current}
+                className="sm:col-span-2"
+                contentClassName="grid grid-cols-1 gap-4 sm:grid-cols-2"
+              >
+                <Select
+                  label="End Month"
+                  options={MONTH_OPTIONS}
+                  value={entry.endMonth}
+                  onChange={(e) => updateExperience(entry.id, { endMonth: e.target.value })}
+                />
+                <Select
+                  label="End Year"
+                  options={YEAR_OPTIONS}
+                  value={entry.endYear}
+                  onChange={(e) => updateExperience(entry.id, { endYear: e.target.value })}
+                />
+              </CollapsibleReveal>
             </div>
           </EntryCard>
         ))}
