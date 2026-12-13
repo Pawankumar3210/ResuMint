@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Check, Copy, Trash2, Plus, Pencil, Download, Upload } from "lucide-react";
 import { useResume } from "@/hooks/use-resume";
 import { useToast } from "@/hooks/use-toast";
@@ -199,8 +200,9 @@ export function ResumeSwitcher() {
         aria-expanded={open}
         aria-label={`Resume list: ${activeResume?.name ?? "My Resume"}`}
         className="flex min-h-11 max-w-[130px] items-center gap-1.5 rounded-button border border-glass-border
-                   bg-muted/50 px-3 py-2 text-sm font-medium text-foreground transition-colors
+                   bg-muted/50 px-3 py-2 text-sm font-medium text-foreground transition-all
                    hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
+                   motion-safe:active:scale-[0.98]
                    sm:max-w-[180px]"
       >
         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
@@ -214,152 +216,183 @@ export function ResumeSwitcher() {
         />
       </button>
 
-      {open &&
-        coords &&
-        typeof document !== "undefined" &&
+      {typeof document !== "undefined" &&
         createPortal(
-          <div
-            ref={dropdownRef}
-            id={menuId}
-            role="menu"
-            aria-label="Saved resumes"
-            onKeyDown={handleMenuKeyDown}
-            style={{ position: "fixed", top: coords.top, left: coords.left, width: DROPDOWN_WIDTH }}
-            className="z-[60] rounded-input border border-border bg-popover p-1.5 text-popover-foreground shadow-2xl"
-          >
-            <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
-              {resumes.map((r) => {
-                const isActive = r.id === activeResumeId;
-                const isRenaming = renamingId === r.id;
-                return (
-                  <div
-                    key={r.id}
-                    role="group"
-                    aria-label={r.name}
-                    className="group flex items-center gap-1 rounded-button transition-colors hover:bg-muted/60"
-                  >
-                    {isRenaming ? (
-                      <input
-                        autoFocus
-                        value={renameDraft}
-                        onChange={(e) => setRenameDraft(e.target.value)}
-                        onBlur={() => commitRename(r.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") commitRename(r.id);
-                          if (e.key === "Escape") setRenamingId(null);
-                        }}
-                        className="my-0.5 flex-1 rounded-button bg-transparent px-2.5 py-1.5 text-sm
-                                   text-foreground outline-none ring-1 ring-primary/50"
-                      />
-                    ) : (
-                      <button
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={isActive}
-                        onClick={() => {
-                          switchResume(r.id);
-                          close(true);
-                        }}
-                        className="flex min-h-10 flex-1 items-center gap-2 rounded-button px-2.5 py-1.5
-                                   text-left text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          <AnimatePresence>
+            {open && coords && (
+              <motion.div
+                ref={dropdownRef}
+                id={menuId}
+                role="menu"
+                aria-label="Saved resumes"
+                onKeyDown={handleMenuKeyDown}
+                initial={{ opacity: 0, scale: 0.96, y: -6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.97, y: -4 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                style={{
+                  position: "fixed",
+                  top: coords.top,
+                  left: coords.left,
+                  width: DROPDOWN_WIDTH,
+                  transformOrigin: "top left",
+                }}
+                className="z-[60] rounded-input border border-border bg-popover p-1.5 text-popover-foreground shadow-2xl"
+              >
+                <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
+                  {resumes.map((r) => {
+                    const isActive = r.id === activeResumeId;
+                    const isRenaming = renamingId === r.id;
+                    return (
+                      <div
+                        key={r.id}
+                        role="group"
+                        aria-label={r.name}
+                        className="group flex items-center gap-1 rounded-button transition-colors hover:bg-muted/60"
                       >
-                        <Check
-                          size={13}
-                          className={cn("shrink-0 text-primary", !isActive && "invisible")}
-                          aria-hidden="true"
-                        />
-                        <span className="flex-1 truncate">{r.name}</span>
-                      </button>
-                    )}
+                        <AnimatePresence initial={false} mode="wait">
+                          {isRenaming ? (
+                            <motion.input
+                              key="rename"
+                              autoFocus
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: 0.1 }}
+                              value={renameDraft}
+                              onChange={(e) => setRenameDraft(e.target.value)}
+                              onBlur={() => commitRename(r.id)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") commitRename(r.id);
+                                if (e.key === "Escape") setRenamingId(null);
+                              }}
+                              className="my-0.5 flex-1 rounded-button bg-transparent px-2.5 py-1.5 text-sm
+                                         text-foreground outline-none ring-1 ring-primary/50"
+                            />
+                          ) : (
+                            <motion.button
+                              key="display"
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={isActive}
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: 0.1 }}
+                              onClick={() => {
+                                switchResume(r.id);
+                                close(true);
+                              }}
+                              className="flex min-h-10 flex-1 items-center gap-2 rounded-button px-2.5 py-1.5
+                                         text-left text-sm text-foreground transition-colors active:bg-muted
+                                         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                            >
+                              <Check
+                                size={13}
+                                className={cn("shrink-0 text-primary", !isActive && "invisible")}
+                                aria-hidden="true"
+                              />
+                              <span className="flex-1 truncate">{r.name}</span>
+                            </motion.button>
+                          )}
+                        </AnimatePresence>
 
-                    {!isRenaming && (
-                      <div className="flex shrink-0 items-center gap-0.5 pr-1 opacity-45 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setRenamingId(r.id);
-                            setRenameDraft(r.name);
-                          }}
-                          aria-label={`Rename ${r.name}`}
-                          className="flex h-9 w-9 items-center justify-center rounded-button
-                                     text-foreground-secondary hover:bg-muted hover:text-foreground
-                                     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                        >
-                          <Pencil size={12} />
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => duplicateResume(r.id)}
-                          aria-label={`Duplicate ${r.name}`}
-                          className="flex h-9 w-9 items-center justify-center rounded-button
-                                     text-foreground-secondary hover:bg-muted hover:text-foreground
-                                     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                        >
-                          <Copy size={12} />
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => setDeleteTarget({ id: r.id, name: r.name })}
-                          disabled={resumes.length <= 1}
-                          aria-label={`Delete ${r.name}`}
-                          title={resumes.length <= 1 ? "Can't delete your only resume" : undefined}
-                          className="flex h-9 w-9 items-center justify-center rounded-button
-                                     text-foreground-secondary hover:bg-error/15 hover:text-error
-                                     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
-                                     disabled:pointer-events-none disabled:opacity-30"
-                        >
-                          <Trash2 size={12} />
-                        </button>
+                        {!isRenaming && (
+                          <div className="flex shrink-0 items-center gap-0.5 pr-1 opacity-45 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setRenamingId(r.id);
+                                setRenameDraft(r.name);
+                              }}
+                              aria-label={`Rename ${r.name}`}
+                              className="flex h-9 w-9 items-center justify-center rounded-button
+                                         text-foreground-secondary transition-all hover:bg-muted hover:text-foreground
+                                         motion-safe:active:scale-90
+                                         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                            >
+                              <Pencil size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => duplicateResume(r.id)}
+                              aria-label={`Duplicate ${r.name}`}
+                              className="flex h-9 w-9 items-center justify-center rounded-button
+                                         text-foreground-secondary transition-all hover:bg-muted hover:text-foreground
+                                         motion-safe:active:scale-90
+                                         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                            >
+                              <Copy size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => setDeleteTarget({ id: r.id, name: r.name })}
+                              disabled={resumes.length <= 1}
+                              aria-label={`Delete ${r.name}`}
+                              title={resumes.length <= 1 ? "Can't delete your only resume" : undefined}
+                              className="flex h-9 w-9 items-center justify-center rounded-button
+                                         text-foreground-secondary transition-all hover:bg-error/15 hover:text-error
+                                         motion-safe:active:scale-90
+                                         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
+                                         disabled:pointer-events-none disabled:opacity-30"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                    );
+                  })}
+                </div>
 
-            <div role="separator" className="my-1.5 h-px bg-glass-border" />
+                <div role="separator" className="my-1.5 h-px bg-glass-border" />
 
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                createResume();
-                close(true);
-                showToast("New resume created", "success");
-              }}
-              className="flex min-h-10 w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
-                         text-sm font-medium text-primary hover:bg-muted
-                         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <Plus size={14} /> New Resume
-            </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    createResume();
+                    close(true);
+                    showToast("New resume created", "success");
+                  }}
+                  className="flex min-h-10 w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
+                             text-sm font-medium text-primary transition-all hover:bg-muted
+                             motion-safe:active:scale-[0.99]
+                             focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <Plus size={14} /> New Resume
+                </button>
 
-            <div role="separator" className="my-1.5 h-px bg-glass-border" />
+                <div role="separator" className="my-1.5 h-px bg-glass-border" />
 
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleBackup}
-              className="flex min-h-10 w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
-                         text-sm text-foreground-secondary hover:bg-muted hover:text-foreground
-                         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <Download size={14} /> Back up all resumes
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={openRestorePicker}
-              className="flex min-h-10 w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
-                         text-sm text-foreground-secondary hover:bg-muted hover:text-foreground
-                         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <Upload size={14} /> Restore from backup
-            </button>
-          </div>,
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleBackup}
+                  className="flex min-h-10 w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
+                             text-sm text-foreground-secondary transition-all hover:bg-muted hover:text-foreground
+                             motion-safe:active:scale-[0.99]
+                             focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <Download size={14} /> Back up all resumes
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={openRestorePicker}
+                  className="flex min-h-10 w-full items-center gap-2 rounded-button px-2.5 py-1.5 text-left
+                             text-sm text-foreground-secondary transition-all hover:bg-muted hover:text-foreground
+                             motion-safe:active:scale-[0.99]
+                             focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <Upload size={14} /> Restore from backup
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
 

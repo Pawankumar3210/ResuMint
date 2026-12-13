@@ -298,37 +298,53 @@ export function CommandPalette() {
             </div>
 
             <ul role="listbox" className="max-h-96 overflow-y-auto p-2">
-              {filtered.length === 0 && (
-                <li className="px-3 py-6 text-center text-sm text-foreground-secondary">
-                  No matching commands.
-                </li>
-              )}
-              {filtered.map((cmd, i) => {
-                const prevGroup = i > 0 ? filtered[i - 1].group : null;
-                const showGroupHeader = cmd.group !== prevGroup;
-                return (
-                  <li key={cmd.id}>
-                    {showGroupHeader && (
-                      <div className="px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-foreground-secondary first:pt-1">
-                        {cmd.group}
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={i === activeIndex}
-                      onMouseEnter={() => setActiveIndex(i)}
-                      onClick={() => execute(cmd)}
-                      className={`flex w-full items-center gap-3 rounded-input px-3 py-2.5 text-left text-sm transition-colors ${
-                        i === activeIndex ? "bg-primary/15 text-foreground" : "text-foreground-secondary"
-                      }`}
+              <AnimatePresence initial={false} mode="popLayout">
+                {filtered.length === 0 && (
+                  <motion.li
+                    key="empty"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                    className="overflow-hidden px-3 py-6 text-center text-sm text-foreground-secondary"
+                  >
+                    No matching commands.
+                  </motion.li>
+                )}
+                {filtered.map((cmd, i) => {
+                  const prevGroup = i > 0 ? filtered[i - 1].group : null;
+                  const showGroupHeader = cmd.group !== prevGroup;
+                  return (
+                    <motion.li
+                      key={cmd.id}
+                      layout
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                     >
-                      <cmd.icon size={15} />
-                      {cmd.label}
-                    </button>
-                  </li>
-                );
-              })}
+                      {showGroupHeader && (
+                        <div className="px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-foreground-secondary first:pt-1">
+                          {cmd.group}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={i === activeIndex}
+                        onMouseEnter={() => setActiveIndex(i)}
+                        onClick={() => execute(cmd)}
+                        className={`flex w-full items-center gap-3 rounded-input px-3 py-2.5 text-left text-sm transition-all motion-safe:active:scale-[0.99] ${
+                          i === activeIndex ? "bg-primary/15 text-foreground" : "text-foreground-secondary"
+                        }`}
+                      >
+                        <cmd.icon size={15} />
+                        {cmd.label}
+                      </button>
+                    </motion.li>
+                  );
+                })}
+              </AnimatePresence>
             </ul>
           </motion.div>
         </motion.div>
