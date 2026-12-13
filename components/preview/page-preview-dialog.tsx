@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Download, Eye, Loader2, X } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
@@ -169,7 +170,19 @@ export function PagePreviewDialog({
           <div className="min-w-0">
             <h2 className="text-sm font-semibold tracking-tight text-foreground">Preview</h2>
             <p className="truncate text-[11px] text-foreground-secondary">
-              Exact A4 layout · {pageLabel}
+              Exact A4 layout ·{" "}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={pageLabel}
+                  initial={{ opacity: 0, y: 2 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -2 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                  className="inline-block"
+                >
+                  {pageLabel}
+                </motion.span>
+              </AnimatePresence>
             </p>
           </div>
         </div>
@@ -206,13 +219,20 @@ export function PagePreviewDialog({
                 }}
                 title={option.description}
                 className={cn(
-                  "rounded-full px-2.5 py-1 transition-colors",
+                  "relative z-10 rounded-full px-2.5 py-1 transition-colors motion-safe:active:scale-95",
                   isActive
-                    ? "bg-primary text-primary-foreground shadow-xs"
+                    ? "text-primary-foreground font-semibold"
                     : "text-foreground-secondary hover:text-foreground"
                 )}
               >
-                {option.label}
+                {isActive && (
+                  <motion.span
+                    layoutId="a4-density-pill"
+                    className="absolute inset-0 rounded-full bg-primary shadow-xs"
+                    transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                  />
+                )}
+                <span className="relative z-10">{option.label}</span>
               </button>
             );
           })}
@@ -222,58 +242,89 @@ export function PagePreviewDialog({
           type="button"
           onClick={handleClose}
           aria-label="Close preview"
-          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-button text-foreground-secondary transition-colors hover:bg-muted hover:text-foreground sm:right-4 sm:top-1/2 sm:-translate-y-1/2"
+          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-button text-foreground-secondary transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-90 sm:right-4 sm:top-1/2 sm:-translate-y-1/2"
         >
           <X size={16} />
         </button>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-zinc-200/70 p-4 dark:bg-black/40 sm:p-6">
-        {status === "loading" && (
-          <div className="mx-auto flex aspect-[210/297] w-full max-w-[820px] items-center justify-center rounded-sm bg-white shadow-[0_16px_45px_-18px_rgba(0,0,0,0.55)]">
-            <div className="flex flex-col items-center gap-2 text-sm text-zinc-500">
-              <Loader2 size={22} className="animate-spin" />
-              <span>
-                {stage === "generating"
-                  ? "Building A4 preview..."
-                  : "Opening PDF viewer..."}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {status === "error" && (
-          <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-card border border-glass-border bg-popover p-6 text-center">
-            <p className="text-sm text-foreground-secondary">
-              Couldn&apos;t generate the A4 preview. Try again, or download the PDF instead.
-            </p>
-            <button
-              type="button"
-              onClick={() => setAttempt((value) => value + 1)}
-              className="rounded-button bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+        <AnimatePresence mode="wait" initial={false}>
+          {status === "loading" && (
+            <motion.div
+              key="loading"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="mx-auto flex aspect-[210/297] w-full max-w-[820px] items-center justify-center rounded-sm bg-white shadow-[0_16px_45px_-18px_rgba(0,0,0,0.55)]"
             >
-              Try again
-            </button>
-          </div>
-        )}
+              <div className="flex flex-col items-center gap-2 text-sm text-zinc-500">
+                <Loader2 size={22} className="animate-spin" />
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={stage}
+                    initial={{ opacity: 0, y: 2 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -2 }}
+                    transition={{ duration: 0.16 }}
+                  >
+                    {stage === "generating"
+                      ? "Building A4 preview..."
+                      : "Opening PDF viewer..."}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          )}
 
-        {status === "ready" && pdf && (
-          <div className="mx-auto flex w-full max-w-[820px] flex-col gap-6">
-            {Array.from({ length: numPages }, (_, index) => {
-              const pageNumber = index + 1;
-              return (
-                <div key={pageNumber}>
-                  <div className="overflow-hidden rounded-sm bg-white shadow-[0_16px_45px_-18px_rgba(0,0,0,0.55)]">
-                    <PdfPageCanvas pdf={pdf} pageNumber={pageNumber} />
+          {status === "error" && (
+            <motion.div
+              key="error"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-card border border-glass-border bg-popover p-6 text-center"
+            >
+              <p className="text-sm text-foreground-secondary">
+                Couldn&apos;t generate the A4 preview. Try again, or download the PDF instead.
+              </p>
+              <button
+                type="button"
+                onClick={() => setAttempt((value) => value + 1)}
+                className="rounded-button bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-all hover:opacity-90 motion-safe:active:scale-95"
+              >
+                Try again
+              </button>
+            </motion.div>
+          )}
+
+          {status === "ready" && pdf && (
+            <motion.div
+              key="ready"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="mx-auto flex w-full max-w-[820px] flex-col gap-6"
+            >
+              {Array.from({ length: numPages }, (_, index) => {
+                const pageNumber = index + 1;
+                return (
+                  <div key={pageNumber}>
+                    <div className="overflow-hidden rounded-sm bg-white shadow-[0_16px_45px_-18px_rgba(0,0,0,0.55)]">
+                      <PdfPageCanvas pdf={pdf} pageNumber={pageNumber} />
+                    </div>
+                    <p className="mt-2 text-center text-[11px] font-medium text-foreground-secondary">
+                      Page {pageNumber} of {numPages}
+                    </p>
                   </div>
-                  <p className="mt-2 text-center text-[11px] font-medium text-foreground-secondary">
-                    Page {pageNumber} of {numPages}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-t border-glass-border px-4 py-2.5 text-[11px] text-foreground-secondary sm:px-5">
@@ -293,18 +344,38 @@ export function PagePreviewDialog({
                 aria-checked={isActive}
                 onClick={() => setLayout(option)}
                 className={cn(
-                  "rounded-full px-2.5 py-0.5 transition-colors",
+                  "relative z-10 rounded-full px-2.5 py-0.5 transition-colors motion-safe:active:scale-95",
                   isActive
-                    ? "bg-primary text-primary-foreground shadow-xs"
+                    ? "text-primary-foreground font-semibold"
                     : "text-foreground-secondary hover:text-foreground"
                 )}
               >
-                {option === "one" ? "One page" : "Two pages"}
+                {isActive && (
+                  <motion.span
+                    layoutId="a4-layout-pill"
+                    className="absolute inset-0 rounded-full bg-primary shadow-xs"
+                    transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                  />
+                )}
+                <span className="relative z-10">
+                  {option === "one" ? "One page" : "Two pages"}
+                </span>
               </button>
             );
           })}
         </div>
-        <span className="text-right">{pageLabel}</span>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span
+            key={pageLabel}
+            initial={{ opacity: 0, y: 2 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -2 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            className="text-right"
+          >
+            {pageLabel}
+          </motion.span>
+        </AnimatePresence>
       </div>
     </Dialog>
   );
