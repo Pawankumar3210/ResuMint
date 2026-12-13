@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { motion } from "framer-motion";
 import { Cog, Shield, Palette, Rocket, X } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import type { LucideIcon } from "lucide-react";
@@ -81,30 +82,46 @@ export function TeamDialog({ open, onClose }: { open: boolean; onClose: () => vo
         </p>
       </div>
 
-      <div className="flex flex-col gap-2 px-4 pb-6 pt-4">
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        variants={{
+          hidden: {},
+          visible: { transition: { staggerChildren: 0.06, delayChildren: 0.06 } },
+        }}
+        className="flex flex-col gap-2 px-4 pb-6 pt-4"
+      >
         {TEAM_MEMBERS.map((member) => (
-          <a
+          <motion.div
             key={member.name}
-            href={member.linkedin}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="team-dialog-row"
-            style={{ "--member-color": member.color } as React.CSSProperties}
+            variants={{
+              hidden: { opacity: 0, y: 8 },
+              visible: { opacity: 1, y: 0 },
+            }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
           >
-            <span className="team-dialog-icon">
-              <member.icon size={16} strokeWidth={2} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="team-dialog-name block truncate text-sm font-semibold">
-                {member.name}
+            <a
+              href={member.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="team-dialog-row"
+              style={{ "--member-color": member.color } as React.CSSProperties}
+            >
+              <span className="team-dialog-icon">
+                <member.icon size={16} strokeWidth={2} />
               </span>
-            </span>
-            <span className="team-dialog-linkedin-pill">
-              <LinkedInGlyph size={12} /> LinkedIn
-            </span>
-          </a>
+              <span className="min-w-0 flex-1">
+                <span className="team-dialog-name block truncate text-sm font-semibold">
+                  {member.name}
+                </span>
+              </span>
+              <span className="team-dialog-linkedin-pill">
+                <LinkedInGlyph size={12} /> LinkedIn
+              </span>
+            </a>
+          </motion.div>
         ))}
-      </div>
+      </motion.div>
     </Dialog>
   );
 }

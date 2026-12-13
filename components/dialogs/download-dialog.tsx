@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Download, Loader2, ClipboardCopy, Check, FileCode, FileJson } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
@@ -184,15 +185,26 @@ export function DownloadDialog({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-glass-border pt-3">
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="sm" onClick={handleCopyText} title="Copy resume as plain text">
-              {justCopied ? (
-                <>
-                  <Check size={13} /> Copied
-                </>
-              ) : (
-                <>
-                  <ClipboardCopy size={13} /> Copy as Text
-                </>
-              )}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={justCopied ? "copied" : "copy"}
+                  initial={{ opacity: 0, y: 2 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -2 }}
+                  transition={{ duration: 0.14 }}
+                  className="flex items-center gap-1.5"
+                >
+                  {justCopied ? (
+                    <>
+                      <Check size={13} /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardCopy size={13} /> Copy as Text
+                    </>
+                  )}
+                </motion.span>
+              </AnimatePresence>
             </Button>
             <Button variant="ghost" size="sm" onClick={handleDownloadLatex} title="Export Overleaf-compatible LaTeX (.tex)">
               <FileCode size={13} /> LaTeX (.tex)
@@ -207,15 +219,26 @@ export function DownloadDialog({
               Cancel
             </Button>
             <Button onClick={handleDownload} disabled={isDownloading}>
-              {isDownloading ? (
-                <>
-                  <Loader2 size={15} className="animate-spin" /> Generating...
-                </>
-              ) : (
-                <>
-                  <Download size={15} /> Download
-                </>
-              )}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={isDownloading ? "generating" : "download"}
+                  initial={{ opacity: 0, y: 2 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -2 }}
+                  transition={{ duration: 0.14 }}
+                  className="flex items-center gap-1.5"
+                >
+                  {isDownloading ? (
+                    <>
+                      <Loader2 size={15} className="animate-spin" /> Generating...
+                    </>
+                  ) : (
+                    <>
+                      <Download size={15} /> Download
+                    </>
+                  )}
+                </motion.span>
+              </AnimatePresence>
             </Button>
           </div>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { PartyPopper, Download as DownloadIcon } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
@@ -44,27 +45,43 @@ export function SuccessDialog({
           Thanks for using ResuMint.
         </p>
 
-        {showInstallPrompt && (
-          <>
-            <p className="mt-2 text-xs text-foreground-secondary">
-              Install ResuMint for even quicker access next time.
-            </p>
-            <div className="mt-3 flex w-full items-center justify-center gap-3">
-              <Button variant="ghost" size="sm" onClick={handleMaybeLater}>
-                Maybe Later
+        <AnimatePresence mode="wait" initial={false}>
+          {showInstallPrompt ? (
+            <motion.div
+              key="install"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full overflow-hidden"
+            >
+              <p className="mt-2 text-xs text-foreground-secondary">
+                Install ResuMint for even quicker access next time.
+              </p>
+              <div className="mt-3 flex w-full items-center justify-center gap-3">
+                <Button variant="ghost" size="sm" onClick={handleMaybeLater}>
+                  Maybe Later
+                </Button>
+                <Button size="sm" onClick={() => promptInstall().then(onClose)}>
+                  Install
+                </Button>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="done"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="overflow-hidden"
+            >
+              <Button variant="secondary" size="sm" onClick={onClose} className="mt-2">
+                Done
               </Button>
-              <Button size="sm" onClick={() => promptInstall().then(onClose)}>
-                Install
-              </Button>
-            </div>
-          </>
-        )}
-
-        {!showInstallPrompt && (
-          <Button variant="secondary" size="sm" onClick={onClose} className="mt-2">
-            Done
-          </Button>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </Dialog>
   );
