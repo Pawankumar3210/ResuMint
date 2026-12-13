@@ -49,7 +49,7 @@ export function EntryCard({
                 disabled={!canMoveUp}
                 aria-label={`Move ${title} up`}
                 className="flex h-7 w-7 items-center justify-center rounded-button text-foreground-secondary
-                           transition-colors hover:bg-muted hover:text-foreground
+                           transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-90
                            disabled:pointer-events-none disabled:opacity-30"
               >
                 <ChevronUp size={14} />
@@ -60,7 +60,7 @@ export function EntryCard({
                 disabled={!canMoveDown}
                 aria-label={`Move ${title} down`}
                 className="flex h-7 w-7 items-center justify-center rounded-button text-foreground-secondary
-                           transition-colors hover:bg-muted hover:text-foreground
+                           transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-90
                            disabled:pointer-events-none disabled:opacity-30"
               >
                 <ChevronDown size={14} />
@@ -73,7 +73,7 @@ export function EntryCard({
               onClick={onDuplicate}
               aria-label={`Duplicate ${title}`}
               className="flex h-7 w-7 items-center justify-center rounded-button text-foreground-secondary
-                         transition-colors hover:bg-muted hover:text-foreground"
+                         transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-90"
             >
               <Copy size={13} />
             </button>
@@ -82,7 +82,7 @@ export function EntryCard({
             type="button"
             onClick={onRemove}
             aria-label={`Remove ${title}`}
-            className="flex h-7 w-7 items-center justify-center rounded-button text-foreground-secondary transition-colors hover:bg-error/15 hover:text-error"
+            className="flex h-7 w-7 items-center justify-center rounded-button text-foreground-secondary transition-all hover:bg-error/15 hover:text-error motion-safe:active:scale-90"
           >
             <Trash2 size={14} />
           </button>

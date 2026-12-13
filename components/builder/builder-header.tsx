@@ -74,7 +74,7 @@ export function BuilderHeader() {
             onClick={() => setAtsInsightsOpen(true)}
             aria-label="Open ATS Insights"
             title="Compare your resume with a job description"
-            className="flex shrink-0 items-center gap-2 rounded-button border border-primary/35 bg-primary/5 px-2 py-2 text-sm font-medium text-foreground transition-all duration-200 hover:border-primary/55 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_24px_-2px_var(--color-primary)] focus-visible:ring-2 focus-visible:ring-primary/40 sm:px-4 sm:hover:shadow-[0_0_28px_-2px_var(--color-primary)]"
+            className="flex shrink-0 items-center gap-2 rounded-button border border-primary/35 bg-primary/5 px-2 py-2 text-sm font-medium text-foreground transition-all duration-200 hover:border-primary/55 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_24px_-2px_var(--color-primary)] focus-visible:ring-2 focus-visible:ring-primary/40 motion-safe:active:scale-95 sm:px-4 sm:hover:shadow-[0_0_28px_-2px_var(--color-primary)]"
           >
             <ScanSearch size={15} className="sm:h-4 sm:w-4" />
             <span className="hidden sm:inline">ATS Insights</span>
@@ -84,7 +84,7 @@ export function BuilderHeader() {
             type="button"
             onClick={() => setImportOpen(true)}
             aria-label="Import resume"
-            className="flex shrink-0 items-center gap-1.5 rounded-button px-3 py-1.5 text-xs font-medium text-foreground-secondary transition-colors hover:bg-muted hover:text-foreground"
+            className="flex shrink-0 items-center gap-1.5 rounded-button px-3 py-1.5 text-xs font-medium text-foreground-secondary transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-95"
           >
             <Upload size={13} /> Import Resume
           </button>
@@ -113,7 +113,7 @@ export function BuilderHeader() {
             <button
               type="button"
               onClick={handleBackup}
-              className="flex items-center gap-1 rounded-button px-1.5 py-0.5 font-medium underline underline-offset-2 hover:bg-error/10"
+              className="flex items-center gap-1 rounded-button px-1.5 py-0.5 font-medium underline underline-offset-2 transition-colors hover:bg-error/10 motion-safe:active:scale-95"
             >
               <Download size={11} /> Back up now
             </button>

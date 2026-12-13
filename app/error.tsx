@@ -17,7 +17,7 @@ export default function Error({
 
   return (
     <main className="flex min-h-screen items-center justify-center px-6 py-16">
-      <div className="max-w-md text-center">
+      <div className="motion-stagger max-w-md text-center">
         <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-error/15 text-error">
           <AlertTriangle size={24} />
         </div>

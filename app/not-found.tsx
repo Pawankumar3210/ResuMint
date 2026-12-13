@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <main className="flex min-h-screen items-center justify-center px-6 py-16">
-      <div className="max-w-md text-center">
+      <div className="motion-stagger max-w-md text-center">
         <p className="mb-3 font-mono text-xs uppercase tracking-[0.3em] text-primary">404</p>
         <h1 className="text-3xl font-semibold tracking-tight text-foreground">
           This page doesn&apos;t exist

@@ -561,7 +561,7 @@ body,
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
   cursor: pointer;
-  transition: opacity 150ms ease;
+  transition: opacity 150ms ease, transform 150ms ease;
   text-shadow:
     0 0 4px rgba(251, 146, 60, 0.95),
     0 0 10px rgba(249, 115, 22, 0.85),
@@ -754,6 +754,20 @@ body,
 
 .team-dialog-row:hover .team-dialog-linkedin-pill {
   background: color-mix(in srgb, var(--member-color) 22%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .footer-team-glow:active {
+    transform: scale(0.97);
+  }
+
+  .team-dialog-close:active {
+    transform: scale(0.9);
+  }
+
+  .team-dialog-row:active {
+    transform: scale(0.99);
+  }
 }
 
 /* ---------------------------------------------------------------------- */
