@@ -2,9 +2,8 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Cog, Shield, Palette, Rocket, X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
-import type { LucideIcon } from "lucide-react";
 
 /** lucide-react dropped brand icons, so this is a small inline glyph
  *  instead -- inherits currentColor to match each member's pill color. */
@@ -19,34 +18,24 @@ function LinkedInGlyph({ size = 12 }: { size?: number }) {
 interface TeamMember {
   name: string;
   linkedin: string;
-  icon: LucideIcon;
-  color: string;
 }
 
 const TEAM_MEMBERS: TeamMember[] = [
   {
     name: "Pawan Kumar G",
     linkedin: "https://www.linkedin.com/in/pawan-kumar-g/",
-    icon: Cog,
-    color: "#22d3ee",
   },
   {
     name: "Keerthana D",
     linkedin: "https://www.linkedin.com/in/keerthana-d-653313398",
-    icon: Shield,
-    color: "#a78bfa",
   },
   {
     name: "Poorvi V Bharadwaj",
     linkedin: "https://www.linkedin.com/in/poorvi-v-bharadwaj-603837391",
-    icon: Palette,
-    color: "#fb923c",
   },
   {
     name: "Poorvika MJ",
     linkedin: "https://www.linkedin.com/in/poorvika-mj-aba066392/",
-    icon: Rocket,
-    color: "#34d399",
   },
 ];
 
@@ -58,70 +47,69 @@ export function TeamDialog({ open, onClose }: { open: boolean; onClose: () => vo
       title="Team Udbhav"
       unstyled
       hideCloseButton
-      className="team-dialog-card max-w-sm overflow-hidden rounded-[20px] p-0"
+      className="team-dialog-card max-w-[480px] overflow-hidden rounded-[24px] p-0"
     >
       <button type="button" onClick={onClose} aria-label="Close" className="team-dialog-close">
-        <X size={16} />
+        <X size={15} />
       </button>
 
-      <div className="flex flex-col items-center px-6 pb-2 pt-8">
-        <div className="team-dialog-logo-ring">
-          <Image
-            src="/team-udbhav-badge.png"
-            alt="Team Udbhav"
-            width={64}
-            height={64}
-            className="h-16 w-16 object-cover"
-          />
-        </div>
-        <h2 className="team-dialog-title mt-3 text-lg font-bold uppercase tracking-wide">
-          Team Udbhav
-        </h2>
-        <p className="team-dialog-subtitle mt-1 text-[11px] uppercase tracking-[0.2em]">
-          The Architects of ResuMint
-        </p>
-      </div>
+      <div className="relative z-10">
+        <div className="flex flex-col items-center px-6 pb-5 pt-9">
+          <div className="team-dialog-emblem">
+            <span className="team-dialog-halo" aria-hidden="true" />
+            <div className="team-dialog-logo-ring">
+              <Image
+                src="/team-udbhav-badge.png"
+                alt="Team Udbhav"
+                width={72}
+                height={72}
+                className="h-[72px] w-[72px] object-cover"
+              />
+            </div>
+          </div>
 
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        variants={{
-          hidden: {},
-          visible: { transition: { staggerChildren: 0.06, delayChildren: 0.06 } },
-        }}
-        className="flex flex-col gap-2 px-4 pb-6 pt-4"
-      >
-        {TEAM_MEMBERS.map((member) => (
-          <motion.div
-            key={member.name}
-            variants={{
-              hidden: { opacity: 0, y: 8 },
-              visible: { opacity: 1, y: 0 },
-            }}
-            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <a
-              href={member.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="team-dialog-row"
-              style={{ "--member-color": member.color } as React.CSSProperties}
+          <h2 className="team-dialog-title mt-5">Team Udbhav</h2>
+          <p className="team-dialog-subtitle mt-2">The Architects of ResuMint</p>
+          <span className="team-dialog-rule" aria-hidden="true" />
+        </div>
+
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={{
+            hidden: {},
+            visible: { transition: { staggerChildren: 0.06, delayChildren: 0.08 } },
+          }}
+          role="list"
+          aria-label="Team Udbhav members"
+          className="team-dialog-list"
+        >
+          {TEAM_MEMBERS.map((member) => (
+            <motion.div
+              key={member.name}
+              role="listitem"
+              variants={{
+                hidden: { opacity: 0, y: 6 },
+                visible: { opacity: 1, y: 0 },
+              }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+              className="team-member-row"
             >
-              <span className="team-dialog-icon">
-                <member.icon size={16} strokeWidth={2} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="team-dialog-name block truncate text-sm font-semibold">
-                  {member.name}
-                </span>
-              </span>
-              <span className="team-dialog-linkedin-pill">
-                <LinkedInGlyph size={12} /> LinkedIn
-              </span>
-            </a>
-          </motion.div>
-        ))}
-      </motion.div>
+              <span className="team-member-name">{member.name}</span>
+              <a
+                href={member.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${member.name} on LinkedIn`}
+                className="team-member-link"
+              >
+                <LinkedInGlyph size={11} /> LinkedIn
+                <ArrowUpRight size={12} className="team-member-arrow" aria-hidden="true" />
+              </a>
+            </motion.div>
+          ))}
+        </motion.div>
+      </div>
     </Dialog>
   );
 }
