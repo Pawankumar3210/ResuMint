@@ -2,6 +2,7 @@
 
 import { forwardRef, useId } from "react";
 import type { InputHTMLAttributes } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -41,15 +42,33 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
           {...props}
         />
-        {error ? (
-          <p id={`${inputId}-error`} className="text-xs text-error">
-            {error}
-          </p>
-        ) : hint ? (
-          <p id={`${inputId}-hint`} className="text-xs text-foreground-secondary">
-            {hint}
-          </p>
-        ) : null}
+        <AnimatePresence initial={false} mode="wait">
+          {error ? (
+            <motion.p
+              key="error"
+              id={`${inputId}-error`}
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="overflow-hidden text-xs text-error"
+            >
+              {error}
+            </motion.p>
+          ) : hint ? (
+            <motion.p
+              key="hint"
+              id={`${inputId}-hint`}
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="overflow-hidden text-xs text-foreground-secondary"
+            >
+              {hint}
+            </motion.p>
+          ) : null}
+        </AnimatePresence>
       </div>
     );
   }

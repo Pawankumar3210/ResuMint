@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Chip } from "./chip";
 
 interface TagInputProps {
@@ -90,21 +90,40 @@ export function TagInput({
         </ul>
       )}
 
-      {visibleSuggestions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <span className="text-xs text-foreground-secondary">Suggestions:</span>
-          {visibleSuggestions.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => onAdd(s)}
-              className="rounded-chip border border-dashed border-glass-border px-2.5 py-1 text-xs text-foreground-secondary transition-colors hover:border-primary/50 hover:text-primary"
-            >
-              + {s}
-            </button>
-          ))}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {visibleSuggestions.length > 0 && (
+          <motion.div
+            key="suggestions"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              <span className="text-xs text-foreground-secondary">Suggestions:</span>
+              <AnimatePresence initial={false}>
+                {visibleSuggestions.map((s) => (
+                  <motion.button
+                    key={s}
+                    layout
+                    type="button"
+                    onClick={() => onAdd(s)}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    whileTap={{ scale: 0.95 }}
+                    className="rounded-chip border border-dashed border-glass-border px-2.5 py-1 text-xs text-foreground-secondary transition-colors hover:border-primary/50 hover:text-primary"
+                  >
+                    + {s}
+                  </motion.button>
+                ))}
+              </AnimatePresence>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

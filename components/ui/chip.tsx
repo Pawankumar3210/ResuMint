@@ -18,7 +18,7 @@ export function Chip({ label, onRemove }: { label: string; onRemove: () => void 
         type="button"
         onClick={onRemove}
         aria-label={`Remove ${label}`}
-        className="flex h-5 w-5 items-center justify-center rounded-full text-foreground-secondary transition-colors hover:bg-error/15 hover:text-error"
+        className="flex h-5 w-5 items-center justify-center rounded-full text-foreground-secondary transition-all hover:bg-error/15 hover:text-error motion-safe:active:scale-90"
       >
         <X size={12} strokeWidth={2} />
       </button>

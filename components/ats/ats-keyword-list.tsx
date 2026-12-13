@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -125,165 +126,201 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
         </p>
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="ats-pop rounded-card border border-glass-border bg-muted/20 px-4 py-8 text-center text-[13px] text-foreground-secondary">
-          No keywords match this filter.
-        </div>
-      ) : (
-        <ul
-          key={filter}
-          className="ats-stagger overflow-hidden rounded-card border border-glass-border"
-        >
-          {filtered.map((keyword) => {
-            const isExpanded = expandedId === keyword.id;
-            const canExpand = keyword.locations.length > 0 || !!keyword.jdSnippet;
-            const panelId = `ats-keyword-details-${keyword.id.replace(/[^a-z0-9-]/gi, "-")}`;
+      <AnimatePresence mode="wait" initial={false}>
+        {filtered.length === 0 ? (
+          <motion.div
+            key="empty"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="rounded-card border border-glass-border bg-muted/20 px-4 py-8 text-center text-[13px] text-foreground-secondary"
+          >
+            No keywords match this filter.
+          </motion.div>
+        ) : (
+          <motion.ul
+            key="list"
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-hidden rounded-card border border-glass-border"
+          >
+            <AnimatePresence initial={false}>
+              {filtered.map((keyword, index) => {
+                const isExpanded = expandedId === keyword.id;
+                const canExpand = keyword.locations.length > 0 || !!keyword.jdSnippet;
+                const panelId = `ats-keyword-details-${keyword.id.replace(/[^a-z0-9-]/gi, "-")}`;
 
-            return (
-              <li key={keyword.id} className="border-b border-glass-border last:border-b-0">
-                <button
-                  type="button"
-                  onClick={() => setExpandedId(isExpanded ? null : keyword.id)}
-                  aria-expanded={canExpand ? isExpanded : undefined}
-                  aria-controls={canExpand ? panelId : undefined}
-                  aria-label={`${isExpanded ? "Hide" : "Show"} details for ${keyword.label}`}
-                  disabled={!canExpand}
-                  className={cn(
-                    "group flex w-full items-start gap-3 px-3.5 py-3.5 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/35 sm:px-4",
-                    canExpand && "cursor-pointer hover:bg-muted/30",
-                    !canExpand && "cursor-default"
-                  )}
-                >
-                  <span className="mt-0.5 shrink-0">
-                    <KeywordStatusIcon keyword={keyword} />
-                  </span>
-
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-[13px] font-semibold text-foreground">
-                        {keyword.label}
-                      </span>
-                      <span
-                        className={cn(
-                          "rounded-chip border px-1.5 py-0.5 text-[10px] font-medium",
-                          PRIORITY_CLASSES[keyword.priority]
-                        )}
-                      >
-                        {PRIORITY_LABELS[keyword.priority]}
-                      </span>
-                      <AtsConfidenceBadge confidence={keyword.confidence} />
-                      <span className="text-[10px] text-foreground-secondary">
-                        {keyword.frequency} {keyword.frequency === 1 ? "mention" : "mentions"}
-                      </span>
-                    </span>
-
-                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-foreground-secondary">
-                      <span>{ATS_CATEGORY_LABELS[keyword.category]}</span>
-                      <span aria-hidden="true">·</span>
-                      <span
-                        className={cn(
-                          keyword.coverage === "strong" && "text-success",
-                          keyword.coverage === "supporting" && "text-primary",
-                          keyword.coverage === "skills" && "text-warning",
-                          keyword.coverage === "none" && "text-error"
-                        )}
-                      >
-                        {coverageLabel(keyword)}
-                      </span>
-                      {keyword.match === "related" && keyword.matchedAlias && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>Related: {keyword.matchedAlias}</span>
-                        </>
-                      )}
-                      {keyword.relatedSkills && keyword.relatedSkills.length > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-primary">
-                            Related in resume: {keyword.relatedSkills.join(", ")}
-                          </span>
-                        </>
-                      )}
-                    </span>
-                  </span>
-
-                  {canExpand && (
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-button text-foreground-secondary transition-colors group-hover:bg-muted group-hover:text-foreground">
-                      <ChevronDown
-                        size={15}
-                        className={cn("transition-transform duration-200", isExpanded && "rotate-180")}
-                      />
-                    </span>
-                  )}
-                </button>
-
-                {isExpanded && canExpand && (
-                  <div
-                    id={panelId}
-                    role="region"
-                    aria-label={`${keyword.label} details`}
-                    className="ats-detail border-t border-glass-border bg-muted/20 px-3.5 py-3 sm:px-4"
+                return (
+                  <motion.li
+                    key={keyword.id}
+                    layout
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 4 }}
+                    transition={{
+                      duration: 0.18,
+                      delay: Math.min(index * 0.02, 0.1),
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    className="overflow-hidden border-b border-glass-border last:border-b-0"
                   >
-                    {keyword.jdSnippet && (
-                      <p className="text-[12px] leading-relaxed text-foreground-secondary">
-                        <span className="font-semibold text-foreground">Job description: </span>
-                        “{keyword.jdSnippet}”
-                      </p>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId(isExpanded ? null : keyword.id)}
+                      aria-expanded={canExpand ? isExpanded : undefined}
+                      aria-controls={canExpand ? panelId : undefined}
+                      aria-label={`${isExpanded ? "Hide" : "Show"} details for ${keyword.label}`}
+                      disabled={!canExpand}
+                      className={cn(
+                        "group flex w-full items-start gap-3 px-3.5 py-3.5 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/35 active:bg-muted/50 sm:px-4",
+                        canExpand && "cursor-pointer hover:bg-muted/30",
+                        !canExpand && "cursor-default"
+                      )}
+                    >
+                      <span className="mt-0.5 shrink-0">
+                        <KeywordStatusIcon keyword={keyword} />
+                      </span>
 
-                    <p className="mt-2 text-[12px] leading-relaxed text-foreground-secondary">
-                      <span className="font-semibold text-foreground">Evidence confidence: </span>
-                      {ATS_CONFIDENCE_DESCRIPTIONS[keyword.confidence]}
-                    </p>
-
-                    {keyword.locations.length > 0 && (
-                      <ul className="mt-3 space-y-2">
-                        {keyword.locations.map((location, index) => (
-                          <li
-                            key={`${keyword.id}-${location.section}-${index}`}
-                            className="rounded-input border border-glass-border bg-popover/60 px-2.5 py-2"
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-[13px] font-semibold text-foreground">
+                            {keyword.label}
+                          </span>
+                          <span
+                            className={cn(
+                              "rounded-chip border px-1.5 py-0.5 text-[10px] font-medium",
+                              PRIORITY_CLASSES[keyword.priority]
+                            )}
                           >
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]">
-                              <span className="font-semibold text-foreground">
-                                {location.sectionLabel}
-                              </span>
-                              {location.entryLabel && (
-                                <>
-                                  <span aria-hidden="true" className="text-foreground-secondary">
-                                    ·
-                                  </span>
-                                  <span className="text-foreground-secondary">
-                                    {location.entryLabel}
-                                  </span>
-                                </>
-                              )}
-                              <span className="text-foreground-secondary">
-                                {location.match === "exact" ? "Exact wording" : "Related wording"}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-[12px] leading-relaxed text-foreground-secondary">
-                              {location.snippet}
-                            </p>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                            {PRIORITY_LABELS[keyword.priority]}
+                          </span>
+                          <AtsConfidenceBadge confidence={keyword.confidence} />
+                          <span className="text-[10px] text-foreground-secondary">
+                            {keyword.frequency} {keyword.frequency === 1 ? "mention" : "mentions"}
+                          </span>
+                        </span>
 
-                    {keyword.locations.length === 0 && (
-                      <p className="mt-2 text-[12px] leading-relaxed text-foreground-secondary">
-                        This keyword was not found anywhere in your resume.
-                        {keyword.relatedSkills && keyword.relatedSkills.length > 0
-                          ? ` Your resume does mention related skills: ${keyword.relatedSkills.join(", ")}. Only add ${keyword.label} if you have real experience with it.`
-                          : ""}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-foreground-secondary">
+                          <span>{ATS_CATEGORY_LABELS[keyword.category]}</span>
+                          <span aria-hidden="true">·</span>
+                          <span
+                            className={cn(
+                              keyword.coverage === "strong" && "text-success",
+                              keyword.coverage === "supporting" && "text-primary",
+                              keyword.coverage === "skills" && "text-warning",
+                              keyword.coverage === "none" && "text-error"
+                            )}
+                          >
+                            {coverageLabel(keyword)}
+                          </span>
+                          {keyword.match === "related" && keyword.matchedAlias && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>Related: {keyword.matchedAlias}</span>
+                            </>
+                          )}
+                          {keyword.relatedSkills && keyword.relatedSkills.length > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="text-primary">
+                                Related in resume: {keyword.relatedSkills.join(", ")}
+                              </span>
+                            </>
+                          )}
+                        </span>
+                      </span>
+
+                      {canExpand && (
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-button text-foreground-secondary transition-colors group-hover:bg-muted group-hover:text-foreground">
+                          <ChevronDown
+                            size={15}
+                            className={cn("transition-transform duration-200", isExpanded && "rotate-180")}
+                          />
+                        </span>
+                      )}
+                    </button>
+
+            <AnimatePresence initial={false} mode="popLayout">
+                      {isExpanded && canExpand && (
+                        <motion.div
+                          key="details"
+                          id={panelId}
+                          role="region"
+                          aria-label={`${keyword.label} details`}
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                          className="overflow-hidden border-t border-glass-border bg-muted/20"
+                        >
+                          <div className="px-3.5 py-3 sm:px-4">
+                            {keyword.jdSnippet && (
+                              <p className="text-[12px] leading-relaxed text-foreground-secondary">
+                                <span className="font-semibold text-foreground">Job description: </span>
+                                “{keyword.jdSnippet}”
+                              </p>
+                            )}
+
+                            <p className="mt-2 text-[12px] leading-relaxed text-foreground-secondary">
+                              <span className="font-semibold text-foreground">Evidence confidence: </span>
+                              {ATS_CONFIDENCE_DESCRIPTIONS[keyword.confidence]}
+                            </p>
+
+                            {keyword.locations.length > 0 && (
+                              <ul className="mt-3 space-y-2">
+                                {keyword.locations.map((location, index) => (
+                                  <li
+                                    key={`${keyword.id}-${location.section}-${index}`}
+                                    className="rounded-input border border-glass-border bg-popover/60 px-2.5 py-2"
+                                  >
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]">
+                                      <span className="font-semibold text-foreground">
+                                        {location.sectionLabel}
+                                      </span>
+                                      {location.entryLabel && (
+                                        <>
+                                          <span aria-hidden="true" className="text-foreground-secondary">
+                                            ·
+                                          </span>
+                                          <span className="text-foreground-secondary">
+                                            {location.entryLabel}
+                                          </span>
+                                        </>
+                                      )}
+                                      <span className="text-foreground-secondary">
+                                        {location.match === "exact" ? "Exact wording" : "Related wording"}
+                                      </span>
+                                    </div>
+                                    <p className="mt-1 text-[12px] leading-relaxed text-foreground-secondary">
+                                      {location.snippet}
+                                    </p>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+
+                            {keyword.locations.length === 0 && (
+                              <p className="mt-2 text-[12px] leading-relaxed text-foreground-secondary">
+                                This keyword was not found anywhere in your resume.
+                                {keyword.relatedSkills && keyword.relatedSkills.length > 0
+                                  ? ` Your resume does mention related skills: ${keyword.relatedSkills.join(", ")}. Only add ${keyword.label} if you have real experience with it.`
+                                  : ""}
+                              </p>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
