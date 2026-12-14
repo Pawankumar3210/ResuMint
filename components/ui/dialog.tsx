@@ -20,6 +20,9 @@ interface DialogProps {
   /** Extra classes for the full-screen overlay wrapper, e.g. a higher
    *  z-index when one dialog must open above another. */
   overlayClassName?: string;
+  /** Extra classes for the backdrop scrim itself, e.g. a lighter dim
+   *  when a nested dialog should keep its parent dialog visible. */
+  backdropClassName?: string;
   /** Skips the default solid panel skin + padding, so the caller can
    *  fully control the panel's appearance (e.g. a custom-branded card
    *  that should look the same regardless of the site's light/dark
@@ -40,6 +43,7 @@ export function Dialog({
   children,
   className,
   overlayClassName,
+  backdropClassName,
   unstyled = false,
   hideCloseButton = false,
 }: DialogProps) {
@@ -153,7 +157,7 @@ export function Dialog({
           transition={{ duration: 0.18, ease: "easeOut" }}
         >
           <div
-            className="absolute inset-0 bg-background/75 backdrop-blur-md"
+            className={cn("absolute inset-0 bg-background/75 backdrop-blur-md", backdropClassName)}
             onClick={onClose}
             aria-hidden="true"
           />
