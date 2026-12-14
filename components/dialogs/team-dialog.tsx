@@ -57,6 +57,7 @@ const SPECIAL_THANKS: TeamMember[] = [
   { name: "Prajwal A", linkedin: "https://www.linkedin.com/in/prajwal192006/" },
   { name: "Prajwal DH", linkedin: "https://www.linkedin.com/in/dhprajwal/" },
   { name: "PV Mahesh", linkedin: "https://www.linkedin.com/in/palla-venkata-mahesh/" },
+  { name: "Raghunandan GA", linkedin: "https://www.linkedin.com/in/raghunandan-g-a-a75a52376/" },
   { name: "Shreyas P", linkedin: "https://www.linkedin.com/in/shreyas--p/" },
 ];
 
