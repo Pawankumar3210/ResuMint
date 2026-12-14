@@ -9,6 +9,7 @@ export function Footer() {
 
   return (
     <footer className="relative mt-auto pt-14 pb-14 text-center">
+      <div aria-hidden="true" className="footer-dots" />
       <div className="relative mx-auto max-w-lg px-6">
         <p className="footer-neon-glow text-sm font-medium text-foreground">
           Built with Purpose. Preserved for Excellence.

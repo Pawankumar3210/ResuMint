@@ -482,6 +482,26 @@ body,
 /* Footer text treatments                                                 */
 /* ---------------------------------------------------------------------- */
 
+.footer-dots {
+  --footer-dot-color: color-mix(in srgb, var(--foreground) 14%, transparent);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    circle,
+    var(--footer-dot-color) 1px,
+    transparent 1.4px
+  );
+  background-size: 18px 18px;
+  background-position: center;
+  mask-image: linear-gradient(to bottom, transparent 0%, black 64%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 64%);
+}
+
+.light .footer-dots {
+  --footer-dot-color: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
 /* Layered neon-blue glow -- stacked shadows at increasing blur radii read
    as a real "neon tube" glow rather than a single soft shadow, with a
    slow breathing pulse so it feels lit rather than static. Dark mode
