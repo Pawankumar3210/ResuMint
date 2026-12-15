@@ -7,6 +7,8 @@ import type {
 import { APPLICATION_STAGES } from "@/types/application";
 
 export const APPLICATION_STORAGE_KEY = "resumint:applications:v1";
+export const MAX_APPLICATION_IMPORT_BYTES = 2 * 1024 * 1024;
+export const MAX_APPLICATION_IMPORT_ROWS = 5000;
 
 export const APPLICATION_STAGE_META: Record<
   ApplicationStage,
@@ -204,4 +206,211 @@ export function applicationsFilename(
   date = new Date()
 ): string {
   return `ResuMint_Applications_${date.toISOString().slice(0, 10)}.${extension}`;
+}
+
+function stripBom(value: string): string {
+  return value.charCodeAt(0) === 0xfeff ? value.slice(1) : value;
+}
+
+function stageFromImportValue(value: unknown): ApplicationStage {
+  const raw = text(value).trim().toLowerCase();
+  if (isApplicationStage(raw)) return raw;
+  return (
+    APPLICATION_STAGES.find(
+      (stage) => APPLICATION_STAGE_META[stage].label.toLowerCase() === raw
+    ) ?? "saved"
+  );
+}
+
+function draftFromImportedRecord(raw: Record<string, unknown>): JobApplicationDraft | null {
+  const company = text(raw.company).trim();
+  const role = text(raw.role).trim();
+  if (!company || !role) return null;
+
+  return {
+    company,
+    role,
+    stage: stageFromImportValue(raw.stage),
+    appliedAt: text(raw.appliedAt),
+    location: text(raw.location),
+    source: text(raw.source),
+    jobUrl: text(raw.jobUrl),
+    resumeId: text(raw.resumeId),
+    resumeName: text(raw.resumeName),
+    jobDescription: text(raw.jobDescription),
+    notes: text(raw.notes),
+    nextAction: text(raw.nextAction),
+    nextActionDate: text(raw.nextActionDate),
+  };
+}
+
+export function parseApplicationsJson(input: string): JobApplicationDraft[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stripBom(input));
+  } catch {
+    throw new Error("That file isn't valid JSON.");
+  }
+
+  let source: unknown[] | null = null;
+  if (Array.isArray(parsed)) {
+    source = parsed;
+  } else if (parsed && typeof parsed === "object") {
+    const record = parsed as Record<string, unknown>;
+    if (Array.isArray(record.applications)) source = record.applications;
+  }
+
+  if (!source) {
+    throw new Error("JSON must contain an applications list.");
+  }
+  if (source.length > MAX_APPLICATION_IMPORT_ROWS) {
+    throw new Error(`Import is limited to ${MAX_APPLICATION_IMPORT_ROWS} applications.`);
+  }
+
+  const drafts = source
+    .map((entry) =>
+      entry && typeof entry === "object"
+        ? draftFromImportedRecord(entry as Record<string, unknown>)
+        : null
+    )
+    .filter((draft): draft is JobApplicationDraft => draft !== null);
+
+  if (drafts.length === 0) {
+    throw new Error("No valid applications found. Each entry needs a company and role.");
+  }
+  return drafts;
+}
+
+function parseCsvRows(input: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let inQuotes = false;
+
+  for (let index = 0; index < input.length; index += 1) {
+    const char = input[index];
+    if (inQuotes) {
+      if (char === '"') {
+        if (input[index + 1] === '"') {
+          cell += '"';
+          index += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += char;
+      }
+      continue;
+    }
+
+    if (char === '"' && cell.length === 0) {
+      inQuotes = true;
+    } else if (char === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (char === "\n" || char === "\r") {
+      if (char === "\r" && input[index + 1] === "\n") index += 1;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += char;
+    }
+  }
+
+  if (inQuotes) throw new Error("That CSV file has an unclosed quote.");
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+const CSV_FIELD_BY_HEADER: Record<string, keyof JobApplicationDraft> = {
+  company: "company",
+  role: "role",
+  stage: "stage",
+  applieddate: "appliedAt",
+  location: "location",
+  source: "source",
+  joburl: "jobUrl",
+  resume: "resumeName",
+  resumename: "resumeName",
+  nextaction: "nextAction",
+  nextactiondate: "nextActionDate",
+  notes: "notes",
+  jobdescription: "jobDescription",
+};
+
+function normalizeHeader(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function unprotectCsvCell(value: string): string {
+  return /^'[=+\-@]/.test(value) ? value.slice(1) : value;
+}
+
+export function parseApplicationsCsv(input: string): JobApplicationDraft[] {
+  const rows = parseCsvRows(stripBom(input));
+  const headerIndex = rows.findIndex((row) => row.some((cell) => cell.trim() !== ""));
+  if (headerIndex === -1) throw new Error("That CSV file is empty.");
+
+  const header = rows[headerIndex].map(
+    (cell) => CSV_FIELD_BY_HEADER[normalizeHeader(cell)]
+  );
+  if (!header.includes("company") || !header.includes("role")) {
+    throw new Error("CSV needs Company and Role columns.");
+  }
+
+  const dataRows = rows
+    .slice(headerIndex + 1)
+    .filter((row) => row.some((cell) => cell.trim() !== ""));
+  if (dataRows.length > MAX_APPLICATION_IMPORT_ROWS) {
+    throw new Error(`Import is limited to ${MAX_APPLICATION_IMPORT_ROWS} applications.`);
+  }
+
+  const drafts: JobApplicationDraft[] = [];
+  for (const row of dataRows) {
+    const raw: Record<string, unknown> = {};
+    header.forEach((field, index) => {
+      if (field) raw[field] = unprotectCsvCell(row[index] ?? "");
+    });
+    const draft = draftFromImportedRecord(raw);
+    if (draft) drafts.push(draft);
+  }
+
+  if (drafts.length === 0) {
+    throw new Error("No valid applications found. Each row needs a company and role.");
+  }
+  return drafts;
+}
+
+export function parseApplicationsImport(input: string, fileName = ""): JobApplicationDraft[] {
+  const cleaned = stripBom(input);
+  if (!cleaned.trim()) throw new Error("That file is empty.");
+
+  const lowerName = fileName.trim().toLowerCase();
+  if (lowerName.endsWith(".json")) return parseApplicationsJson(cleaned);
+  if (lowerName.endsWith(".csv")) return parseApplicationsCsv(cleaned);
+
+  const firstChar = cleaned.trimStart()[0];
+  return firstChar === "{" || firstChar === "["
+    ? parseApplicationsJson(cleaned)
+    : parseApplicationsCsv(cleaned);
+}
+
+function keyPart(value: string): string {
+  return value.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+export function applicationImportKey(
+  application: Pick<JobApplicationDraft, "company" | "role" | "jobUrl" | "appliedAt">
+): string {
+  return [
+    keyPart(application.company),
+    keyPart(application.role),
+    keyPart(application.jobUrl),
+    keyPart(application.appliedAt),
+  ].join("|");
 }

@@ -714,3 +714,55 @@ test("application tracker saves, updates, exports, and restores records", async 
   await expect(page.getByText("Senior Frontend Engineer")).toBeVisible();
   await expect(page.getByText("Referred by Sam")).toBeVisible();
 });
+
+test("application tracker imports CSV and JSON files and skips duplicates", async ({ page }) => {
+  await waitForBuilder(page);
+  await page.getByRole("button", { name: "Open application tracker" }).click();
+  const tracker = page.getByRole("dialog", { name: "Application Tracker" });
+  const fileInput = tracker.getByLabel("Import applications file");
+  const csv = [
+    "Company,Role,Stage,Applied date,Source,Resume,Next action,Next action date,Notes,Job description",
+    '"Beta, Corp","Data Analyst","Interviewing","2026-01-03","Referral","My Resume","Follow up","2000-01-01","Met at fair","Analyze data"',
+    "Gamma,QA Engineer,Applied,2026-01-04,LinkedIn,,,,,",
+  ].join("\r\n");
+
+  await fileInput.setInputFiles({
+    name: "applications.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  await expect(page.getByText("Imported 2 applications.", { exact: true })).toBeVisible();
+  await expect(tracker.getByRole("article")).toHaveCount(2);
+  await expect(tracker.getByText("Beta, Corp")).toBeVisible();
+  await expect(tracker.getByText("1 due", { exact: true })).toBeVisible();
+
+  await fileInput.setInputFiles({
+    name: "applications.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv),
+  });
+  await expect(
+    page.getByText("Those applications are already in your tracker.", { exact: true })
+  ).toBeVisible();
+  await expect(tracker.getByRole("article")).toHaveCount(2);
+
+  await fileInput.setInputFiles({
+    name: "applications.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        applications: [
+          {
+            company: "Delta",
+            role: "Product Designer",
+            stage: "saved",
+            notes: "From JSON",
+          },
+        ],
+      })
+    ),
+  });
+  await expect(page.getByText("Imported 1 application.", { exact: true })).toBeVisible();
+  await expect(tracker.getByRole("article")).toHaveCount(3);
+  await expect(tracker.getByText("Delta")).toBeVisible();
+});

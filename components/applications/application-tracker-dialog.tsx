@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Briefcase,
   CalendarClock,
@@ -13,6 +13,7 @@ import {
   Search,
   ShieldCheck,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
@@ -33,9 +34,12 @@ import { APPLICATION_STAGES } from "@/types/application";
 import { downloadBlob } from "@/lib/download-file";
 import {
   APPLICATION_STAGE_META,
+  MAX_APPLICATION_IMPORT_BYTES,
+  applicationImportKey,
   applicationStats,
   applicationsFilename,
   applicationsToCsv,
+  parseApplicationsImport,
   serializeApplications,
 } from "@/utils/applications";
 import { cn } from "@/lib/utils";
@@ -95,11 +99,13 @@ function draftFromApplication(application: JobApplication): JobApplicationDraft 
 
 function ApplicationForm({
   initial,
+  initialDraft,
   activeResumeId,
   onCancel,
   onSave,
 }: {
   initial: JobApplication | null;
+  initialDraft?: Partial<JobApplicationDraft> | null;
   activeResumeId: string;
   onCancel: () => void;
   onSave: (draft: JobApplicationDraft) => void;
@@ -107,7 +113,9 @@ function ApplicationForm({
   const { resumes } = useResume();
   const { targets } = useAtsTargets();
   const [draft, setDraft] = useState<JobApplicationDraft>(() =>
-    initial ? draftFromApplication(initial) : blankDraft(activeResumeId)
+    initial
+      ? draftFromApplication(initial)
+      : { ...blankDraft(activeResumeId), ...(initialDraft ?? {}) }
   );
   const [companyError, setCompanyError] = useState("");
   const [roleError, setRoleError] = useState("");
@@ -350,23 +358,30 @@ function ApplicationForm({
 export function ApplicationTrackerDialog({
   open,
   onClose,
+  initialDraft,
 }: {
   open: boolean;
   onClose: () => void;
+  initialDraft?: Partial<JobApplicationDraft> | null;
 }) {
   const {
     applications,
     hydrated,
     storageError,
     addApplication,
+    addApplications,
     updateApplication,
     removeApplication,
   } = useApplications();
   const { activeResumeId } = useResume();
   const { showToast } = useToast();
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   const [view, setView] = useState<"list" | "form">("list");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [seed, setSeed] = useState<Partial<JobApplicationDraft> | null>(
+    initialDraft ?? null
+  );
   const [query, setQuery] = useState("");
   const [stageFilter, setStageFilter] = useState<ApplicationStage | "all">("all");
   const [deleteTarget, setDeleteTarget] = useState<JobApplication | null>(null);
@@ -375,13 +390,34 @@ export function ApplicationTrackerDialog({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setView("list");
+      setView(initialDraft ? "form" : "list");
       setEditingId(null);
+      setSeed(initialDraft ?? null);
       setQuery("");
       setStageFilter("all");
       setDeleteTarget(null);
+    } else {
+      setSeed(null);
     }
   }
+
+  const startEditing = (application: JobApplication) => {
+    setEditingId(application.id);
+    setSeed(null);
+    setView("form");
+  };
+
+  const startNew = (nextSeed: Partial<JobApplicationDraft> | null = null) => {
+    setEditingId(null);
+    setSeed(nextSeed);
+    setView("form");
+  };
+
+  const finishForm = () => {
+    setView("list");
+    setEditingId(null);
+    setSeed(null);
+  };
 
   const editing =
     applications.find((application) => application.id === editingId) ?? null;
@@ -414,8 +450,49 @@ export function ApplicationTrackerDialog({
       addApplication(draft);
       showToast("Application added to your tracker.", "success");
     }
-    setView("list");
-    setEditingId(null);
+    finishForm();
+  };
+
+  const handleImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (file.size > MAX_APPLICATION_IMPORT_BYTES) {
+      showToast("That import file is too large. Use a file under 2 MB.", "error");
+      return;
+    }
+
+    try {
+      const drafts = parseApplicationsImport(await file.text(), file.name);
+      const seen = new Set(applications.map(applicationImportKey));
+      const fresh = drafts.filter((draft) => {
+        const key = applicationImportKey(draft);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+
+      if (fresh.length === 0) {
+        showToast("Those applications are already in your tracker.", "error");
+        return;
+      }
+
+      addApplications(fresh);
+      const skipped = drafts.length - fresh.length;
+      const importedLabel = fresh.length === 1 ? "application" : "applications";
+      showToast(
+        skipped > 0
+          ? `Imported ${fresh.length} ${importedLabel} and skipped ${skipped} duplicate${skipped === 1 ? "" : "s"}.`
+          : `Imported ${fresh.length} ${importedLabel}.`,
+        "success"
+      );
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Couldn't import that file.",
+        "error"
+      );
+    }
   };
 
   const handleExportCsv = () => {
@@ -481,31 +558,43 @@ export function ApplicationTrackerDialog({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
           {view === "form" ? (
             <ApplicationForm
-              key={editingId ?? "new"}
+              key={editingId ?? (seed ? "new-seeded" : "new")}
               initial={editing}
+              initialDraft={seed}
               activeResumeId={activeResumeId}
-              onCancel={() => {
-                setView("list");
-                setEditingId(null);
-              }}
+              onCancel={finishForm}
               onSave={handleSave}
             />
           ) : (
             <div className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
-                  { label: "Total", value: stats.total },
-                  { label: "Active", value: stats.active },
-                  { label: "Interviews", value: stats.interviewing },
-                  { label: "Offers", value: stats.offers },
+                  { label: "Total", value: stats.total, badge: undefined },
+                  {
+                    label: "Active",
+                    value: stats.active,
+                    badge:
+                      stats.followUpsDue > 0
+                        ? `${stats.followUpsDue} due`
+                        : undefined,
+                  },
+                  { label: "Interviews", value: stats.interviewing, badge: undefined },
+                  { label: "Offers", value: stats.offers, badge: undefined },
                 ].map((stat) => (
                   <div
                     key={stat.label}
                     className="rounded-card border border-glass-border bg-muted/20 px-3 py-2.5"
                   >
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-foreground-secondary">
-                      {stat.label}
-                    </p>
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-foreground-secondary">
+                        {stat.label}
+                      </p>
+                      {stat.badge && (
+                        <span className="rounded-chip border border-warning/25 bg-warning/10 px-1.5 py-0.5 text-[9px] font-semibold leading-none text-warning">
+                          {stat.badge}
+                        </span>
+                      )}
+                    </div>
                     <p className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">
                       {stat.value}
                     </p>
@@ -536,6 +625,23 @@ export function ApplicationTrackerDialog({
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={importInputRef}
+                    type="file"
+                    accept=".json,.csv,application/json,text/csv"
+                    aria-label="Import applications file"
+                    className="hidden"
+                    onChange={handleImportFile}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => importInputRef.current?.click()}
+                    title="Import applications from a ResuMint JSON or CSV export"
+                  >
+                    <Upload size={13} /> Import
+                  </Button>
                   <Button
                     type="button"
                     variant="ghost"
@@ -559,10 +665,7 @@ export function ApplicationTrackerDialog({
                   <Button
                     type="button"
                     size="sm"
-                    onClick={() => {
-                      setEditingId(null);
-                      setView("form");
-                    }}
+                    onClick={() => startNew()}
                   >
                     <Plus size={14} /> Add application
                   </Button>
@@ -631,7 +734,7 @@ export function ApplicationTrackerDialog({
                       : "Try another stage or clear the search."}
                   </p>
                   {applications.length === 0 && (
-                    <Button size="sm" onClick={() => setView("form")}>
+                    <Button size="sm" onClick={() => startNew()}>
                       <Plus size={14} /> Add application
                     </Button>
                   )}
@@ -641,84 +744,82 @@ export function ApplicationTrackerDialog({
                   {filtered.map((application) => (
                     <li key={application.id}>
                       <article className="rounded-card border border-glass-border bg-muted/10 p-3.5 sm:p-4">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="truncate text-[15px] font-semibold text-foreground">
-                                {application.company}
-                              </h3>
-                              <span
-                                className={cn(
-                                  "rounded-chip border px-2 py-0.5 text-[10px] font-medium",
-                                  STAGE_BADGE[application.stage]
-                                )}
-                              >
-                                {APPLICATION_STAGE_META[application.stage].label}
+                        <div className="flex items-start gap-2">
+                          <button
+                            type="button"
+                            onClick={() => startEditing(application)}
+                            aria-label={`Edit ${application.company} ${application.role}`}
+                            className="group flex min-w-0 flex-1 items-start justify-between gap-3 rounded-button text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                          >
+                            <span className="block min-w-0">
+                              <span className="flex flex-wrap items-center gap-2">
+                                <span className="truncate text-[15px] font-semibold text-foreground transition-colors group-hover:text-primary">
+                                  {application.company}
+                                </span>
+                                <span
+                                  className={cn(
+                                    "rounded-chip border px-2 py-0.5 text-[10px] font-medium",
+                                    STAGE_BADGE[application.stage]
+                                  )}
+                                >
+                                  {APPLICATION_STAGE_META[application.stage].label}
+                                </span>
                               </span>
-                            </div>
-                            <p className="mt-0.5 text-sm text-foreground-secondary">
-                              {application.role}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingId(application.id);
-                                setView("form");
-                              }}
-                              aria-label={`Edit ${application.company} ${application.role}`}
-                              className="flex h-8 w-8 items-center justify-center rounded-button text-foreground-secondary transition-colors hover:bg-muted hover:text-foreground"
+                              <span className="mt-0.5 block text-sm text-foreground-secondary">
+                                {application.role}
+                              </span>
+                              <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-foreground-secondary">
+                                {application.appliedAt && (
+                                  <span>Applied {application.appliedAt}</span>
+                                )}
+                                {application.source && <span>{application.source}</span>}
+                                {application.location && <span>{application.location}</span>}
+                                {application.resumeName && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <Link2 size={10} /> {application.resumeName}
+                                  </span>
+                                )}
+                                {application.nextActionDate && (
+                                  <span
+                                    className={cn(
+                                      "inline-flex items-center gap-1 font-medium",
+                                      application.nextActionDate <=
+                                        new Date().toISOString().slice(0, 10) &&
+                                        (application.stage === "saved" ||
+                                          application.stage === "applied" ||
+                                          application.stage === "interviewing")
+                                        ? "text-warning"
+                                        : ""
+                                    )}
+                                  >
+                                    <CalendarClock size={10} />
+                                    {application.nextAction || "Follow up"} ·{" "}
+                                    {application.nextActionDate}
+                                  </span>
+                                )}
+                              </span>
+                              {application.notes && (
+                                <span className="mt-2 line-clamp-2 block text-xs leading-relaxed text-foreground-secondary">
+                                  {application.notes}
+                                </span>
+                              )}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-button text-foreground-secondary transition-colors group-hover:bg-muted group-hover:text-foreground"
                             >
                               <Pencil size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget(application)}
-                              aria-label={`Delete ${application.company} ${application.role}`}
-                              className="flex h-8 w-8 items-center justify-center rounded-button text-foreground-secondary transition-colors hover:bg-error/10 hover:text-error"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-foreground-secondary">
-                          {application.appliedAt && (
-                            <span>Applied {application.appliedAt}</span>
-                          )}
-                          {application.source && <span>{application.source}</span>}
-                          {application.location && <span>{application.location}</span>}
-                          {application.resumeName && (
-                            <span className="inline-flex items-center gap-1">
-                              <Link2 size={10} /> {application.resumeName}
                             </span>
-                          )}
-                          {application.nextActionDate && (
-                            <span
-                              className={cn(
-                                "inline-flex items-center gap-1 font-medium",
-                                application.nextActionDate <=
-                                  new Date().toISOString().slice(0, 10) &&
-                                  (application.stage === "saved" ||
-                                    application.stage === "applied" ||
-                                    application.stage === "interviewing")
-                                  ? "text-warning"
-                                  : ""
-                              )}
-                            >
-                              <CalendarClock size={10} />
-                              {application.nextAction || "Follow up"} ·{" "}
-                              {application.nextActionDate}
-                            </span>
-                          )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(application)}
+                            aria-label={`Delete ${application.company} ${application.role}`}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-button text-foreground-secondary transition-colors hover:bg-error/10 hover:text-error"
+                          >
+                            <Trash2 size={14} />
+                          </button>
                         </div>
-
-                        {application.notes && (
-                          <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-foreground-secondary">
-                            {application.notes}
-                          </p>
-                        )}
 
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           <label

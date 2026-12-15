@@ -8,10 +8,14 @@ const jiti = createJiti(import.meta.url, { alias: { "@": root } });
 const load = (file) => jiti.import(path.join(root, file));
 
 const {
+  applicationImportKey,
   applicationStats,
   applicationsToCsv,
   createApplicationRecord,
   migrateApplicationStore,
+  parseApplicationsCsv,
+  parseApplicationsImport,
+  parseApplicationsJson,
   serializeApplications,
 } = await load("utils/applications.ts");
 
@@ -105,4 +109,98 @@ test("JSON export is versioned and contains every application", () => {
   assert.equal(parsed.version, 1);
   assert.equal(parsed.count, 1);
   assert.equal(parsed.applications[0].id, "app-1");
+});
+
+test("JSON export round-trips through the importer", () => {
+  const record = createApplicationRecord(
+    draft({ stage: "interviewing", nextActionDate: "2026-02-01" }),
+    "app-1"
+  );
+  const drafts = parseApplicationsImport(
+    serializeApplications([record]),
+    "ResuMint_Applications_2026-01-01.json"
+  );
+
+  assert.equal(drafts.length, 1);
+  assert.equal(drafts[0].company, "Acme");
+  assert.equal(drafts[0].role, "Frontend Engineer");
+  assert.equal(drafts[0].stage, "interviewing");
+  assert.equal(drafts[0].nextActionDate, "2026-02-01");
+  assert.equal("id" in drafts[0], false);
+});
+
+test("JSON import accepts an array and skips incomplete entries", () => {
+  const drafts = parseApplicationsJson(
+    JSON.stringify([
+      { company: "Beta", role: "Designer", stage: "Applied" },
+      { company: "Missing role" },
+      null,
+    ])
+  );
+
+  assert.equal(drafts.length, 1);
+  assert.equal(drafts[0].company, "Beta");
+  assert.equal(drafts[0].stage, "applied");
+});
+
+test("CSV import handles BOM, quoted fields, and exported formula protection", () => {
+  const original = createApplicationRecord(
+    draft({
+      company: "=HYPERLINK(\"https://bad\")",
+      role: "Engineer, \"Platform\"",
+      stage: "interviewing",
+      notes: "line one\nline two",
+    }),
+    "app-1"
+  );
+  const csv = `\uFEFF${applicationsToCsv([original])}\r\n`;
+  const drafts = parseApplicationsImport(csv, "applications.csv");
+
+  assert.equal(drafts.length, 1);
+  assert.equal(drafts[0].company, '=HYPERLINK("https://bad")');
+  assert.equal(drafts[0].role, 'Engineer, "Platform"');
+  assert.equal(drafts[0].stage, "interviewing");
+  assert.equal(drafts[0].notes, "line one\nline two");
+  assert.equal(drafts[0].jobDescription, "Build accessible interfaces");
+});
+
+test("CSV import supports stage labels and skips rows without a company or role", () => {
+  const drafts = parseApplicationsCsv(
+    [
+      "Company,Role,Stage,Next action date",
+      "Gamma,Analyst,Interviewing,2026-03-04",
+      ",No company,Applied,",
+      "Delta,,Applied,",
+    ].join("\n")
+  );
+
+  assert.equal(drafts.length, 1);
+  assert.equal(drafts[0].company, "Gamma");
+  assert.equal(drafts[0].stage, "interviewing");
+  assert.equal(drafts[0].nextActionDate, "2026-03-04");
+});
+
+test("import helpers reject empty, malformed, and unsupported files", () => {
+  assert.throws(() => parseApplicationsImport("   ", "empty.json"), /empty/i);
+  assert.throws(() => parseApplicationsImport("{bad", "bad.json"), /valid JSON/i);
+  assert.throws(() => parseApplicationsJson('{"applications":[]}'), /No valid/i);
+  assert.throws(() => parseApplicationsCsv("Name,Role\nAcme,Engineer"), /Company and Role/i);
+  assert.throws(() => parseApplicationsCsv('Company,Role\n"Acme,Engineer'), /unclosed quote/i);
+});
+
+test("import duplicate keys ignore case and extra whitespace", () => {
+  const first = draft({
+    company: "  Acme  Corp ",
+    role: " Frontend   Engineer ",
+    jobUrl: "https://EXAMPLE.com/job",
+    appliedAt: "2026-01-02",
+  });
+  const second = draft({
+    company: "acme corp",
+    role: "frontend engineer",
+    jobUrl: "https://example.com/job",
+    appliedAt: "2026-01-02",
+  });
+
+  assert.equal(applicationImportKey(first), applicationImportKey(second));
 });

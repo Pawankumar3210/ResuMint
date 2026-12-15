@@ -47,6 +47,25 @@ export function useApplications() {
     [setValue]
   );
 
+  const addApplications = useCallback(
+    (drafts: JobApplicationDraft[]) => {
+      if (drafts.length === 0) return [];
+      const now = Date.now();
+      const applications = drafts.map((draft) =>
+        createApplicationRecord(draft, createId(), now)
+      );
+      setValue((previous) => ({
+        version: 1,
+        applications: sortApplications([
+          ...applications,
+          ...previous.applications,
+        ]),
+      }));
+      return applications;
+    },
+    [setValue]
+  );
+
   const updateApplication = useCallback(
     (id: string, patch: Partial<JobApplicationDraft>) => {
       setValue((previous) => ({
@@ -92,6 +111,7 @@ export function useApplications() {
     hydrated,
     storageError,
     addApplication,
+    addApplications,
     updateApplication,
     removeApplication,
   } as const;
