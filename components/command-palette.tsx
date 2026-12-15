@@ -77,6 +77,13 @@ export function CommandPalette() {
         run: () => getActions().openAtsInsights?.(),
       },
       {
+        id: "application-tracker",
+        label: "Open Application Tracker",
+        icon: Briefcase,
+        group: "Actions",
+        run: () => getActions().openApplicationTracker?.(),
+      },
+      {
         id: "switch-template-toggle",
         label: `Switch Template to ${resume.template === "modern" ? "Classic" : "Modern"}`,
         icon: Columns2,

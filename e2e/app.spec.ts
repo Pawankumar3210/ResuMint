@@ -629,3 +629,43 @@ test("a second tab warns before overwriting resume changes", async ({ page, cont
   await expect(page.getByLabel("Full Name")).toHaveValue("From Tab One");
   await otherTab.close();
 });
+
+test("application tracker saves, updates, exports, and restores records", async ({ page }) => {
+  await waitForBuilder(page);
+  await page.getByRole("button", { name: "Open application tracker" }).click();
+  const tracker = page.getByRole("dialog", { name: "Application Tracker" });
+  await expect(tracker).toBeVisible();
+
+  await tracker.getByRole("button", { name: "Add application" }).first().click();
+  await tracker.getByLabel("Company").fill("Acme");
+  await tracker.getByLabel("Role").fill("Frontend Engineer");
+  await tracker.getByLabel("Stage").selectOption({ label: "Applied — Application submitted" });
+  await tracker.getByLabel("Applied date").fill("2026-01-02");
+  await tracker.getByLabel("Source").fill("Referral");
+  await tracker.getByLabel("Notes").fill("Referred by Sam");
+  await tracker.getByRole("button", { name: "Add application" }).click();
+
+  await expect(tracker.getByText("Acme")).toBeVisible();
+  await expect(tracker.getByText("Frontend Engineer")).toBeVisible();
+  await expect(tracker.getByText("Referral")).toBeVisible();
+
+  await tracker.getByRole("button", { name: "Edit Acme Frontend Engineer" }).click();
+  await tracker.getByLabel("Role").fill("Senior Frontend Engineer");
+  await tracker.getByRole("button", { name: "Save changes" }).click();
+  await expect(tracker.getByText("Senior Frontend Engineer")).toBeVisible();
+
+  await tracker.getByLabel("Stage").selectOption("interviewing");
+  await expect(tracker.getByLabel("Stage")).toHaveValue("interviewing");
+
+  const downloadPromise = page.waitForEvent("download");
+  await tracker.getByRole("button", { name: "CSV", exact: true }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/ResuMint_Applications_.*\.csv/);
+
+  await tracker.getByRole("button", { name: "Close application tracker" }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Resume Builder" })).toBeVisible();
+  await page.getByRole("button", { name: "Open application tracker" }).click();
+  await expect(page.getByText("Senior Frontend Engineer")).toBeVisible();
+  await expect(page.getByText("Referred by Sam")).toBeVisible();
+});

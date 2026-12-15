@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
+  Briefcase,
   CloudOff,
   Download,
   HardDrive,
@@ -20,6 +21,7 @@ import { ConfettiBurst } from "@/components/ui/confetti-burst";
 import { AtsInsightsDialog } from "@/components/ats/ats-insights-dialog";
 import { ImportResumeDialog } from "@/components/dialogs/import-resume-dialog";
 import { ResumeSwitcher } from "@/components/builder/resume-switcher";
+import { ApplicationTrackerDialog } from "@/components/applications/application-tracker-dialog";
 
 export function BuilderHeader() {
   const { percentage } = useCompletion();
@@ -34,12 +36,14 @@ export function BuilderHeader() {
   } = useResume();
   const [importOpen, setImportOpen] = useState(false);
   const [atsInsightsOpen, setAtsInsightsOpen] = useState(false);
+  const [applicationsOpen, setApplicationsOpen] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const { showToast } = useToast();
   const previousPercentage = useRef<number | null>(null);
 
   useRegisterAppAction("openImportDialog", () => setImportOpen(true));
   useRegisterAppAction("openAtsInsights", () => setAtsInsightsOpen(true));
+  useRegisterAppAction("openApplicationTracker", () => setApplicationsOpen(true));
 
   const handleBackup = () => {
     try {
@@ -94,6 +98,16 @@ export function BuilderHeader() {
             <ScanSearch size={15} className="sm:h-4 sm:w-4" />
             <span className="hidden sm:inline">ATS Insights</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setApplicationsOpen(true)}
+            aria-label="Open application tracker"
+            title="Track job applications and follow-ups"
+            className="flex shrink-0 items-center gap-1.5 rounded-button border border-glass-border px-2 py-2 text-sm font-medium text-foreground-secondary transition-all duration-200 hover:border-primary/35 hover:bg-primary/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 motion-safe:active:scale-95 sm:px-3"
+          >
+            <Briefcase size={15} />
+            <span className="hidden lg:inline">Applications</span>
+          </button>
           <ResumeSwitcher />
           <button
             type="button"
@@ -101,7 +115,8 @@ export function BuilderHeader() {
             aria-label="Import resume"
             className="flex shrink-0 items-center gap-1.5 rounded-button px-3 py-1.5 text-xs font-medium text-foreground-secondary transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-95"
           >
-            <Upload size={13} /> Import Resume
+            <Upload size={13} />
+            <span className="hidden sm:inline">Import Resume</span>
           </button>
         </div>
       </div>
@@ -184,6 +199,10 @@ export function BuilderHeader() {
       <AtsInsightsDialog
         open={atsInsightsOpen}
         onClose={() => setAtsInsightsOpen(false)}
+      />
+      <ApplicationTrackerDialog
+        open={applicationsOpen}
+        onClose={() => setApplicationsOpen(false)}
       />
     </div>
   );

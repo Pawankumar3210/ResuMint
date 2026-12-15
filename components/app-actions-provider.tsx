@@ -7,6 +7,7 @@ export interface AppActions {
   openDownloadDialog?: () => void;
   openImportDialog?: () => void;
   openAtsInsights?: () => void;
+  openApplicationTracker?: () => void;
   requestClearResume?: () => void;
   loadDemoResume?: () => void;
   jumpToSection?: (id: SectionId) => void;
