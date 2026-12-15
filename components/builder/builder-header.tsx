@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { CloudOff, Download, HardDrive, ScanSearch, Upload } from "lucide-react";
+import {
+  CloudOff,
+  Download,
+  HardDrive,
+  RefreshCw,
+  ScanSearch,
+  Upload,
+} from "lucide-react";
 import { useCompletion } from "@/hooks/use-completion";
 import { useResume } from "@/hooks/use-resume";
 import { useRegisterAppAction } from "@/hooks/use-app-actions";
@@ -16,7 +23,15 @@ import { ResumeSwitcher } from "@/components/builder/resume-switcher";
 
 export function BuilderHeader() {
   const { percentage } = useCompletion();
-  const { hydrated, resumes, storageError, downloadBackup } = useResume();
+  const {
+    hydrated,
+    resumes,
+    storageError,
+    downloadBackup,
+    externalResumeUpdate,
+    loadExternalResumeUpdate,
+    keepLocalResumeVersion,
+  } = useResume();
   const [importOpen, setImportOpen] = useState(false);
   const [atsInsightsOpen, setAtsInsightsOpen] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
@@ -101,7 +116,46 @@ export function BuilderHeader() {
       </div>
 
       <div aria-live="polite" className="min-h-4">
-        {storageError ? (
+        {externalResumeUpdate ? (
+          <div
+            role="alert"
+            className="flex flex-col gap-2 rounded-input border border-warning/35 bg-warning/10 px-3 py-2.5 text-[11px] text-foreground sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span className="flex items-start gap-1.5">
+              <RefreshCw size={12} className="mt-0.5 shrink-0 text-warning" />
+              <span>
+                Another tab saved{" "}
+                <strong className="font-semibold">
+                  {externalResumeUpdate.changedResumes.length > 0
+                    ? externalResumeUpdate.changedResumes.map((resume) => resume.name).join(", ")
+                    : "your resumes"}
+                </strong>. Choose which version to keep before editing again.
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1.5 pl-4 sm:pl-0">
+              <button
+                type="button"
+                onClick={() => {
+                  keepLocalResumeVersion();
+                  showToast("This tab's version was kept.", "success");
+                }}
+                className="rounded-button px-2 py-1 font-medium text-foreground-secondary underline underline-offset-2 transition-colors hover:bg-muted hover:text-foreground"
+              >
+                Keep this tab
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  loadExternalResumeUpdate();
+                  showToast("Loaded the other tab's latest changes.", "success");
+                }}
+                className="rounded-button border border-warning/40 bg-warning/10 px-2 py-1 font-semibold text-warning transition-colors hover:bg-warning/20"
+              >
+                Load other tab
+              </button>
+            </span>
+          </div>
+        ) : storageError ? (
           <div
             role="alert"
             className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-error"

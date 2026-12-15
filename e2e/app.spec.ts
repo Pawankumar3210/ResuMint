@@ -607,3 +607,25 @@ test("ATS checks and keyword rows expose quick fixes and remember the open secti
     )
     .toBe(true);
 });
+
+test("a second tab warns before overwriting resume changes", async ({ page, context }) => {
+  const otherTab = await context.newPage();
+  await waitForBuilder(page);
+  await waitForBuilder(otherTab);
+
+  await page.getByLabel("Full Name").fill("From Tab One");
+  const conflict = otherTab.getByRole("alert").filter({ hasText: "Another tab saved" });
+  await expect(conflict).toBeVisible();
+  await conflict.getByRole("button", { name: "Load other tab" }).click();
+
+  await expect(otherTab.getByLabel("Full Name")).toHaveValue("From Tab One");
+
+  await otherTab.getByLabel("Full Name").fill("From Tab Two");
+  const secondConflict = page.getByRole("alert").filter({ hasText: "Another tab saved" });
+  await expect(secondConflict).toBeVisible();
+  await secondConflict.getByRole("button", { name: "Keep this tab" }).click();
+  await expect(page.getByLabel("Full Name")).toHaveValue("From Tab One");
+  await page.reload();
+  await expect(page.getByLabel("Full Name")).toHaveValue("From Tab One");
+  await otherTab.close();
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useMemo, useRef } from "react";
+import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   Resume,
   PersonalDetails,
@@ -23,11 +23,22 @@ import type {
 } from "@/types/resume";
 import { ExperienceType } from "@/types/resume";
 import type { SavedResume, ResumeStore } from "@/types/resume-store";
-import { EMPTY_RESUME, DEFAULT_RESUME_STORE, migrateResumeStore } from "@/constants/resume-defaults";
+import {
+  EMPTY_RESUME,
+  DEFAULT_RESUME_STORE,
+  migrateResumeStore,
+  normalizeResumeStore,
+} from "@/constants/resume-defaults";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { createId } from "@/lib/id";
 import { buildUniqueResumeName } from "@/utils/resumeNames";
 import { downloadResumeBackup } from "@/utils/resumeBackup";
+
+export interface ExternalResumeUpdate {
+  store: ResumeStore;
+  changedResumes: { id: string; name: string }[];
+  receivedAt: number;
+}
 
 export interface ResumeContextValue {
   resume: Resume;
@@ -48,6 +59,12 @@ export interface ResumeContextValue {
   downloadBackup: () => string;
   restoreBackup: (store: ResumeStore) => void;
   storageError: boolean;
+
+  /** Set when another tab writes the shared resume store. Resolving it
+   *  explicitly prevents two tabs from silently overwriting each other. */
+  externalResumeUpdate: ExternalResumeUpdate | null;
+  loadExternalResumeUpdate: () => void;
+  keepLocalResumeVersion: () => void;
 
   updatePersonal: (patch: Partial<PersonalDetails>) => void;
   updateSummary: (patch: Partial<ProfessionalSummary>) => void;
@@ -147,6 +164,70 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
     () => store.resumes.find((r) => r.id === activeResumeId)?.data ?? EMPTY_RESUME,
     [store, activeResumeId]
   );
+
+  const [externalResumeUpdate, setExternalResumeUpdate] =
+    useState<ExternalResumeUpdate | null>(null);
+  const storeRef = useRef(store);
+
+  useEffect(() => {
+    storeRef.current = store;
+  }, [store]);
+
+  // Cross-tab writes to the resume store are held as a conflict until the
+  // person explicitly chooses which tab's version to keep. Applying them
+  // automatically would silently discard typing in this tab.
+  useEffect(() => {
+    if (!hydrated) return;
+
+    function handleStorage(event: StorageEvent) {
+      if (event.storageArea !== window.localStorage || event.key !== STORAGE_KEY) {
+        return;
+      }
+      if (!event.newValue) return;
+
+      const incoming = normalizeResumeStore(
+        (() => {
+          try {
+            return JSON.parse(event.newValue);
+          } catch {
+            return null;
+          }
+        })()
+      );
+      if (!incoming) return;
+      if (JSON.stringify(incoming) === JSON.stringify(storeRef.current)) return;
+
+      const currentById = new Map(
+        storeRef.current.resumes.map((saved) => [saved.id, saved])
+      );
+      const changedResumes = incoming.resumes
+        .filter((saved) => {
+          const current = currentById.get(saved.id);
+          return (
+            !current ||
+            current.name !== saved.name ||
+            JSON.stringify(current.data) !== JSON.stringify(saved.data)
+          );
+        })
+        .map((saved) => ({ id: saved.id, name: saved.name }));
+
+      if (
+        changedResumes.length === 0 &&
+        incoming.activeId === storeRef.current.activeId
+      ) {
+        return;
+      }
+
+      setExternalResumeUpdate({
+        store: incoming,
+        changedResumes,
+        receivedAt: Date.now(),
+      });
+    }
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [hydrated]);
 
   // Session-only undo/redo history (not persisted -- a fresh page load
   // starts with a clean history, which matches how most editors behave),
@@ -460,10 +541,29 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
     (nextStore: ResumeStore) => {
       historyRef.current.clear();
       lastPushRef.current.clear();
+      setExternalResumeUpdate(null);
       setStoreRaw(nextStore);
     },
     [setStoreRaw]
   );
+
+  const loadExternalResumeUpdate = useCallback(() => {
+    if (!externalResumeUpdate) return;
+    setStoreRaw(externalResumeUpdate.store);
+    setExternalResumeUpdate(null);
+  }, [externalResumeUpdate, setStoreRaw]);
+
+  const keepLocalResumeVersion = useCallback(() => {
+    if (!externalResumeUpdate) return;
+
+    // Rewrite this tab's store so the other tab sees this choice rather
+    // than continuing to think its version is the saved one.
+    setStoreRaw((previous) => ({
+      resumes: previous.resumes.map((saved) => ({ ...saved })),
+      activeId: previous.activeId,
+    }));
+    setExternalResumeUpdate(null);
+  }, [externalResumeUpdate, setStoreRaw]);
 
   const value = useMemo<ResumeContextValue>(
     () => ({
@@ -481,6 +581,10 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       downloadBackup,
       restoreBackup,
       storageError,
+
+      externalResumeUpdate,
+      loadExternalResumeUpdate,
+      keepLocalResumeVersion,
 
       updatePersonal: (patch) => patchField("personal", patch),
       updateSummary: (patch) => patchField("summary", patch),
@@ -705,6 +809,9 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       downloadBackup,
       restoreBackup,
       storageError,
+      externalResumeUpdate,
+      loadExternalResumeUpdate,
+      keepLocalResumeVersion,
       patchField,
       addEntry,
       updateEntry,
