@@ -55,8 +55,8 @@ export function ImportResumeDialog({ open, onClose }: { open: boolean; onClose: 
     <Dialog open={open} onClose={handleClose} title="Import Resume">
       <h2 className="mb-1 text-lg font-semibold tracking-tight text-foreground">Import Resume</h2>
       <p className="mb-6 text-sm text-foreground-secondary">
-        Upload an existing PDF, DOCX, or JSON Resume file. We&apos;ll pull out what we can find -- you
-        choose what to bring in before anything changes.
+        Upload an existing PDF, DOCX, or JSON Resume file. We&apos;ll pull out what we can find, and
+        you choose what to bring in before anything changes.
       </p>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -136,8 +136,8 @@ export function ImportResumeDialog({ open, onClose }: { open: boolean; onClose: 
             className="flex flex-col gap-4"
           >
             <p className="text-xs text-foreground-secondary">
-              Here&apos;s what we found. Only checked items will be imported --
-              sections that already have your content are left unchecked by default.
+              Here&apos;s what we found. Only checked items will be imported. Sections that already
+              have your content are left unchecked by default.
             </p>
 
             {result.sectionOrder.length > 1 && (

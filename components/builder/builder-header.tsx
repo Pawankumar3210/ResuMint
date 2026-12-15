@@ -84,8 +84,8 @@ export function BuilderHeader() {
 
   return (
     <div className="flex flex-col gap-4 border-b border-glass-border px-5 py-5">
-      <div className="@container flex flex-wrap items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate font-mono text-base font-semibold tracking-tight text-foreground">
+      <div className="@container flex flex-wrap items-center justify-between gap-x-1 gap-y-3 @min-[512px]:gap-x-3">
+        <h2 className="min-w-0 truncate font-mono text-sm font-semibold tracking-tight text-foreground @min-[512px]:text-base">
           <motion.span
             initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
@@ -95,7 +95,7 @@ export function BuilderHeader() {
             Resume Builder
           </motion.span>
         </h2>
-        <div className="flex w-full max-w-full flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:w-auto @min-[420px]:gap-1 @min-[576px]:gap-1.5">
+        <div className="flex w-full max-w-full flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:w-auto @min-[420px]:gap-0.5 @min-[500px]:gap-1 @min-[576px]:gap-1.5">
           <button
             type="button"
             onClick={() => setAtsInsightsOpen(true)}
@@ -103,7 +103,10 @@ export function BuilderHeader() {
             title="Compare your resume with a job description"
             className="flex shrink-0 items-center gap-2 rounded-button border border-primary/35 bg-primary/5 px-2 py-2 text-xs font-medium text-foreground transition-all duration-200 hover:border-primary/55 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_24px_-2px_var(--color-primary)] focus-visible:ring-2 focus-visible:ring-primary/40 motion-safe:active:scale-95 @min-[576px]:px-4 @min-[576px]:text-sm sm:hover:shadow-[0_0_28px_-2px_var(--color-primary)]"
           >
-            <ScanSearch size={15} className="sm:h-4 sm:w-4" />
+            <ScanSearch
+              size={15}
+              className="@min-[420px]:hidden @min-[470px]:block sm:h-4 sm:w-4"
+            />
             <span className="hidden @min-[390px]:inline">ATS Insights</span>
           </button>
           <button
@@ -111,9 +114,9 @@ export function BuilderHeader() {
             onClick={() => openApplicationTracker()}
             aria-label="Open application tracker"
             title="Track job applications and follow-ups"
-            className="flex shrink-0 items-center gap-1.5 rounded-button border border-glass-border px-2 py-2 text-xs font-medium text-foreground-secondary transition-all duration-200 hover:border-primary/35 hover:bg-primary/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 motion-safe:active:scale-95 @min-[576px]:px-3 @min-[576px]:text-sm"
+            className="flex shrink-0 items-center gap-1.5 rounded-button border border-glass-border px-2 py-2 text-xs font-medium text-foreground transition-all duration-200 hover:border-primary/35 hover:bg-primary/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 motion-safe:active:scale-95 @min-[576px]:px-3 @min-[576px]:text-sm"
           >
-            <Briefcase size={15} />
+            <Briefcase size={15} className="@min-[420px]:hidden @min-[470px]:block" />
             <span className="hidden @min-[420px]:inline">Applications</span>
           </button>
           <ResumeSwitcher />
@@ -121,7 +124,7 @@ export function BuilderHeader() {
             type="button"
             onClick={() => setImportOpen(true)}
             aria-label="Import resume"
-            className="flex shrink-0 items-center gap-1.5 rounded-button px-3 py-1.5 text-xs font-medium text-foreground-secondary transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-95 @min-[420px]:px-2 @min-[576px]:px-3"
+            className="flex shrink-0 items-center gap-1.5 rounded-button px-3 py-1.5 text-xs font-medium text-foreground transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-95 @min-[420px]:px-2 @min-[576px]:px-3"
           >
             <Upload size={13} />
             <span className="hidden sm:inline">Import Resume</span>

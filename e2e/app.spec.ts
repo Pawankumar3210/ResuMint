@@ -256,6 +256,11 @@ test("ATS Insights and A4 preview release page scroll after closing", async ({ p
 test("oversized imports are rejected before parsing", async ({ page }) => {
   await waitForBuilder(page);
   await page.getByRole("button", { name: "Import resume" }).click();
+  await expect(
+    page.getByText(
+      "Upload an existing PDF, DOCX, or JSON Resume file. We'll pull out what we can find, and you choose what to bring in before anything changes."
+    )
+  ).toBeVisible();
   await page.locator('input[type="file"][accept=".pdf,.docx,.json"]').setInputFiles({
     name: "oversized.pdf",
     mimeType: "application/pdf",
@@ -436,45 +441,67 @@ test("builder header actions stay right-aligned beside the title on desktop", as
   await page.setViewportSize({ width: 1440, height: 900 });
   await waitForBuilder(page);
 
-  const title = page.getByRole("heading", { name: "Resume Builder" });
-  await expect(
-    page
-      .getByRole("button", { name: "Open application tracker", exact: true })
-      .getByText("Applications", { exact: true })
-  ).toBeVisible();
-  const rowBox = await title.locator("..").boundingBox();
-  const titleBox = await title.boundingBox();
-  expect(rowBox).not.toBeNull();
-  expect(titleBox).not.toBeNull();
-  if (!rowBox || !titleBox) return;
-
-  const titleCenter = titleBox.y + titleBox.height / 2;
   const actionNames = [
     "Open ATS Insights",
     "Open application tracker",
     "Import resume",
   ];
+  const labelColor = async (buttonName: string, label: string) => {
+    const text = page
+      .getByRole("button", { name: buttonName, exact: true })
+      .getByText(label, { exact: true });
+    await expect(text).toBeVisible();
+    return text.evaluate((element) => getComputedStyle(element).color);
+  };
 
-  for (const name of actionNames) {
-    const button = page.getByRole("button", { name, exact: true });
-    await expect(button).toBeVisible();
-    const box = await button.boundingBox();
-    expect(box).not.toBeNull();
-    if (!box) return;
+  const atsColor = await labelColor("Open ATS Insights", "ATS Insights");
+  expect(await labelColor("Open application tracker", "Applications")).toBe(atsColor);
+  expect(await labelColor("Import resume", "Import Resume")).toBe(atsColor);
 
-    expect(box.x).toBeGreaterThanOrEqual(rowBox.x);
-    expect(box.x + box.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 2);
-    expect(Math.abs(box.y + box.height / 2 - titleCenter)).toBeLessThanOrEqual(4);
+  for (const width of [1440, 1366, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(100);
+
+    const title = page.getByRole("heading", { name: "Resume Builder" });
+    await expect(
+      page
+        .getByRole("button", { name: "Open application tracker", exact: true })
+        .getByText("Applications", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("button", { name: "Import resume", exact: true })
+        .getByText("Import Resume", { exact: true })
+    ).toBeVisible();
+
+    const rowBox = await title.locator("..").boundingBox();
+    const titleBox = await title.boundingBox();
+    expect(rowBox).not.toBeNull();
+    expect(titleBox).not.toBeNull();
+    if (!rowBox || !titleBox) return;
+
+    const titleCenter = titleBox.y + titleBox.height / 2;
+    for (const name of actionNames) {
+      const button = page.getByRole("button", { name, exact: true });
+      await expect(button).toBeVisible();
+      const box = await button.boundingBox();
+      expect(box).not.toBeNull();
+      if (!box) return;
+
+      expect(box.x).toBeGreaterThanOrEqual(rowBox.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 2);
+      expect(Math.abs(box.y + box.height / 2 - titleCenter)).toBeLessThanOrEqual(4);
+    }
+
+    const importBox = await page
+      .getByRole("button", { name: "Import resume", exact: true })
+      .boundingBox();
+    expect(importBox).not.toBeNull();
+    if (!importBox) return;
+    expect(
+      Math.abs(importBox.x + importBox.width - (rowBox.x + rowBox.width))
+    ).toBeLessThanOrEqual(2);
   }
-
-  const importBox = await page
-    .getByRole("button", { name: "Import resume", exact: true })
-    .boundingBox();
-  expect(importBox).not.toBeNull();
-  if (!importBox) return;
-  expect(
-    Math.abs(importBox.x + importBox.width - (rowBox.x + rowBox.width))
-  ).toBeLessThanOrEqual(2);
 });
 
 test("saved ATS target restores and a tailored copy keeps it", async ({ page }) => {
