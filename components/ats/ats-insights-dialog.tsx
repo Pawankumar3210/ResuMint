@@ -5,6 +5,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   AlertTriangle,
   BookmarkCheck,
+  Briefcase,
   CheckCircle2,
   CopyPlus,
   FileText,
@@ -31,6 +32,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { CollapsibleReveal } from "@/components/ui/collapsible-reveal";
 import type { AtsKeyword } from "@/types/ats";
+import type { JobApplicationDraft } from "@/types/application";
 import type { SectionId, SkillCategory, SkillItem } from "@/types/resume";
 import {
   checkpointMatchesJob,
@@ -52,9 +54,11 @@ type AtsTab = "overview" | "keywords" | "readiness" | "text";
 export function AtsInsightsDialog({
   open,
   onClose,
+  onTrackApplication,
 }: {
   open: boolean;
   onClose: () => void;
+  onTrackApplication: (draft: Partial<JobApplicationDraft>) => void;
 }) {
   const {
     resume,
@@ -245,6 +249,24 @@ export function AtsInsightsDialog({
     resumeName,
     saveTarget,
     showToast,
+    submittedJobDescription,
+  ]);
+
+  const handleTrackApplication = useCallback(() => {
+    if (!analysis || !submittedJobDescription) return;
+    handleClose();
+    onTrackApplication({
+      role: analysis.roleTitle?.trim() ?? "",
+      jobDescription: submittedJobDescription,
+      resumeId: activeResumeId,
+      resumeName,
+    });
+  }, [
+    activeResumeId,
+    analysis,
+    handleClose,
+    onTrackApplication,
+    resumeName,
     submittedJobDescription,
   ]);
 
@@ -685,20 +707,35 @@ export function AtsInsightsDialog({
                   </p>
                 </div>
               </div>
-              <Button
-                size="sm"
-                onClick={handleCreateTailoredCopy}
-                disabled={isStale}
-                title={
-                  isStale
-                    ? "Re-analyze the updated job description first."
-                    : undefined
-                }
-                className="shrink-0 self-start sm:self-center"
-              >
-                <CopyPlus size={13} />
-                Create tailored copy
-              </Button>
+              <div className="flex shrink-0 flex-wrap items-center gap-2 self-start sm:self-center">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleTrackApplication}
+                  disabled={isStale}
+                  title={
+                    isStale
+                      ? "Re-analyze the updated job description first."
+                      : "Open a new tracker entry with this role, job description, and resume filled in."
+                  }
+                >
+                  <Briefcase size={13} />
+                  Track application
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleCreateTailoredCopy}
+                  disabled={isStale}
+                  title={
+                    isStale
+                      ? "Re-analyze the updated job description first."
+                      : undefined
+                  }
+                >
+                  <CopyPlus size={13} />
+                  Create tailored copy
+                </Button>
+              </div>
             </section>
 
             <div

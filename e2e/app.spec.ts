@@ -766,3 +766,27 @@ test("application tracker imports CSV and JSON files and skips duplicates", asyn
   await expect(tracker.getByRole("article")).toHaveCount(3);
   await expect(tracker.getByText("Delta")).toBeVisible();
 });
+
+test("ATS target opens a prefilled application form", async ({ page }) => {
+  await waitForBuilder(page);
+  await page.getByRole("button", { name: "Open ATS Insights" }).click();
+  const ats = page.getByRole("dialog", { name: "ATS Insights" });
+  await ats.getByLabel("Job description", { exact: true }).fill(SAMPLE_JOB_DESCRIPTION);
+  await ats.getByRole("button", { name: "Analyze match", exact: true }).click();
+  await ats.getByRole("button", { name: "Track application" }).click();
+
+  await expect(ats).toBeHidden();
+  const tracker = page.getByRole("dialog", { name: "Application Tracker" });
+  await expect(tracker).toBeVisible();
+  await expect(tracker.getByRole("heading", { name: "New application" })).toBeVisible();
+  await expect(tracker.getByLabel("Company")).toHaveValue("");
+  await expect(tracker.getByLabel("Role")).toHaveValue("Software Engineer");
+  await expect(tracker.getByLabel("Job description")).toHaveValue(SAMPLE_JOB_DESCRIPTION);
+  expect(await tracker.getByLabel("Linked resume").inputValue()).not.toBe("");
+
+  await tracker.getByLabel("Company").fill("Acme");
+  await tracker.getByRole("button", { name: "Add application" }).click();
+  await expect(tracker.getByText("Acme")).toBeVisible();
+  await expect(tracker.getByText("Software Engineer")).toBeVisible();
+  await expect(tracker.getByText("My Resume")).toBeVisible();
+});

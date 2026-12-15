@@ -22,6 +22,7 @@ import { AtsInsightsDialog } from "@/components/ats/ats-insights-dialog";
 import { ImportResumeDialog } from "@/components/dialogs/import-resume-dialog";
 import { ResumeSwitcher } from "@/components/builder/resume-switcher";
 import { ApplicationTrackerDialog } from "@/components/applications/application-tracker-dialog";
+import type { JobApplicationDraft } from "@/types/application";
 
 export function BuilderHeader() {
   const { percentage } = useCompletion();
@@ -37,13 +38,20 @@ export function BuilderHeader() {
   const [importOpen, setImportOpen] = useState(false);
   const [atsInsightsOpen, setAtsInsightsOpen] = useState(false);
   const [applicationsOpen, setApplicationsOpen] = useState(false);
+  const [applicationSeed, setApplicationSeed] =
+    useState<Partial<JobApplicationDraft> | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const { showToast } = useToast();
   const previousPercentage = useRef<number | null>(null);
 
+  const openApplicationTracker = (seed: Partial<JobApplicationDraft> | null = null) => {
+    setApplicationSeed(seed);
+    setApplicationsOpen(true);
+  };
+
   useRegisterAppAction("openImportDialog", () => setImportOpen(true));
   useRegisterAppAction("openAtsInsights", () => setAtsInsightsOpen(true));
-  useRegisterAppAction("openApplicationTracker", () => setApplicationsOpen(true));
+  useRegisterAppAction("openApplicationTracker", () => openApplicationTracker());
 
   const handleBackup = () => {
     try {
@@ -100,7 +108,7 @@ export function BuilderHeader() {
           </button>
           <button
             type="button"
-            onClick={() => setApplicationsOpen(true)}
+            onClick={() => openApplicationTracker()}
             aria-label="Open application tracker"
             title="Track job applications and follow-ups"
             className="flex shrink-0 items-center gap-1.5 rounded-button border border-glass-border px-2 py-2 text-xs font-medium text-foreground-secondary transition-all duration-200 hover:border-primary/35 hover:bg-primary/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 motion-safe:active:scale-95 @min-[576px]:px-3 @min-[576px]:text-sm"
@@ -199,10 +207,18 @@ export function BuilderHeader() {
       <AtsInsightsDialog
         open={atsInsightsOpen}
         onClose={() => setAtsInsightsOpen(false)}
+        onTrackApplication={(draft) => {
+          setAtsInsightsOpen(false);
+          openApplicationTracker(draft);
+        }}
       />
       <ApplicationTrackerDialog
         open={applicationsOpen}
-        onClose={() => setApplicationsOpen(false)}
+        onClose={() => {
+          setApplicationsOpen(false);
+          setApplicationSeed(null);
+        }}
+        initialDraft={applicationSeed}
       />
     </div>
   );
