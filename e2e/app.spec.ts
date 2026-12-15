@@ -432,6 +432,51 @@ test("workspace panels stay equal height and capped on tall screens", async ({ p
   expect(Math.abs((builderBox?.height ?? 0) - (previewBox?.height ?? 0))).toBeLessThan(1);
 });
 
+test("builder header actions stay right-aligned beside the title on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await waitForBuilder(page);
+
+  const title = page.getByRole("heading", { name: "Resume Builder" });
+  await expect(
+    page
+      .getByRole("button", { name: "Open application tracker", exact: true })
+      .getByText("Applications", { exact: true })
+  ).toBeVisible();
+  const rowBox = await title.locator("..").boundingBox();
+  const titleBox = await title.boundingBox();
+  expect(rowBox).not.toBeNull();
+  expect(titleBox).not.toBeNull();
+  if (!rowBox || !titleBox) return;
+
+  const titleCenter = titleBox.y + titleBox.height / 2;
+  const actionNames = [
+    "Open ATS Insights",
+    "Open application tracker",
+    "Import resume",
+  ];
+
+  for (const name of actionNames) {
+    const button = page.getByRole("button", { name, exact: true });
+    await expect(button).toBeVisible();
+    const box = await button.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+
+    expect(box.x).toBeGreaterThanOrEqual(rowBox.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 2);
+    expect(Math.abs(box.y + box.height / 2 - titleCenter)).toBeLessThanOrEqual(4);
+  }
+
+  const importBox = await page
+    .getByRole("button", { name: "Import resume", exact: true })
+    .boundingBox();
+  expect(importBox).not.toBeNull();
+  if (!importBox) return;
+  expect(
+    Math.abs(importBox.x + importBox.width - (rowBox.x + rowBox.width))
+  ).toBeLessThanOrEqual(2);
+});
+
 test("saved ATS target restores and a tailored copy keeps it", async ({ page }) => {
   await waitForBuilder(page);
 
