@@ -8,6 +8,8 @@
  * the resume automatically.
  * ------------------------------------------------------------------- */
 
+import type { SectionId } from "./resume";
+
 export type AtsPriority = "critical" | "preferred" | "standard";
 
 export type AtsKeywordCategory =
@@ -109,6 +111,8 @@ export interface AtsReadinessCheck {
   detail: string;
   suggestion?: string;
   weight: number;
+  /** Builder section that can resolve this warning or failure. */
+  targetSection?: SectionId;
 }
 
 export interface AtsActionStep {

@@ -41,7 +41,7 @@ export interface ResumeContextValue {
   activeResumeId: string;
   switchResume: (id: string) => void;
   createResume: (name?: string) => void;
-  createResumeFrom: (data: Resume, name?: string) => void;
+  createResumeFrom: (data: Resume, name?: string) => string;
   duplicateResume: (id: string) => void;
   renameResume: (id: string, name: string) => void;
   deleteResume: (id: string) => void;
@@ -405,6 +405,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
           activeId: id,
         };
       });
+      return id;
     },
     [setStoreRaw]
   );

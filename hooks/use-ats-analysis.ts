@@ -39,6 +39,15 @@ export function useAtsAnalysis(resume: Resume, active = true) {
     return true;
   }, [currentJobDescription]);
 
+  const loadSavedTarget = useCallback((value: string) => {
+    const next = value.trim();
+    setJobDescriptionState(value);
+    setSubmittedJobDescription(
+      next.length >= MIN_ATS_JOB_DESCRIPTION_LENGTH ? next : null
+    );
+    setError(null);
+  }, []);
+
   const clear = useCallback(() => {
     setJobDescriptionState("");
     setSubmittedJobDescription(null);
@@ -51,6 +60,7 @@ export function useAtsAnalysis(resume: Resume, active = true) {
     setJobDescription,
     analysis,
     analyze,
+    loadSavedTarget,
     clear,
     error,
     isStale:

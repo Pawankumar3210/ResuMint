@@ -4,16 +4,22 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   ChevronDown,
+  ListPlus,
   Search,
+  Wrench,
   XCircle,
 } from "lucide-react";
 import {
   ATS_CATEGORY_LABELS,
   ATS_CONFIDENCE_DESCRIPTIONS,
 } from "@/constants/ats-taxonomy";
-import type { AtsKeyword, AtsPriority } from "@/types/ats";
+import { SECTION_META } from "@/constants/resume-defaults";
+import { Button } from "@/components/ui/button";
+import type { AtsActionStep, AtsKeyword, AtsPriority, AtsSection } from "@/types/ats";
+import type { SkillItem } from "@/types/resume";
 import { cn } from "@/lib/utils";
 import { AtsConfidenceBadge } from "./ats-confidence-badge";
 
@@ -67,10 +73,38 @@ function matchesFilter(keyword: AtsKeyword, filter: KeywordFilter): boolean {
   return true;
 }
 
-export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
+function fixSectionLabel(section: AtsSection): string {
+  return `Fix in ${SECTION_META[section].label}`;
+}
+
+export function AtsKeywordList({
+  keywords,
+  actionPlan,
+  canAddSkill,
+  onAddSkill,
+  onJumpToSection,
+}: {
+  keywords: AtsKeyword[];
+  actionPlan: AtsActionStep[];
+  canAddSkill: (keyword: AtsKeyword) => boolean;
+  onAddSkill: (keyword: AtsKeyword) => SkillItem | null;
+  onJumpToSection: (section: AtsSection) => void;
+}) {
   const [filter, setFilter] = useState<KeywordFilter>("all");
   const [query, setQuery] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [confirmingAddId, setConfirmingAddId] = useState<string | null>(null);
+
+  const actionByKeyword = useMemo(
+    () =>
+      new Map(
+        actionPlan.map((step) => [
+          step.keywordLabel.trim().toLowerCase(),
+          step,
+        ])
+      ),
+    [actionPlan]
+  );
 
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -126,6 +160,16 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
         </p>
       </div>
 
+      <div className="flex items-start gap-2.5 rounded-card border border-primary/20 bg-primary/5 px-3 py-2.5">
+        <Wrench size={13} className="mt-0.5 shrink-0 text-primary" />
+        <p className="text-[11px] leading-relaxed text-foreground-secondary">
+          Expand a keyword to see its evidence and actions.{" "}
+          <span className="font-semibold text-foreground">Fix in …</span> opens the
+          builder, while <span className="font-semibold text-foreground">Add to Skills</span>{" "}
+          asks for confirmation before changing your resume.
+        </p>
+      </div>
+
       <AnimatePresence mode="wait" initial={false}>
         {filtered.length === 0 ? (
           <motion.div
@@ -150,7 +194,14 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
             <AnimatePresence initial={false}>
               {filtered.map((keyword, index) => {
                 const isExpanded = expandedId === keyword.id;
-                const canExpand = keyword.locations.length > 0 || !!keyword.jdSnippet;
+                const actionStep = actionByKeyword.get(keyword.label.trim().toLowerCase());
+                const canAdd = canAddSkill(keyword);
+                const canExpand =
+                  keyword.locations.length > 0 ||
+                  !!keyword.jdSnippet ||
+                  !!actionStep ||
+                  canAdd;
+                const isConfirmingAdd = confirmingAddId === keyword.id;
                 const panelId = `ats-keyword-details-${keyword.id.replace(/[^a-z0-9-]/gi, "-")}`;
 
                 return (
@@ -309,6 +360,63 @@ export function AtsKeywordList({ keywords }: { keywords: AtsKeyword[] }) {
                                   ? ` Your resume does mention related skills: ${keyword.relatedSkills.join(", ")}. Only add ${keyword.label} if you have real experience with it.`
                                   : ""}
                               </p>
+                            )}
+
+                            {(actionStep || canAdd) && (
+                              <div className="mt-3 flex flex-wrap gap-2 border-t border-glass-border pt-3">
+                                {actionStep && (
+                                  <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={() => onJumpToSection(actionStep.targetSection)}
+                                  >
+                                    {fixSectionLabel(actionStep.targetSection)}
+                                    <ArrowRight size={12} />
+                                  </Button>
+                                )}
+                                {canAdd && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setConfirmingAddId(keyword.id)}
+                                    aria-expanded={isConfirmingAdd}
+                                  >
+                                    <ListPlus size={12} />
+                                    Add to Skills
+                                  </Button>
+                                )}
+                              </div>
+                            )}
+
+                            {isConfirmingAdd && (
+                              <div className="ats-pop mt-2 rounded-input border border-primary/25 bg-primary/5 px-3 py-2.5">
+                                <p className="text-[12px] leading-relaxed text-foreground-secondary">
+                                  Add{" "}
+                                  <span className="font-semibold text-foreground">
+                                    {keyword.label}
+                                  </span>{" "}
+                                  to your Skills list? Only confirm if you can genuinely
+                                  discuss it.
+                                </p>
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                  <Button
+                                    size="sm"
+                                    onClick={() => {
+                                      onAddSkill(keyword);
+                                      setConfirmingAddId(null);
+                                    }}
+                                  >
+                                    Add skill
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setConfirmingAddId(null)}
+                                  >
+                                    Cancel
+                                  </Button>
+                                </div>
+                              </div>
                             )}
                           </div>
                         </motion.div>

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Minus, Plus, Maximize2, Minimize2 } from "lucide-react";
 import { useResume } from "@/hooks/use-resume";
 import { useDemoResume } from "@/hooks/use-demo-resume";
 import { useToast } from "@/hooks/use-toast";
 import { useRegisterAppAction } from "@/hooks/use-app-actions";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 import { preloadA4PreviewAssets } from "@/utils/a4Preview";
 import { PreviewToolbar } from "./preview-toolbar";
 import { ResumePaper, RESUME_PAPER_WIDTH_PX } from "./resume-paper";
@@ -18,6 +19,19 @@ import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 2.5;
 const ZOOM_STEP = 0.15;
+const PREVIEW_UI_KEY = "resumint:preview-ui:v1";
+
+interface PreviewUiState {
+  zoomLevel: number;
+  scrollTop: number;
+  scrollLeft: number;
+}
+
+const EMPTY_PREVIEW_UI: Record<string, PreviewUiState> = {};
+
+function clampZoom(value: number): number {
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +value.toFixed(2)));
+}
 
 /**
  * No debounce, no loading state -- resume comes straight from context and
@@ -28,10 +42,18 @@ const ZOOM_STEP = 0.15;
  * filling in one field only ever changes that one field.
  */
 export function ResumePreview() {
-  const { resume, clearResume } = useResume();
+  const { resume, clearResume, activeResumeId } = useResume();
   const { loadDemoResume } = useDemoResume();
   const { showToast } = useToast();
   const prefersReducedMotion = useReducedMotion();
+  const {
+    value: previewUi,
+    setValue: setPreviewUi,
+    hydrated: previewUiHydrated,
+  } = useLocalStorage<Record<string, PreviewUiState>>(
+    PREVIEW_UI_KEY,
+    EMPTY_PREVIEW_UI
+  );
 
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [downloadInitialLayout, setDownloadInitialLayout] = useState<"one" | "two">("one");
@@ -54,10 +76,40 @@ export function ResumePreview() {
 
   const availableWidthRef = useRef<HTMLDivElement>(null);
   const paperWrapperRef = useRef<HTMLDivElement>(null);
+  const restoredPreviewRef = useRef<string | null>(null);
+  const previewScrollTimerRef = useRef<number | null>(null);
+  const lastNaturalHeightRef = useRef<{
+    resumeId: string;
+    height: number;
+  } | null>(null);
   const { scale: fitScale, naturalHeight, availableHeight } = useShrinkToFit(
     availableWidthRef,
     paperWrapperRef,
     RESUME_PAPER_WIDTH_PX
+  );
+
+  const updatePreviewUi = useCallback(
+    (patch: Partial<PreviewUiState>) => {
+      if (!activeResumeId || !previewUiHydrated) return;
+
+      setPreviewUi((previous) => {
+        const current = previous[activeResumeId] ?? {
+          zoomLevel: 1,
+          scrollTop: 0,
+          scrollLeft: 0,
+        };
+        const next = { ...current, ...patch };
+        if (
+          current.zoomLevel === next.zoomLevel &&
+          current.scrollTop === next.scrollTop &&
+          current.scrollLeft === next.scrollLeft
+        ) {
+          return previous;
+        }
+        return { ...previous, [activeResumeId]: next };
+      });
+    },
+    [activeResumeId, previewUiHydrated, setPreviewUi]
   );
 
   // Calculates the zoom scale factor needed to fit the ENTIRE resume height & width
@@ -82,6 +134,91 @@ export function ResumePreview() {
   useEffect(() => {
     zoomLevelRef.current = zoomLevel;
   }, [zoomLevel]);
+
+  const applyZoom = useCallback(
+    (next: number) => {
+      const clamped = clampZoom(next);
+      setZoomLevel(clamped);
+      updatePreviewUi({ zoomLevel: clamped });
+    },
+    [updatePreviewUi]
+  );
+
+  useEffect(() => {
+    if (!previewUiHydrated || naturalHeight <= 0) return;
+    if (restoredPreviewRef.current === activeResumeId) return;
+    restoredPreviewRef.current = activeResumeId;
+
+    const saved = previewUi[activeResumeId];
+    if (!saved) return;
+
+    if (Number.isFinite(saved.zoomLevel)) {
+      // Restoring a saved external value is the one-time sync this effect exists for.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setZoomLevel(clampZoom(saved.zoomLevel));
+    }
+
+    const top = saved.scrollTop ?? 0;
+    const left = saved.scrollLeft ?? 0;
+    if (top === 0 && left === 0) return;
+
+    const timer = window.setTimeout(() => {
+      availableWidthRef.current?.scrollTo({ top, left, behavior: "auto" });
+    }, 360);
+    return () => window.clearTimeout(timer);
+  }, [activeResumeId, naturalHeight, previewUi, previewUiHydrated]);
+
+  useEffect(() => {
+    if (!previewUiHydrated || naturalHeight <= 0 || !activeResumeId) return;
+
+    const last = lastNaturalHeightRef.current;
+    if (!last || last.resumeId !== activeResumeId) {
+      lastNaturalHeightRef.current = {
+        resumeId: activeResumeId,
+        height: naturalHeight,
+      };
+      return;
+    }
+
+    if (last.height !== naturalHeight) {
+      lastNaturalHeightRef.current = {
+        resumeId: activeResumeId,
+        height: naturalHeight,
+      };
+      updatePreviewUi({ zoomLevel: 1 });
+    }
+  }, [
+    activeResumeId,
+    naturalHeight,
+    previewUiHydrated,
+    updatePreviewUi,
+  ]);
+
+  useEffect(
+    () => () => {
+      if (previewScrollTimerRef.current !== null) {
+        window.clearTimeout(previewScrollTimerRef.current);
+      }
+    },
+    []
+  );
+
+  const handlePreviewScroll = useCallback(() => {
+    if (!previewUiHydrated) return;
+
+    const container = availableWidthRef.current;
+    if (!container) return;
+
+    const top = container.scrollTop;
+    const left = container.scrollLeft;
+    if (previewScrollTimerRef.current !== null) {
+      window.clearTimeout(previewScrollTimerRef.current);
+    }
+    previewScrollTimerRef.current = window.setTimeout(() => {
+      previewScrollTimerRef.current = null;
+      updatePreviewUi({ scrollTop: top, scrollLeft: left });
+    }, 180);
+  }, [previewUiHydrated, updatePreviewUi]);
 
   // Touch pinch-to-zoom: scopes pinch gestures to ONLY zoom the resume canvas,
   // preventing the browser from zooming the entire page chrome.
@@ -109,13 +246,15 @@ export function ResumePreview() {
         const dy = e.touches[0].clientY - e.touches[1].clientY;
         const dist = Math.hypot(dx, dy);
         const ratio = dist / initialDistance;
-        const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +(initialZoom * ratio).toFixed(2)));
-        setZoomLevel(next);
+        setZoomLevel(clampZoom(initialZoom * ratio));
       }
     };
 
     const onTouchEnd = (e: TouchEvent) => {
       if (e.touches.length < 2) {
+        if (initialDistance > 0) {
+          updatePreviewUi({ zoomLevel: zoomLevelRef.current });
+        }
         initialDistance = 0;
         setIsPinching(false);
       }
@@ -130,7 +269,7 @@ export function ResumePreview() {
       container.removeEventListener("touchmove", onTouchMove);
       container.removeEventListener("touchend", onTouchEnd);
     };
-  }, []);
+  }, [updatePreviewUi]);
 
   const effectiveScale = fitScale * zoomLevel;
   const scaledWidth = RESUME_PAPER_WIDTH_PX * effectiveScale;
@@ -157,6 +296,7 @@ export function ResumePreview() {
           (navbar, toolbar, tabs) at a normal, tap-friendly scale. */}
       <div
         ref={availableWidthRef}
+        onScroll={handlePreviewScroll}
         className="min-h-0 flex-1 overflow-auto overscroll-auto"
         style={{ touchAction: "pan-x pan-y" }}
       >
@@ -192,7 +332,7 @@ export function ResumePreview() {
         <div className="glass-surface pointer-events-auto flex items-center gap-1 rounded-full border border-glass-border p-1 shadow-lg backdrop-blur-md">
           <button
             type="button"
-            onClick={() => setZoomLevel((z) => Math.max(MIN_ZOOM, +(z - ZOOM_STEP).toFixed(2)))}
+            onClick={() => applyZoom(zoomLevel - ZOOM_STEP)}
             disabled={zoomLevel <= MIN_ZOOM}
             aria-label="Zoom out resume"
             title="Zoom out"
@@ -202,13 +342,7 @@ export function ResumePreview() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (isFitPage) {
-                setZoomLevel(1);
-              } else {
-                setZoomLevel(+fitPageZoom.toFixed(2));
-              }
-            }}
+            onClick={() => applyZoom(isFitPage ? 1 : fitPageZoom)}
             aria-label={isFitPage ? "Fit resume to width" : "Fit entire resume on screen"}
             title={isFitPage ? "Fit to Width" : "Fit Entire Resume on Screen"}
             className="flex h-8 min-w-[5rem] items-center justify-center gap-1 rounded-full px-2.5 text-xs font-medium text-foreground transition-all hover:bg-muted motion-safe:active:scale-95"
@@ -229,7 +363,7 @@ export function ResumePreview() {
           </button>
           <button
             type="button"
-            onClick={() => setZoomLevel((z) => Math.min(MAX_ZOOM, +(z + ZOOM_STEP).toFixed(2)))}
+            onClick={() => applyZoom(zoomLevel + ZOOM_STEP)}
             disabled={zoomLevel >= MAX_ZOOM}
             aria-label="Zoom in resume"
             title="Zoom in"

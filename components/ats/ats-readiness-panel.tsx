@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Wrench, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
+import { SECTION_META } from "@/constants/resume-defaults";
 import type { AtsReadinessCheck, AtsReadinessStatus } from "@/types/ats";
+import type { SectionId } from "@/types/resume";
 import { cn } from "@/lib/utils";
 import { AtsScoreRing, scoreLabel, scoreTextClass } from "./ats-score-ring";
 
@@ -31,12 +34,20 @@ function StatusIcon({ status }: { status: AtsReadinessStatus }) {
   return <XCircle size={16} className="text-error" aria-label="Fix" />;
 }
 
+function fixSectionLabel(section: SectionId): string {
+  return `Fix in ${SECTION_META[section].label}`;
+}
+
 export function AtsReadinessPanel({
   checks,
   score,
+  onJumpToSection,
+  onUseClassicLayout,
 }: {
   checks: AtsReadinessCheck[];
   score: number;
+  onJumpToSection: (section: SectionId) => void;
+  onUseClassicLayout: () => void;
 }) {
   const [filter, setFilter] = useState<ReadinessFilter>("all");
   const passed = checks.filter((check) => check.status === "pass").length;
@@ -64,6 +75,17 @@ export function AtsReadinessPanel({
           <AtsScoreRing score={score} label="ATS Readiness" size="md" />
         </div>
       </div>
+
+      {attention.length > 0 && (
+        <div className="flex items-start gap-2.5 rounded-card border border-primary/20 bg-primary/5 px-3.5 py-3">
+          <Wrench size={14} className="mt-0.5 shrink-0 text-primary" />
+          <p className="text-[12px] leading-relaxed text-foreground-secondary">
+            Use <span className="font-semibold text-foreground">Fix in …</span> under an
+            issue to open the exact builder section. ATS Insights never changes your
+            resume on its own.
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5" aria-label="Readiness filters">
@@ -150,6 +172,31 @@ export function AtsReadinessPanel({
                       {check.suggestion}
                     </p>
                   )}
+                  {check.status !== "pass" &&
+                    (check.targetSection || check.id === "layout") && (
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        {check.targetSection && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => onJumpToSection(check.targetSection!)}
+                          >
+                            {fixSectionLabel(check.targetSection)}
+                            <ArrowRight size={12} />
+                          </Button>
+                        )}
+                        {check.id === "layout" && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={onUseClassicLayout}
+                          >
+                            Switch to Classic
+                            <ArrowRight size={12} />
+                          </Button>
+                        )}
+                      </div>
+                    )}
                 </div>
               </div>
             </li>

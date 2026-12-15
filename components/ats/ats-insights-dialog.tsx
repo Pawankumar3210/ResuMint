@@ -4,11 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   AlertTriangle,
+  BookmarkCheck,
   CheckCircle2,
+  CopyPlus,
   FileText,
   LayoutDashboard,
   ListFilter,
   Pencil,
+  Plus,
   ScanSearch,
   ShieldCheck,
   Target,
@@ -18,15 +21,17 @@ import { motion } from "framer-motion";
 import { useAppActions } from "@/hooks/use-app-actions";
 import { useAtsAnalysis } from "@/hooks/use-ats-analysis";
 import { useAtsCheckpoints } from "@/hooks/use-ats-checkpoints";
+import { useAtsTargets } from "@/hooks/use-ats-targets";
 import { useResume } from "@/hooks/use-resume";
 import { useToast } from "@/hooks/use-toast";
+import { SECTION_META } from "@/constants/resume-defaults";
 import { copyText } from "@/lib/clipboard";
 import { downloadBlob, suggestedFilename } from "@/lib/download-file";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { CollapsibleReveal } from "@/components/ui/collapsible-reveal";
-import type { AtsKeyword, AtsSection } from "@/types/ats";
-import type { SkillCategory, SkillItem } from "@/types/resume";
+import type { AtsKeyword } from "@/types/ats";
+import type { SectionId, SkillCategory, SkillItem } from "@/types/resume";
 import {
   checkpointMatchesJob,
   createAtsCheckpoint,
@@ -55,13 +60,17 @@ export function AtsInsightsDialog({
     resume,
     resumes,
     activeResumeId,
+    createResumeFrom,
     addSkill,
     addSkills,
     updateSkill,
     removeSkills,
+    setTemplate,
   } = useResume();
   const { checkpoint, saveCheckpoint, clearCheckpoint } =
     useAtsCheckpoints(activeResumeId);
+  const { targets, hydrated: targetsHydrated, saveTarget, clearTarget } =
+    useAtsTargets();
   const getActions = useAppActions();
   const { showToast } = useToast();
 
@@ -71,6 +80,7 @@ export function AtsInsightsDialog({
     setJobDescription,
     analysis,
     analyze,
+    loadSavedTarget,
     clear,
     error,
     isStale,
@@ -86,14 +96,50 @@ export function AtsInsightsDialog({
   const tabPanelRef = useRef<HTMLDivElement>(null);
   const autoBaselineFingerprintRef = useRef<string | null>(null);
   const skippedAutoBaselineFingerprintRef = useRef<string | null>(null);
+  const restoredTargetResumeRef = useRef<string | null>(null);
+  const focusJobDescriptionRef = useRef(false);
 
   const resumeName =
     resumes.find((saved) => saved.id === activeResumeId)?.name ?? "My Resume";
+  const savedTarget = targets[activeResumeId];
   const checkpointMatchesCurrentJob = Boolean(
     checkpoint &&
       submittedJobDescription &&
       checkpointMatchesJob(checkpoint, submittedJobDescription)
   );
+
+  useEffect(() => {
+    if (!open || !targetsHydrated || !activeResumeId) return;
+    if (restoredTargetResumeRef.current === activeResumeId) return;
+    restoredTargetResumeRef.current = activeResumeId;
+
+    if (savedTarget?.jobDescription) {
+      loadSavedTarget(savedTarget.jobDescription);
+    } else {
+      clear();
+    }
+  }, [
+    activeResumeId,
+    clear,
+    loadSavedTarget,
+    open,
+    savedTarget,
+    targetsHydrated,
+  ]);
+
+  useEffect(() => {
+    if (!open) {
+      focusJobDescriptionRef.current = false;
+      return;
+    }
+    if (analysis || !focusJobDescriptionRef.current) return;
+
+    focusJobDescriptionRef.current = false;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("ats-job-description")?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [analysis, open]);
 
   useEffect(() => {
     if (!open || !analysis || !submittedJobDescription) return;
@@ -120,6 +166,7 @@ export function AtsInsightsDialog({
     const ok = analyze();
     if (!ok) return;
 
+    saveTarget(activeResumeId, jobDescription);
     setEditorExpanded(false);
     setActiveTab("overview");
     window.setTimeout(() => {
@@ -131,9 +178,26 @@ export function AtsInsightsDialog({
 
   const handleClear = () => {
     clear();
+    clearTarget(activeResumeId);
     setEditorExpanded(false);
     setActiveTab("overview");
   };
+
+  const handleStartNewTarget = useCallback(() => {
+    clear();
+    clearTarget(activeResumeId);
+    clearCheckpoint();
+    setAddedSkills([]);
+    setEditorExpanded(false);
+    setActiveTab("overview");
+    autoBaselineFingerprintRef.current = null;
+    skippedAutoBaselineFingerprintRef.current = null;
+    focusJobDescriptionRef.current = true;
+    showToast(
+      "Job description cleared. Paste a new one to check a different role.",
+      "success"
+    );
+  }, [activeResumeId, clear, clearCheckpoint, clearTarget, showToast]);
 
   const handleClose = useCallback(() => {
     setEditorExpanded(false);
@@ -141,14 +205,48 @@ export function AtsInsightsDialog({
   }, [onClose]);
 
   const handleJumpToSection = useCallback(
-    (section: AtsSection) => {
+    (section: SectionId) => {
       onClose();
-      window.setTimeout(() => {
+      showToast(
+        `Opened ${SECTION_META[section].label}. Reopen ATS Insights to see the updated result.`,
+        "success"
+      );
+      requestAnimationFrame(() => {
         getActions().jumpToSection?.(section);
-      }, 180);
+      });
     },
-    [getActions, onClose]
+    [getActions, onClose, showToast]
   );
+
+  const handleUseClassicLayout = useCallback(() => {
+    setTemplate("classic");
+    showToast("Switched to the Classic layout for easier ATS parsing.", "success");
+  }, [setTemplate, showToast]);
+
+  const handleCreateTailoredCopy = useCallback(() => {
+    if (!analysis || !submittedJobDescription) return;
+
+    const role = analysis.roleTitle?.trim();
+    const copyName = role ? `${resumeName} — ${role}` : `${resumeName} — Tailored`;
+    const newResumeId = createResumeFrom(resume, copyName);
+    saveTarget(newResumeId, submittedJobDescription);
+    handleClose();
+    showToast(
+      role
+        ? `Tailored copy created for ${role}. Your original resume is unchanged.`
+        : "Tailored copy created. Your original resume is unchanged.",
+      "success"
+    );
+  }, [
+    analysis,
+    createResumeFrom,
+    handleClose,
+    resume,
+    resumeName,
+    saveTarget,
+    showToast,
+    submittedJobDescription,
+  ]);
 
   const canAddSkill = useCallback(
     (keyword: AtsKeyword) => canAddKeywordToSkills(keyword, resume),
@@ -170,6 +268,17 @@ export function AtsInsightsDialog({
       return { id, label, category };
     },
     [addSkill, resume]
+  );
+
+  const handleKeywordQuickAdd = useCallback(
+    (keyword: AtsKeyword) => {
+      const added = handleAddSkill(keyword);
+      if (added) {
+        showToast(`${added.label} added to Skills.`, "success");
+      }
+      return added;
+    },
+    [handleAddSkill, showToast]
   );
 
   const handleAddSkills = useCallback(
@@ -482,6 +591,15 @@ export function AtsInsightsDialog({
                       Match ready
                     </span>
                   )}
+                  {savedTarget && !isStale && (
+                    <span
+                      title="This job description is saved locally for this resume."
+                      className="inline-flex items-center gap-1 rounded-chip border border-primary/25 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary"
+                    >
+                      <BookmarkCheck size={11} />
+                      Target saved
+                    </span>
+                  )}
                 </div>
                 <h3 className="mt-2 font-display text-[20px] font-semibold leading-tight tracking-tight text-foreground">
                   {analysis.roleTitle ?? "Job match snapshot"}
@@ -509,6 +627,15 @@ export function AtsInsightsDialog({
                   <Pencil size={13} />
                   {showEditor ? "Hide job description" : "Edit job description"}
                 </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleStartNewTarget}
+                  title="Clear this job description and start over with a different role."
+                >
+                  <Plus size={13} />
+                  New target
+                </Button>
               </div>
             </div>
 
@@ -532,6 +659,47 @@ export function AtsInsightsDialog({
               onOpenKeywords={() => activateTab("keywords")}
               onOpenReadiness={() => activateTab("readiness")}
             />
+
+            <section
+              aria-labelledby="ats-tailored-copy-heading"
+              className="ats-card flex flex-col gap-3 rounded-card border border-primary/20 bg-gradient-to-br from-primary/10 via-primary/[0.045] to-transparent p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+            >
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-button bg-primary/10 text-primary">
+                  <CopyPlus size={17} />
+                </span>
+                <div className="min-w-0">
+                  <h3
+                    id="ats-tailored-copy-heading"
+                    className="text-[14px] font-semibold text-foreground"
+                  >
+                    Keep a copy for this role
+                  </h3>
+                  <p className="mt-0.5 max-w-2xl text-[12px] leading-relaxed text-foreground-secondary">
+                    {isStale
+                      ? "Re-analyze the updated job description before creating a copy so the new resume keeps the right target. "
+                      : analysis.roleTitle
+                        ? `Create a separate resume for ${analysis.roleTitle} and keep this target attached to it. `
+                        : "Create a separate resume for this job and keep the target attached to it. "}
+                    Your current resume stays unchanged.
+                  </p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                onClick={handleCreateTailoredCopy}
+                disabled={isStale}
+                title={
+                  isStale
+                    ? "Re-analyze the updated job description first."
+                    : undefined
+                }
+                className="shrink-0 self-start sm:self-center"
+              >
+                <CopyPlus size={13} />
+                Create tailored copy
+              </Button>
+            </section>
 
             <div
               ref={tabListRef}
@@ -628,11 +796,21 @@ export function AtsInsightsDialog({
                   onCopyReport={handleCopyReport}
                 />
               )}
-              {activeTab === "keywords" && <AtsKeywordList keywords={analysis.keywords} />}
+              {activeTab === "keywords" && (
+                <AtsKeywordList
+                  keywords={analysis.keywords}
+                  actionPlan={analysis.actionPlan}
+                  canAddSkill={canAddSkill}
+                  onAddSkill={handleKeywordQuickAdd}
+                  onJumpToSection={handleJumpToSection}
+                />
+              )}
               {activeTab === "readiness" && (
                 <AtsReadinessPanel
                   checks={analysis.readiness}
                   score={analysis.scores.readiness}
+                  onJumpToSection={handleJumpToSection}
+                  onUseClassicLayout={handleUseClassicLayout}
                 />
               )}
               {activeTab === "text" && <AtsTextPreview resume={resume} />}

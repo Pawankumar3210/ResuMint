@@ -11,7 +11,7 @@ import type { ResumeStore } from "@/types/resume-store";
 import { MAX_RESUME_BACKUP_BYTES, parseResumeBackup } from "@/utils/resumeBackup";
 import { cn } from "@/lib/utils";
 
-const DROPDOWN_WIDTH = 288; // matches w-72 below
+const DROPDOWN_WIDTH = 320;
 const VIEWPORT_MARGIN = 8;
 
 export function ResumeSwitcher() {
@@ -29,15 +29,24 @@ export function ResumeSwitcher() {
   const { showToast } = useToast();
 
   const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
+  const [coords, setCoords] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+    maxHeight: number;
+    transformOrigin: string;
+  } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [restoreTarget, setRestoreTarget] = useState<{ store: ResumeStore; fileName: string } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const menuScrollRef = useRef<HTMLDivElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
-  const triggerOriginRef = useRef<{ top: number; left: number } | null>(null);
+  const positionedFrameRef = useRef<number | null>(null);
+  const focusedOnceRef = useRef(false);
   const menuId = useId();
 
   const activeResume = resumes.find((r) => r.id === activeResumeId);
@@ -57,16 +66,130 @@ export function ResumeSwitcher() {
   // absolute-positioned child tried to overflow that panel's bounds.
   // Escaping via a portal is the standard fix -- CSS alone can't opt an
   // element out of an ancestor's overflow clipping.
-  useEffect(() => {
-    if (!open || !triggerRef.current) return;
-    const rect = triggerRef.current.getBoundingClientRect();
-    triggerOriginRef.current = { top: rect.top, left: rect.left };
-    const left = Math.min(rect.left, window.innerWidth - DROPDOWN_WIDTH - VIEWPORT_MARGIN);
-    setCoords({ top: rect.bottom + 6, left: Math.max(VIEWPORT_MARGIN, left) });
-  }, [open]);
+  const positionMenu = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+    const viewportHeight = window.innerHeight;
+
+    // The trigger scrolled out of view: leaving a detached fixed menu on
+    // screen would be worse than closing it.
+    if (rect.bottom < 0 || rect.top > viewportHeight) {
+      close();
+      return;
+    }
+
+    const width = Math.min(
+      DROPDOWN_WIDTH,
+      viewportWidth - VIEWPORT_MARGIN * 2
+    );
+    const left = Math.max(
+      VIEWPORT_MARGIN,
+      Math.min(rect.left, viewportWidth - width - VIEWPORT_MARGIN)
+    );
+
+    const gap = 6;
+    const spaceBelow = viewportHeight - rect.bottom - gap - VIEWPORT_MARGIN;
+    const spaceAbove = rect.top - gap - VIEWPORT_MARGIN;
+    const openAbove = spaceBelow < 260 && spaceAbove > spaceBelow;
+    const available = Math.max(0, openAbove ? spaceAbove : spaceBelow);
+
+    // On very short screens neither side has room for a useful dropdown.
+    // Fall back to a viewport-sized sheet instead of an unreadable sliver.
+    if (available < 180) {
+      setCoords({
+        top: VIEWPORT_MARGIN,
+        bottom: undefined,
+        left: VIEWPORT_MARGIN,
+        width: Math.max(0, viewportWidth - VIEWPORT_MARGIN * 2),
+        maxHeight: Math.max(0, viewportHeight - VIEWPORT_MARGIN * 2),
+        transformOrigin: "top left",
+      });
+      return;
+    }
+
+    setCoords({
+      top: openAbove ? undefined : rect.bottom + gap,
+      bottom: openAbove ? viewportHeight - rect.top + gap : undefined,
+      left,
+      width,
+      maxHeight: Math.min(520, available),
+      transformOrigin: openAbove ? "bottom left" : "top left",
+    });
+  }, [close]);
 
   useEffect(() => {
-    if (!open || !coords) return;
+    if (!open) {
+      focusedOnceRef.current = false;
+      return;
+    }
+
+    positionMenu();
+
+    function schedulePosition() {
+      if (positionedFrameRef.current !== null) return;
+      // Two frames: a viewport resize can reflow the header after the
+      // resize event's first frame, so measure again once layout settles.
+      positionedFrameRef.current = requestAnimationFrame(() => {
+        positionedFrameRef.current = requestAnimationFrame(() => {
+          positionedFrameRef.current = null;
+          positionMenu();
+        });
+      });
+    }
+
+    function handleScroll(event: Event) {
+      // Scrolling the menu's own resume list must never move or close it.
+      if (dropdownRef.current?.contains(event.target as Node)) return;
+      schedulePosition();
+    }
+
+    function handleViewportChange() {
+      schedulePosition();
+    }
+
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", handleViewportChange);
+    const visualViewport = window.visualViewport;
+    visualViewport?.addEventListener("resize", handleViewportChange);
+    visualViewport?.addEventListener("scroll", handleViewportChange);
+
+    return () => {
+      if (positionedFrameRef.current !== null) {
+        cancelAnimationFrame(positionedFrameRef.current);
+        positionedFrameRef.current = null;
+      }
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", handleViewportChange);
+      visualViewport?.removeEventListener("resize", handleViewportChange);
+      visualViewport?.removeEventListener("scroll", handleViewportChange);
+    };
+  }, [open, positionMenu]);
+
+  const revealActiveResume = useCallback(() => {
+    const selected = dropdownRef.current?.querySelector<HTMLElement>(
+      '[role="menuitemradio"][aria-checked="true"]'
+    );
+    const scroller = menuScrollRef.current;
+    if (!selected || !scroller) return;
+
+    // Focus without scrolling the page, then bring the active resume
+    // into the menu's own viewport if it is further down the list.
+    const scrollerRect = scroller.getBoundingClientRect();
+    const selectedRect = selected.getBoundingClientRect();
+    if (selectedRect.top < scrollerRect.top) {
+      scroller.scrollTop -= scrollerRect.top - selectedRect.top;
+    } else if (selectedRect.bottom > scrollerRect.bottom) {
+      scroller.scrollTop += selectedRect.bottom - scrollerRect.bottom;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open || !coords || focusedOnceRef.current) return;
+    focusedOnceRef.current = true;
+
     const frame = requestAnimationFrame(() => {
       const selected = dropdownRef.current?.querySelector<HTMLElement>(
         '[role="menuitemradio"][aria-checked="true"]'
@@ -75,9 +198,11 @@ export function ResumeSwitcher() {
         '[role="menuitemradio"], [role="menuitem"]'
       );
       (selected ?? first)?.focus({ preventScroll: true });
+      revealActiveResume();
     });
+
     return () => cancelAnimationFrame(frame);
-  }, [open, coords]);
+  }, [open, coords, revealActiveResume]);
 
   useEffect(() => {
     if (!open) return;
@@ -95,31 +220,12 @@ export function ResumeSwitcher() {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") close(true);
     }
-    // A scroll that moves the trigger would leave the fixed dropdown
-    // behind. Scrolls elsewhere (including focus-induced and dialog
-    // scroll-lock changes) leave it aligned, so keep the menu open.
-    function handleScroll() {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      const origin = triggerOriginRef.current;
-      if (
-        !rect ||
-        !origin ||
-        Math.abs(rect.top - origin.top) > 1 ||
-        Math.abs(rect.left - origin.left) > 1
-      ) {
-        close();
-      }
-    }
 
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("scroll", handleScroll, true);
-    window.addEventListener("resize", handleScroll);
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("scroll", handleScroll, true);
-      window.removeEventListener("resize", handleScroll);
     };
   }, [open, close]);
 
@@ -199,6 +305,7 @@ export function ResumeSwitcher() {
         aria-controls={open ? menuId : undefined}
         aria-expanded={open}
         aria-label={`Resume list: ${activeResume?.name ?? "My Resume"}`}
+        title={activeResume?.name ?? "My Resume"}
         className="flex min-h-11 max-w-[130px] items-center gap-1.5 rounded-button border border-glass-border
                    bg-muted/50 px-3 py-2 text-sm font-medium text-foreground transition-all
                    hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
@@ -230,16 +337,23 @@ export function ResumeSwitcher() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.97, y: -4 }}
                 transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                onAnimationComplete={revealActiveResume}
                 style={{
                   position: "fixed",
                   top: coords.top,
+                  bottom: coords.bottom,
                   left: coords.left,
-                  width: DROPDOWN_WIDTH,
-                  transformOrigin: "top left",
+                  width: coords.width,
+                  maxHeight: coords.maxHeight,
+                  transformOrigin: coords.transformOrigin,
                 }}
-                className="z-[60] rounded-input border border-border bg-popover p-1.5 text-popover-foreground shadow-2xl"
+                className="z-[60] flex flex-col overflow-hidden rounded-input border border-border bg-popover text-popover-foreground shadow-2xl"
               >
-                <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
+                <div
+                  ref={menuScrollRef}
+                  className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5"
+                >
+                  <div className="flex flex-col gap-0.5">
                   {resumes.map((r) => {
                     const isActive = r.id === activeResumeId;
                     const isRenaming = renamingId === r.id;
@@ -283,22 +397,25 @@ export function ResumeSwitcher() {
                                 switchResume(r.id);
                                 close(true);
                               }}
-                              className="flex min-h-10 flex-1 items-center gap-2 rounded-button px-2.5 py-1.5
+                              title={r.name}
+                              className="flex min-h-10 flex-1 items-start gap-2 rounded-button px-2.5 py-1.5
                                          text-left text-sm text-foreground transition-colors active:bg-muted
                                          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                             >
                               <Check
                                 size={13}
-                                className={cn("shrink-0 text-primary", !isActive && "invisible")}
+                                className={cn("mt-0.5 shrink-0 text-primary", !isActive && "invisible")}
                                 aria-hidden="true"
                               />
-                              <span className="flex-1 truncate">{r.name}</span>
+                              <span className="min-w-0 flex-1 whitespace-normal break-words leading-snug">
+                                {r.name}
+                              </span>
                             </motion.button>
                           )}
                         </AnimatePresence>
 
                         {!isRenaming && (
-                          <div className="flex shrink-0 items-center gap-0.5 pr-1 opacity-45 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                          <div className="mt-0.5 flex shrink-0 items-center gap-0.5 pr-1 opacity-45 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                             <button
                               type="button"
                               role="menuitem"
@@ -390,6 +507,7 @@ export function ResumeSwitcher() {
                 >
                   <Upload size={14} /> Restore from backup
                 </button>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>,

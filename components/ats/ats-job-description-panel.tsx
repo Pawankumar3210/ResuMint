@@ -96,7 +96,7 @@ export function AtsJobDescriptionPanel({
         </Button>
         {(jobDescription.length > 0 || analysis) && (
           <Button variant="ghost" size="sm" onClick={onClear}>
-            Clear
+            Clear job description
           </Button>
         )}
         <span className="ml-auto hidden items-center gap-1.5 text-[11px] text-foreground-secondary sm:flex">

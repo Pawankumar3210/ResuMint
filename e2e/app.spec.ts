@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 import LZString from "lz-string";
 
+const SAMPLE_JOB_DESCRIPTION = `Job Title: Software Engineer
+We are hiring a Software Engineer to build accessible web applications.
+Requirements:
+- Experience with React, TypeScript, JavaScript, and Node.js
+- Familiarity with PostgreSQL, Git, Docker, and AWS
+- Strong communication and problem-solving skills
+Responsibilities:
+- Build and test user interfaces with Playwright
+- Collaborate with designers and backend engineers
+Bachelor's degree in Computer Science preferred.`;
+
 function shareHash(personal: Record<string, string>): string {
   const payload = JSON.stringify({ personal });
   return `#data=${LZString.compressToEncodedURIComponent(payload)}`;
@@ -118,6 +129,64 @@ test("resume menu supports keyboard navigation and returns focus after Escape", 
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
+});
+
+test("resume menu keeps long names readable and open while scrolling", async ({ page }) => {
+  const longName =
+    "My Resume — Senior Full Stack Software Engineer, Platform Infrastructure and Developer Experience";
+  const names = [
+    ...Array.from({ length: 9 }, (_, index) => `Resume ${index + 1}`),
+    longName,
+  ];
+  await page.setViewportSize({ width: 390, height: 420 });
+  await page.addInitScript(
+    ({ resumeNames }) => {
+      localStorage.setItem(
+        "resumint:resume-store",
+        JSON.stringify({
+          resumes: resumeNames.map((name, index) => ({
+            id: `menu-resume-${index}`,
+            name,
+            updatedAt: Date.now(),
+            data: {},
+          })),
+          activeId: "menu-resume-9",
+        })
+      );
+    },
+    { resumeNames: names }
+  );
+
+  await waitForBuilder(page);
+  await openResumeMenu(page);
+
+  const menu = page.getByRole("menu", { name: "Saved resumes" });
+  const longItem = page.getByRole("menuitemradio", { name: longName, exact: true });
+  await expect(longItem).toBeVisible();
+  await expect(longItem).toHaveAttribute("title", longName);
+  expect(
+    await longItem.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth + 1
+    )
+  ).toBe(true);
+
+  await menu.hover();
+  await page.mouse.wheel(0, -600);
+  await expect(menu).toBeVisible();
+  const menuBox = await menu.boundingBox();
+  expect(menuBox).not.toBeNull();
+  expect((menuBox?.y ?? 0) + (menuBox?.height ?? 0)).toBeLessThanOrEqual(420);
+
+  await page.setViewportSize({ width: 390, height: 330 });
+  await expect
+    .poll(async () => {
+      const resizedBox = await menu.boundingBox();
+      return resizedBox
+        ? resizedBox.y >= 0 && resizedBox.y + resizedBox.height <= 330
+        : false;
+    })
+    .toBe(true);
+  await expect(menu).toBeVisible();
 });
 
 test("dialog restores focus and body scroll after closing", async ({ page }) => {
@@ -305,4 +374,236 @@ test("import keeps every builder section available but hides empty sections from
   await expect(page.locator("article h2", { hasText: "Professional Summary" })).toHaveCount(0);
   await expect(page.locator("article h2", { hasText: "Languages" })).toHaveCount(0);
   await expect(page.locator("article h2", { hasText: "Projects" })).toHaveCount(0);
+});
+
+test("footer keeps the dotted backdrop and all 15 special-thanks links", async ({ page }) => {
+  await waitForBuilder(page);
+
+  await expect(
+    page.getByText("Built with Purpose. Preserved for Excellence.")
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Team Udbhav" })).toBeVisible();
+  await expect(page.locator(".footer-dots")).toHaveCSS(
+    "background-image",
+    /radial-gradient/
+  );
+
+  await page.getByRole("button", { name: "Team Udbhav" }).click();
+  const teamDialog = page.getByRole("dialog", { name: "Team Udbhav" });
+  await expect(teamDialog).toBeVisible();
+  await teamDialog.getByRole("button", { name: "Special Thanks, 15 contributors" }).click();
+
+  const thanksDialog = page.getByRole("dialog", { name: "Special Thanks" });
+  await expect(thanksDialog).toBeVisible();
+  const contributors = thanksDialog.getByRole("list", {
+    name: "Special thanks contributors",
+  });
+  await expect(contributors.getByRole("link")).toHaveCount(15);
+
+  const raghunandan = thanksDialog.getByRole("link", {
+    name: "Raghunandan GA on LinkedIn",
+  });
+  await expect(raghunandan).toBeVisible();
+  await expect(raghunandan).toHaveAttribute(
+    "href",
+    "https://www.linkedin.com/in/raghunandan-g-a-a75a52376/"
+  );
+});
+
+test("workspace panels stay equal height and capped on tall screens", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await waitForBuilder(page);
+  await page.waitForTimeout(1200);
+
+  const grid = page.getByTestId("workspace-panels");
+  await expect(grid).toBeVisible();
+  const gridBox = await grid.boundingBox();
+  expect(gridBox).not.toBeNull();
+  expect(gridBox?.height ?? 0).toBeGreaterThanOrEqual(1199);
+  expect(gridBox?.height ?? 0).toBeLessThanOrEqual(1201);
+
+  const panels = grid.locator(".glass-panel");
+  await expect(panels).toHaveCount(2);
+  const builderBox = await panels.nth(0).boundingBox();
+  const previewBox = await panels.nth(1).boundingBox();
+  expect(builderBox).not.toBeNull();
+  expect(previewBox).not.toBeNull();
+  expect(builderBox?.height ?? 0).toBeGreaterThanOrEqual(1199);
+  expect(Math.abs((builderBox?.height ?? 0) - (previewBox?.height ?? 0))).toBeLessThan(1);
+});
+
+test("saved ATS target restores and a tailored copy keeps it", async ({ page }) => {
+  await waitForBuilder(page);
+
+  const openAts = async () => {
+    await page.getByRole("button", { name: "Open ATS Insights" }).click();
+    const dialog = page.getByRole("dialog", { name: "ATS Insights" });
+    await expect(dialog).toBeVisible();
+    return dialog;
+  };
+
+  let dialog = await openAts();
+  await dialog.getByLabel("Job description", { exact: true }).fill(SAMPLE_JOB_DESCRIPTION);
+  await dialog.getByRole("button", { name: "Analyze match", exact: true }).click();
+  await expect(dialog.getByText("Target saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  await page.reload();
+  await waitForBuilder(page);
+  dialog = await openAts();
+  await expect(dialog.getByText("Target saved", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Edit job description" }).click();
+  await expect(dialog.getByLabel("Job description", { exact: true })).toHaveValue(
+    SAMPLE_JOB_DESCRIPTION
+  );
+
+  await dialog.getByRole("button", { name: "Create tailored copy" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: /Resume list: My Resume —/ })
+  ).toBeVisible();
+
+  await openResumeMenu(page);
+  await expect(page.getByRole("menuitemradio")).toHaveCount(2);
+  await expect(
+    page.getByRole("menuitemradio", { name: "My Resume", exact: true })
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.reload();
+  await waitForBuilder(page);
+  dialog = await openAts();
+  await expect(dialog.getByText("Target saved", { exact: true })).toBeVisible();
+});
+
+test("ATS New target clears the current job description and saved target", async ({ page }) => {
+  await waitForBuilder(page);
+  const dialog = page.getByRole("dialog", { name: "ATS Insights" });
+  await page.getByRole("button", { name: "Open ATS Insights" }).click();
+  await expect(dialog).toBeVisible();
+
+  const textarea = dialog.getByLabel("Job description", { exact: true });
+  await textarea.fill(SAMPLE_JOB_DESCRIPTION);
+  await dialog.getByRole("button", { name: "Analyze match", exact: true }).click();
+  await expect(dialog.getByText("Target saved", { exact: true })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const store = JSON.parse(
+          localStorage.getItem("resumint:resume-store") ?? "{}"
+        );
+        const checkpoints = JSON.parse(
+          localStorage.getItem("resumint:ats-checkpoints:v1") ?? "{}"
+        );
+        return Boolean(checkpoints[store.activeId]);
+      })
+    )
+    .toBe(true);
+
+  await dialog.getByRole("button", { name: "New target" }).click();
+  await expect(textarea).toHaveValue("");
+  await expect(textarea).toBeFocused();
+  await expect(dialog.getByText("Target saved", { exact: true })).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const store = JSON.parse(
+          localStorage.getItem("resumint:resume-store") ?? "{}"
+        );
+        const checkpoints = JSON.parse(
+          localStorage.getItem("resumint:ats-checkpoints:v1") ?? "{}"
+        );
+        return Boolean(checkpoints[store.activeId]);
+      })
+    )
+    .toBe(false);
+  await expect(
+    dialog.getByRole("button", { name: "Analyze match", exact: true })
+  ).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await waitForBuilder(page);
+  await page.getByRole("button", { name: "Open ATS Insights" }).click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Job description", { exact: true })).toHaveValue("");
+  await expect(dialog.getByText("Target saved", { exact: true })).toHaveCount(0);
+});
+
+test("ATS layout quick fix applies Classic immediately", async ({ page }) => {
+  await waitForBuilder(page);
+
+  const modern = page.getByRole("radio", { name: "Modern", exact: true });
+  await modern.click();
+  await expect(modern).toHaveAttribute("aria-checked", "true");
+
+  const dialog = page.getByRole("dialog", { name: "ATS Insights" });
+  await page.getByRole("button", { name: "Open ATS Insights" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Job description", { exact: true }).fill(SAMPLE_JOB_DESCRIPTION);
+  await dialog.getByRole("button", { name: "Analyze match", exact: true }).click();
+  await dialog.getByRole("tab", { name: "ATS Checks" }).click();
+
+  const switchClassic = dialog.getByRole("button", { name: "Switch to Classic" });
+  await expect(switchClassic).toBeVisible();
+  await switchClassic.click();
+  await expect(
+    page.getByRole("radio", { name: "Classic", exact: true })
+  ).toHaveAttribute("aria-checked", "true");
+  await expect(switchClassic).toHaveCount(0);
+});
+
+test("ATS checks and keyword rows expose quick fixes and remember the open section", async ({ page }) => {
+  await waitForBuilder(page);
+
+  const dialog = page.getByRole("dialog", { name: "ATS Insights" });
+  await page.getByRole("button", { name: "Open ATS Insights" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Job description", { exact: true }).fill(SAMPLE_JOB_DESCRIPTION);
+  await dialog.getByRole("button", { name: "Analyze match", exact: true }).click();
+
+  await dialog.getByRole("tab", { name: "ATS Checks" }).click();
+  const fixSkills = dialog.getByRole("button", { name: "Fix in Skills" });
+  await expect(fixSkills).toBeVisible();
+  await fixSkills.click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByText("Opened Skills. Reopen ATS Insights to see the updated result.")
+  ).toBeVisible();
+  await expect(page.locator("#accordion-trigger-skills")).toHaveAttribute(
+    "aria-expanded",
+    "true"
+  );
+
+  await page.reload();
+  await waitForBuilder(page);
+  await expect(page.locator("#accordion-trigger-skills")).toHaveAttribute(
+    "aria-expanded",
+    "true"
+  );
+
+  await page.getByRole("button", { name: "Open ATS Insights" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("tab", { name: "Keywords" }).click();
+  await dialog.getByLabel("Search job keywords").fill("React");
+  await dialog.getByRole("button", { name: "Show details for React" }).click();
+  await dialog.getByRole("button", { name: "Add to Skills" }).click();
+  await dialog.getByRole("button", { name: "Add skill", exact: true }).click();
+  await expect(page.getByText("React added to Skills.")).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const store = JSON.parse(
+          localStorage.getItem("resumint:resume-store") ?? "{}"
+        );
+        const active = store.resumes?.find(
+          (resume: { id: string }) => resume.id === store.activeId
+        );
+        return active?.data?.skills?.some(
+          (skill: { label: string }) => skill.label === "React"
+        );
+      })
+    )
+    .toBe(true);
 });

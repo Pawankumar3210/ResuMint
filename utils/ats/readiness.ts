@@ -46,6 +46,7 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
       ? undefined
       : "Add a professional email and phone number so recruiters can reach you.",
     weight: 14,
+    targetSection: "personal",
   });
 
   const summaryLength = resume.summary.text.trim().length;
@@ -70,6 +71,7 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
         ? undefined
         : "Write 2–3 sentences that state your target role, strongest skills, and the value you bring.",
     weight: 10,
+    targetSection: "summary",
   });
 
   const experienceEntries = resume.experience.filter(
@@ -100,6 +102,7 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
         ? undefined
         : "Add at least one experience entry or project with a concrete description.",
     weight: 14,
+    targetSection: "experience",
   });
 
   const impactSources = [
@@ -130,6 +133,7 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
         ? undefined
         : "Add truthful numbers such as time saved, users reached, performance gained, or scale handled.",
     weight: 12,
+    targetSection: "experience",
   });
 
   const skillCount = resume.skills.filter((skill) => skill.label.trim()).length;
@@ -148,6 +152,7 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
         ? undefined
         : "List the tools, languages, and concepts you can genuinely discuss.",
     weight: 10,
+    targetSection: "skills",
   });
 
   const datedExperience = resume.experience.filter(
@@ -180,6 +185,7 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
           ? undefined
           : "Add a start date and either an end date or a Present marker to every experience entry.",
     weight: 8,
+    targetSection: "experience",
   });
 
   const descriptions = resume.experience
@@ -211,6 +217,7 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
           ? undefined
           : "Start each description with a direct verb such as Built, Improved, Automated, or Led.",
     weight: 8,
+    targetSection: "experience",
   });
 
   checks.push({
@@ -253,6 +260,7 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
       ? "Replace sample names, emails, and addresses with your real information."
       : undefined,
     weight: 8,
+    targetSection: "personal",
   });
 
   const contentWordCount =
@@ -285,6 +293,7 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
           ? "Trim repeated or low-value detail so the strongest evidence stays easy to scan."
           : "Add specific detail about what you built, changed, or improved.",
     weight: 8,
+    targetSection: "experience",
   });
 
   return checks;

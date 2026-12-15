@@ -55,7 +55,10 @@ export function BuilderPreviewPanels() {
         ))}
       </div>
 
-      <div className="grid h-[102vh] min-h-[816px] grid-cols-1 gap-6 lg:h-[120vh] lg:max-h-[1200px] lg:min-h-[960px] lg:grid-cols-5">
+      <div
+        data-testid="workspace-panels"
+        className="grid h-[102vh] min-h-[816px] grid-cols-1 gap-6 lg:h-[120vh] lg:max-h-[1200px] lg:min-h-[960px] lg:grid-cols-5"
+      >
         {/* Each panel gets its own staggered slide-in-from-its-own-side +
             fade + blur-to-sharp entrance, rather than both just popping
             in together as part of the parent page fade -- builder from
