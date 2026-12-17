@@ -1,12 +1,21 @@
 import type {
   Resume,
+  PersonalDetails,
+  ProfessionalSummary,
   EducationEntry,
   ExperienceEntry,
   ProjectEntry,
-  ReorderableSectionId,
-  SectionId,
+  SkillItem,
   SkillCategory,
   SkillCategoryConfig,
+  CertificationEntry,
+  AchievementEntry,
+  LanguageItem,
+  Declaration,
+  CustomSection,
+  CustomSectionEntry,
+  ReorderableSectionId,
+  SectionId,
   ClassicFont,
   ModernFont,
   ResumeDensity,
@@ -196,23 +205,59 @@ export const MAX_SUMMARY_LENGTH = 600;
 export const MAX_PROJECTS = 5;
 export const MAX_PROJECT_DESCRIPTION_LENGTH = 500;
 
-/**
- * Backfills a resume loaded from localStorage with any fields missing
- * from its saved shape -- e.g. a resume saved before Declaration gained
- * `showSignatureName`/`signatureName` would otherwise load with those
- * `undefined`, crashing anywhere that assumes they're always strings/
- * booleans (like `declaration.signatureName.trim()`). Every schema
- * addition to Resume needs to stay backwards-compatible with whatever's
- * already sitting in someone's browser, since there's no server-side
- * migration step for this privacy-first, localStorage-only app.
- *
- * Deliberately shallow beyond the object fields themselves: array fields
- * (education, experience, ...) are trusted wholesale if present and an
- * array, since each entry already carries its own complete shape from
- * when it was created and partial entries aren't a realistic concern.
- * `projects` is the exception -- per-entry fields were added to it after
- * it shipped, so see normalizeProjects below.
- */
+type UnknownRecord = Record<string, unknown>;
+
+const EXPERIENCE_TYPES = new Set<string>(Object.values(ExperienceType));
+const CLASSIC_FONT_IDS = new Set<string>(CLASSIC_FONTS.map((font) => font.id));
+const MODERN_FONT_IDS = new Set<string>(MODERN_FONTS.map((font) => font.id));
+
+function asRecord(value: unknown): UnknownRecord | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as UnknownRecord)
+    : null;
+}
+
+function stringOr(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+function nonEmptyStringOr(value: unknown, fallback: string): string {
+  const text = stringOr(value);
+  return text.trim() ? text : fallback;
+}
+
+function booleanOr(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function finiteNumberOr(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+const UNSAFE_ID_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function createUniqueId(value: unknown, seen: Set<string>): string {
+  if (
+    typeof value === "string" &&
+    value.trim() &&
+    !UNSAFE_ID_KEYS.has(value) &&
+    !seen.has(value)
+  ) {
+    seen.add(value);
+    return value;
+  }
+
+  let id = createId();
+  while (!id || UNSAFE_ID_KEYS.has(id) || seen.has(id)) id = createId();
+  seen.add(id);
+  return id;
+}
+
+function recordArray(loaded: unknown, fallback: unknown[]): unknown[] {
+  if (Array.isArray(loaded)) return loaded;
+  return Array.isArray(fallback) ? fallback : [];
+}
+
 /** Valid reorderable section ids, for filtering a loaded sectionOrder. */
 const VALID_REORDERABLE_IDS = new Set<string>(DEFAULT_SECTION_ORDER);
 
@@ -236,120 +281,279 @@ function normalizeSectionOrder(loaded: unknown): ReorderableSectionId[] {
   return [...cleaned, ...missing];
 }
 
-/** Backfills EducationEntry fields added after the section shipped. */
+function normalizePersonal(loaded: unknown, fallback: PersonalDetails): PersonalDetails {
+  const record = asRecord(loaded);
+  const personal: PersonalDetails = {
+    fullName: stringOr(record?.fullName, fallback.fullName),
+    email: stringOr(record?.email, fallback.email),
+    phone: stringOr(record?.phone, fallback.phone),
+    location: stringOr(record?.location, fallback.location),
+    linkedin: stringOr(record?.linkedin, fallback.linkedin),
+    github: stringOr(record?.github, fallback.github),
+    portfolio: stringOr(record?.portfolio, fallback.portfolio),
+    codingProfile: stringOr(record?.codingProfile, fallback.codingProfile),
+  };
+  if (!personal.phone.trim()) personal.phone = DEFAULT_PHONE_PREFIX;
+  return personal;
+}
+
+function normalizeSummary(
+  loaded: unknown,
+  fallback: ProfessionalSummary
+): ProfessionalSummary {
+  const record = asRecord(loaded);
+  return {
+    title: nonEmptyStringOr(record?.title, fallback.title || DEFAULT_SUMMARY_TITLE),
+    text: stringOr(record?.text, fallback.text),
+  };
+}
+
 function normalizeEducation(loaded: unknown, fallback: EducationEntry[]): EducationEntry[] {
-  if (!Array.isArray(loaded)) return fallback;
-  return loaded
-    .filter((entry): entry is EducationEntry => !!entry && typeof entry === "object")
-    .map((entry) => ({
-      ...entry,
-      location: typeof entry.location === "string" ? entry.location : "",
-    }));
+  const seen = new Set<string>();
+  return recordArray(loaded, fallback).flatMap((value) => {
+    const entry = asRecord(value);
+    if (!entry) return [];
+    return [{
+      id: createUniqueId(entry.id, seen),
+      institution: stringOr(entry.institution),
+      degree: stringOr(entry.degree),
+      branch: stringOr(entry.branch),
+      grade: stringOr(entry.grade),
+      location: stringOr(entry.location),
+      startMonth: stringOr(entry.startMonth),
+      startYear: stringOr(entry.startYear),
+      endMonth: stringOr(entry.endMonth),
+      endYear: stringOr(entry.endYear),
+    }];
+  });
 }
 
-/** Backfills ExperienceEntry fields added after the section shipped.
- *  Older resumes have no `bullets` or `location` keys; default bullets to
- *  true so existing descriptions immediately benefit from the professional
- *  bullet layout, and location to an empty optional string. */
 function normalizeExperience(loaded: unknown, fallback: ExperienceEntry[]): ExperienceEntry[] {
-  if (!Array.isArray(loaded)) return fallback;
-  return loaded
-    .filter((entry): entry is ExperienceEntry => !!entry && typeof entry === "object")
-    .map((entry) => ({
-      ...entry,
-      location: typeof entry.location === "string" ? entry.location : "",
-      bullets: typeof entry.bullets === "boolean" ? entry.bullets : true,
-    }));
+  const seen = new Set<string>();
+  return recordArray(loaded, fallback).flatMap((value) => {
+    const entry = asRecord(value);
+    if (!entry) return [];
+    const type =
+      typeof entry.type === "string" && EXPERIENCE_TYPES.has(entry.type)
+        ? (entry.type as ExperienceType)
+        : ExperienceType.Internship;
+    return [{
+      id: createUniqueId(entry.id, seen),
+      type,
+      organization: stringOr(entry.organization),
+      role: stringOr(entry.role),
+      location: stringOr(entry.location),
+      description: stringOr(entry.description),
+      bullets: booleanOr(entry.bullets, true),
+      startMonth: stringOr(entry.startMonth),
+      startYear: stringOr(entry.startYear),
+      endMonth: stringOr(entry.endMonth),
+      endYear: stringOr(entry.endYear),
+      current: booleanOr(entry.current, false),
+    }];
+  });
 }
 
-/** Backfills the fields ProjectEntry gained when optional project dates
- *  were introduced (showDates, start/end month+year, current), plus the
- *  bullet-list preference. Projects saved by an older version of the app
- *  don't have those keys, and their date Selects would otherwise render
- *  uncontrolled once the person ticks "Include dates". */
 function normalizeProjects(loaded: unknown, fallback: ProjectEntry[]): ProjectEntry[] {
-  if (!Array.isArray(loaded)) return fallback;
-  return loaded
-    .filter((entry): entry is ProjectEntry => !!entry && typeof entry === "object")
-    .map((entry) => ({
-      ...entry,
-      bullets: typeof entry.bullets === "boolean" ? entry.bullets : true,
-      showDates: typeof entry.showDates === "boolean" ? entry.showDates : false,
-      startMonth: typeof entry.startMonth === "string" ? entry.startMonth : "",
-      startYear: typeof entry.startYear === "string" ? entry.startYear : "",
-      endMonth: typeof entry.endMonth === "string" ? entry.endMonth : "",
-      endYear: typeof entry.endYear === "string" ? entry.endYear : "",
-      current: typeof entry.current === "boolean" ? entry.current : false,
-    }));
+  const seen = new Set<string>();
+  return recordArray(loaded, fallback).flatMap((value) => {
+    const entry = asRecord(value);
+    if (!entry) return [];
+    return [{
+      id: createUniqueId(entry.id, seen),
+      name: stringOr(entry.name),
+      description: stringOr(entry.description),
+      bullets: booleanOr(entry.bullets, true),
+      techStack: stringOr(entry.techStack),
+      githubUrl: stringOr(entry.githubUrl),
+      liveUrl: stringOr(entry.liveUrl),
+      showDates: booleanOr(entry.showDates, false),
+      startMonth: stringOr(entry.startMonth),
+      startYear: stringOr(entry.startYear),
+      endMonth: stringOr(entry.endMonth),
+      endYear: stringOr(entry.endYear),
+      current: booleanOr(entry.current, false),
+    }];
+  });
 }
 
+function normalizeSkills(loaded: unknown, fallback: SkillItem[]): SkillItem[] {
+  const seen = new Set<string>();
+  return recordArray(loaded, fallback).flatMap((value) => {
+    const entry = asRecord(value);
+    if (!entry) return [];
+    return [{
+      id: createUniqueId(entry.id, seen),
+      label: stringOr(entry.label),
+      category: typeof entry.category === "string" ? entry.category : "other",
+    }];
+  });
+}
+
+function normalizeSkillCategories(
+  loaded: unknown,
+  fallback: SkillCategoryConfig[]
+): SkillCategoryConfig[] {
+  const seen = new Set<string>();
+  const categories = recordArray(loaded, fallback).flatMap((value) => {
+    const entry = asRecord(value);
+    if (!entry) return [];
+    return [{
+      id: createUniqueId(entry.id, seen),
+      label: nonEmptyStringOr(entry.label, "Other"),
+    }];
+  });
+  if (categories.length > 0) return categories;
+  return fallback.map((category) => ({ ...category }));
+}
+
+function normalizeCertifications(
+  loaded: unknown,
+  fallback: CertificationEntry[]
+): CertificationEntry[] {
+  const seen = new Set<string>();
+  return recordArray(loaded, fallback).flatMap((value) => {
+    const entry = asRecord(value);
+    if (!entry) return [];
+    return [{
+      id: createUniqueId(entry.id, seen),
+      name: stringOr(entry.name),
+      organization: stringOr(entry.organization),
+      month: stringOr(entry.month),
+      year: stringOr(entry.year),
+    }];
+  });
+}
+
+function normalizeAchievements(
+  loaded: unknown,
+  fallback: AchievementEntry[]
+): AchievementEntry[] {
+  const seen = new Set<string>();
+  return recordArray(loaded, fallback).flatMap((value) => {
+    const entry = asRecord(value);
+    if (!entry) return [];
+    return [{
+      id: createUniqueId(entry.id, seen),
+      text: stringOr(entry.text),
+    }];
+  });
+}
+
+function normalizeLanguages(loaded: unknown, fallback: LanguageItem[]): LanguageItem[] {
+  const seen = new Set<string>();
+  return recordArray(loaded, fallback).flatMap((value) => {
+    const entry = asRecord(value);
+    if (!entry) return [];
+    return [{
+      id: createUniqueId(entry.id, seen),
+      label: stringOr(entry.label),
+    }];
+  });
+}
+
+function normalizeDeclaration(loaded: unknown, fallback: Declaration): Declaration {
+  const record = asRecord(loaded);
+  return {
+    enabled: booleanOr(record?.enabled, fallback.enabled),
+    text: stringOr(record?.text, fallback.text),
+    place: stringOr(record?.place, fallback.place),
+    date: stringOr(record?.date, fallback.date),
+    showPlace: booleanOr(record?.showPlace, fallback.showPlace),
+    showDate: booleanOr(record?.showDate, fallback.showDate),
+    showSignature: booleanOr(record?.showSignature, fallback.showSignature),
+    showSignatureName: booleanOr(record?.showSignatureName, fallback.showSignatureName),
+    signatureName: stringOr(record?.signatureName, fallback.signatureName),
+  };
+}
+
+function normalizeCustomEntries(
+  loaded: unknown,
+  fallback: CustomSectionEntry[]
+): CustomSectionEntry[] {
+  const seen = new Set<string>();
+  return recordArray(loaded, fallback).flatMap((value) => {
+    const entry = asRecord(value);
+    if (!entry) return [];
+    return [{
+      id: createUniqueId(entry.id, seen),
+      title: stringOr(entry.title),
+      organization: stringOr(entry.organization),
+      type: stringOr(entry.type),
+      location: stringOr(entry.location),
+      startMonth: stringOr(entry.startMonth),
+      startYear: stringOr(entry.startYear),
+      endMonth: stringOr(entry.endMonth),
+      endYear: stringOr(entry.endYear),
+      current: booleanOr(entry.current, false),
+      description: stringOr(entry.description),
+      bullets: booleanOr(entry.bullets, true),
+    }];
+  });
+}
+
+function normalizeCustomSection(loaded: unknown, fallback: CustomSection): CustomSection {
+  const record = asRecord(loaded);
+  const column = record?.column === "left" || record?.column === "right"
+    ? record.column
+    : fallback.column ?? "right";
+  return {
+    enabled: booleanOr(record?.enabled, fallback.enabled),
+    title: stringOr(record?.title, fallback.title),
+    body: stringOr(record?.body, fallback.body),
+    layout: record?.layout === "entries" || record?.layout === "text"
+      ? record.layout
+      : fallback.layout,
+    entries: normalizeCustomEntries(record?.entries, fallback.entries),
+    column,
+  };
+}
+
+/**
+ * Repairs any resume loaded from localStorage, a share link, or a backup.
+ * Every field is rebuilt rather than spread wholesale: persisted data can
+ * come from an older schema, a hand-edited JSON file, or a hostile share
+ * payload, so renderers must never receive an unexpected type.
+ */
 export function mergeResumeWithDefaults(loaded: unknown, fallback: Resume): Resume {
-  if (!loaded || typeof loaded !== "object") return fallback;
-  const l = loaded as Partial<Resume>;
-
-  const arrayOrFallback = <K extends keyof Resume>(key: K): Resume[K] =>
-    Array.isArray(l[key]) ? (l[key] as Resume[K]) : fallback[key];
-
-  const personal = { ...fallback.personal, ...(l.personal ?? {}) };
-  if (typeof personal.phone !== "string" || !personal.phone.trim()) {
-    personal.phone = DEFAULT_PHONE_PREFIX;
-  }
-
-  const summary = { ...fallback.summary, ...(l.summary ?? {}) };
-  if (typeof summary.title !== "string" || !summary.title.trim()) {
-    summary.title = fallback.summary.title;
-  }
+  const record = asRecord(loaded);
+  if (!record) return fallback;
 
   return {
-    personal,
-    summary,
-    summaryEnabled: typeof l.summaryEnabled === "boolean" ? l.summaryEnabled : fallback.summaryEnabled,
-    education: normalizeEducation(l.education, fallback.education),
-    educationEnabled: typeof l.educationEnabled === "boolean" ? l.educationEnabled : fallback.educationEnabled,
-    experience: normalizeExperience(l.experience, fallback.experience),
-    projects: normalizeProjects(l.projects, fallback.projects),
-    skills: arrayOrFallback("skills"),
-    skillCategories:
-      Array.isArray(l.skillCategories) && l.skillCategories.length > 0
-        ? l.skillCategories
-        : (fallback.skillCategories ?? DEFAULT_SKILL_CATEGORIES),
-    certifications: arrayOrFallback("certifications"),
-    certificationsEnabled:
-      typeof l.certificationsEnabled === "boolean" ? l.certificationsEnabled : fallback.certificationsEnabled,
-    achievements: arrayOrFallback("achievements"),
-    achievementsEnabled:
-      typeof l.achievementsEnabled === "boolean" ? l.achievementsEnabled : fallback.achievementsEnabled,
-    languages: arrayOrFallback("languages"),
-    languagesEnabled: typeof l.languagesEnabled === "boolean" ? l.languagesEnabled : fallback.languagesEnabled,
-    declaration: { ...fallback.declaration, ...(l.declaration ?? {}) },
-    custom: { ...fallback.custom, ...(l.custom ?? {}) },
-    custom2: { ...fallback.custom2, ...(l.custom2 ?? {}) },
-    custom3: { ...fallback.custom3, ...(l.custom3 ?? {}) },
-    sectionOrder: normalizeSectionOrder(l.sectionOrder),
-    hideEmptySections:
-      typeof l.hideEmptySections === "boolean" ? l.hideEmptySections : fallback.hideEmptySections ?? false,
-    onePageFit: typeof l.onePageFit === "boolean" ? l.onePageFit : fallback.onePageFit ?? false,
-    template: l.template === "modern" ? "modern" : (fallback.template ?? "classic"),
-    classicFont:
-      l.classicFont === "times" ||
-      l.classicFont === "merriweather" ||
-      l.classicFont === "lora" ||
-      l.classicFont === "garamond" ||
-      l.classicFont === "computer-modern"
-        ? l.classicFont
-        : fallback.classicFont ?? "garamond",
-    modernFont:
-      l.modernFont === "geist" ||
-      l.modernFont === "roboto" ||
-      l.modernFont === "opensans" ||
-      l.modernFont === "inter" ||
-      l.modernFont === "computer-modern"
-        ? l.modernFont
-        : fallback.modernFont ?? "inter",
-    density:
-      l.density === "compact" || l.density === "relaxed" || l.density === "standard"
-        ? l.density
-        : fallback.density ?? "standard",
+    personal: normalizePersonal(record.personal, fallback.personal),
+    summary: normalizeSummary(record.summary, fallback.summary),
+    summaryEnabled: booleanOr(record.summaryEnabled, fallback.summaryEnabled),
+    education: normalizeEducation(record.education, fallback.education),
+    educationEnabled: booleanOr(record.educationEnabled, fallback.educationEnabled),
+    experience: normalizeExperience(record.experience, fallback.experience),
+    projects: normalizeProjects(record.projects, fallback.projects),
+    skills: normalizeSkills(record.skills, fallback.skills),
+    skillCategories: normalizeSkillCategories(record.skillCategories, fallback.skillCategories),
+    certifications: normalizeCertifications(record.certifications, fallback.certifications),
+    certificationsEnabled: booleanOr(record.certificationsEnabled, fallback.certificationsEnabled),
+    achievements: normalizeAchievements(record.achievements, fallback.achievements),
+    achievementsEnabled: booleanOr(record.achievementsEnabled, fallback.achievementsEnabled),
+    languages: normalizeLanguages(record.languages, fallback.languages),
+    languagesEnabled: booleanOr(record.languagesEnabled, fallback.languagesEnabled),
+    declaration: normalizeDeclaration(record.declaration, fallback.declaration),
+    custom: normalizeCustomSection(record.custom, fallback.custom),
+    custom2: normalizeCustomSection(record.custom2, fallback.custom2),
+    custom3: normalizeCustomSection(record.custom3, fallback.custom3),
+    sectionOrder: normalizeSectionOrder(record.sectionOrder),
+    hideEmptySections: booleanOr(record.hideEmptySections, fallback.hideEmptySections ?? false),
+    onePageFit: booleanOr(record.onePageFit, fallback.onePageFit ?? false),
+    template: record.template === "modern" || record.template === "classic"
+      ? record.template
+      : fallback.template ?? "classic",
+    classicFont: typeof record.classicFont === "string" && CLASSIC_FONT_IDS.has(record.classicFont)
+      ? (record.classicFont as ClassicFont)
+      : fallback.classicFont ?? "garamond",
+    modernFont: typeof record.modernFont === "string" && MODERN_FONT_IDS.has(record.modernFont)
+      ? (record.modernFont as ModernFont)
+      : fallback.modernFont ?? "inter",
+    density: record.density === "compact" || record.density === "relaxed" || record.density === "standard"
+      ? (record.density as ResumeDensity)
+      : fallback.density ?? "standard",
   };
 }
 
@@ -379,28 +583,32 @@ const LEGACY_STORAGE_KEY = "resumint:resume-draft";
  *  resume saved by an older version of the app is just as safe here as
  *  it already was for the single-resume case. */
 export function normalizeResumeStore(loaded: unknown): ResumeStore | null {
-  if (
-    loaded === null ||
-    typeof loaded !== "object" ||
-    !Array.isArray((loaded as Partial<ResumeStore>).resumes) ||
-    (loaded as Partial<ResumeStore>).resumes!.length === 0
-  ) {
+  const store = asRecord(loaded);
+  if (!store || !Array.isArray(store.resumes) || store.resumes.length === 0) {
     return null;
   }
 
-  const store = loaded as ResumeStore;
-  const resumes: SavedResume[] = store.resumes
-    .filter((r): r is SavedResume => !!r && typeof r === "object" && typeof r.id === "string")
-    .map((r) => ({
-      id: r.id,
-      name: typeof r.name === "string" && r.name.trim() ? r.name : "Untitled Resume",
-      data: mergeResumeWithDefaults(r.data, EMPTY_RESUME),
-      updatedAt: typeof r.updatedAt === "number" ? r.updatedAt : Date.now(),
-    }));
+  const seenIds = new Set<string>();
+  const resumes: SavedResume[] = [];
+
+  for (const value of store.resumes) {
+    const record = asRecord(value);
+    if (!record || typeof record.id !== "string") continue;
+
+    resumes.push({
+      id: createUniqueId(record.id, seenIds),
+      name: nonEmptyStringOr(record.name, "Untitled Resume"),
+      data: mergeResumeWithDefaults(record.data, EMPTY_RESUME),
+      updatedAt: finiteNumberOr(record.updatedAt, Date.now()),
+    });
+  }
 
   if (resumes.length === 0) return null;
 
-  const activeId = resumes.some((r) => r.id === store.activeId) ? store.activeId : resumes[0].id;
+  const activeId =
+    typeof store.activeId === "string" && resumes.some((r) => r.id === store.activeId)
+      ? store.activeId
+      : resumes[0].id;
   return { resumes, activeId };
 }
 

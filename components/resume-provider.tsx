@@ -26,6 +26,7 @@ import type { SavedResume, ResumeStore } from "@/types/resume-store";
 import {
   EMPTY_RESUME,
   DEFAULT_RESUME_STORE,
+  mergeResumeWithDefaults,
   migrateResumeStore,
   normalizeResumeStore,
 } from "@/constants/resume-defaults";
@@ -471,9 +472,10 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
   const createResumeFrom = useCallback(
     (data: Resume, name?: string) => {
       const id = createId();
+      const safeData = mergeResumeWithDefaults(data, EMPTY_RESUME);
       setStoreRaw((prevStore) => {
         const desiredName =
-          name?.trim() || data.personal.fullName.trim() || `Resume ${prevStore.resumes.length + 1}`;
+          name?.trim() || safeData.personal.fullName.trim() || `Resume ${prevStore.resumes.length + 1}`;
         const uniqueName = buildUniqueResumeName(
           prevStore.resumes.map((resume) => resume.name),
           desiredName
@@ -481,7 +483,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
         return {
           resumes: [
             ...prevStore.resumes,
-            { id, name: uniqueName, data, updatedAt: Date.now() },
+            { id, name: uniqueName, data: safeData, updatedAt: Date.now() },
           ],
           activeId: id,
         };
@@ -511,6 +513,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
 
   const renameResume = useCallback(
     (id: string, name: string) => {
+      if (typeof name !== "string") return;
       const trimmed = name.trim();
       if (!trimmed) return;
       setStoreRaw((prevStore) => ({
@@ -526,6 +529,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       setStoreRaw((prevStore) => {
         if (prevStore.resumes.length <= 1) return prevStore; // always keep at least one
         const remaining = prevStore.resumes.filter((r) => r.id !== id);
+        if (remaining.length === 0) return prevStore;
         const activeId = prevStore.activeId === id ? remaining[0].id : prevStore.activeId;
         historyRef.current.delete(id);
         lastPushRef.current.delete(id);
@@ -539,10 +543,12 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
 
   const restoreBackup = useCallback(
     (nextStore: ResumeStore) => {
+      const normalized = normalizeResumeStore(nextStore);
+      if (!normalized) return;
       historyRef.current.clear();
       lastPushRef.current.clear();
       setExternalResumeUpdate(null);
-      setStoreRaw(nextStore);
+      setStoreRaw(normalized);
     },
     [setStoreRaw]
   );

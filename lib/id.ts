@@ -4,8 +4,12 @@
  * isn't available (older Safari, non-secure contexts).
  */
 export function createId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    try {
+      return crypto.randomUUID();
+    } catch {
+      // Some browsers expose randomUUID but reject calls outside a secure context.
+    }
   }
   return `id-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
