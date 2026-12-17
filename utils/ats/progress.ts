@@ -21,10 +21,13 @@ export function buildAtsProgressComparison(
 ): AtsProgressComparison {
   const current = currentMissingMustHaves(analysis);
   const currentSet = new Set(current);
-  const baselineSet = new Set(checkpoint.missingCritical);
+  const baseline = Array.isArray(checkpoint.missingCritical)
+    ? checkpoint.missingCritical.filter((label) => typeof label === "string")
+    : [];
+  const baselineSet = new Set(baseline);
 
   return {
-    fixed: checkpoint.missingCritical.filter((label) => !currentSet.has(label)),
+    fixed: baseline.filter((label) => !currentSet.has(label)),
     remaining: current.filter((label) => baselineSet.has(label)),
     newlyMissing: current.filter((label) => !baselineSet.has(label)),
   };

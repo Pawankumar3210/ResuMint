@@ -83,10 +83,14 @@ function sectionLabel(section: AtsSection): string {
 }
 
 function formatCheckpointDate(timestamp: number): string {
+  const date = new Date(timestamp);
+  if (!Number.isFinite(timestamp) || Number.isNaN(date.getTime())) {
+    return "Unknown date";
+  }
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(new Date(timestamp));
+  }).format(date);
 }
 
 function summarizeLabels(labels: string[]): string {

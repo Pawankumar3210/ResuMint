@@ -2,11 +2,12 @@
 
 import { useCallback } from "react";
 import { useLocalStorage } from "./use-local-storage";
+import {
+  normalizeAtsTargets,
+  type SavedAtsTarget,
+} from "@/utils/ats/storage";
 
-export interface SavedAtsTarget {
-  jobDescription: string;
-  savedAt: number;
-}
+export type { SavedAtsTarget } from "@/utils/ats/storage";
 
 const STORAGE_KEY = "resumint:ats-targets:v1";
 const EMPTY_TARGETS: Record<string, SavedAtsTarget> = {};
@@ -19,10 +20,11 @@ const EMPTY_TARGETS: Record<string, SavedAtsTarget> = {};
 export function useAtsTargets() {
   const { value: targets, setValue, hydrated } = useLocalStorage<
     Record<string, SavedAtsTarget>
-  >(STORAGE_KEY, EMPTY_TARGETS);
+  >(STORAGE_KEY, EMPTY_TARGETS, normalizeAtsTargets);
 
   const saveTarget = useCallback(
     (resumeId: string, jobDescription: string) => {
+      if (typeof resumeId !== "string" || typeof jobDescription !== "string") return;
       const text = jobDescription.trim();
       if (!resumeId || !text) return;
 

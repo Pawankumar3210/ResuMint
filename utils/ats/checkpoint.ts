@@ -2,6 +2,7 @@ import { createId } from "@/lib/id";
 import type { AtsAnalysis, AtsCheckpoint } from "@/types/ats";
 
 export function jobDescriptionFingerprint(jobDescription: string): string {
+  if (typeof jobDescription !== "string") return "";
   const text = jobDescription.trim().replace(/\s+/g, " ");
   let hash = 5381;
 

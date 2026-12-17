@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import type { AtsCheckpoint } from "@/types/ats";
+import { normalizeAtsCheckpoints } from "@/utils/ats/storage";
 
 const STORAGE_KEY = "resumint:ats-checkpoints:v1";
 const EMPTY_CHECKPOINTS: Record<string, AtsCheckpoint> = {};
@@ -10,7 +11,8 @@ const EMPTY_CHECKPOINTS: Record<string, AtsCheckpoint> = {};
 export function useAtsCheckpoints(resumeId: string) {
   const { value, setValue } = useLocalStorage<Record<string, AtsCheckpoint>>(
     STORAGE_KEY,
-    EMPTY_CHECKPOINTS
+    EMPTY_CHECKPOINTS,
+    normalizeAtsCheckpoints
   );
 
   const checkpoint = value[resumeId];

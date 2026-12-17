@@ -15,10 +15,14 @@ export interface AtsReportOptions {
 }
 
 function formatDate(timestamp: number): string {
+  const date = new Date(timestamp);
+  if (!Number.isFinite(timestamp) || Number.isNaN(date.getTime())) {
+    return "Unknown date";
+  }
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(new Date(timestamp));
+  }).format(date);
 }
 
 function gapStatus(keyword: AtsKeyword): string {
@@ -80,11 +84,14 @@ export function buildAtsReportText({
     } else {
       const jobDelta = analysis.scores.jobMatch - checkpoint.jobMatch;
       const readinessDelta = analysis.scores.readiness - checkpoint.readiness;
+      const missingCritical = Array.isArray(checkpoint.missingCritical)
+        ? checkpoint.missingCritical.filter((label) => typeof label === "string")
+        : [];
       const currentMissing = analysis.keywords.filter(
         (keyword) =>
           keyword.priority === "critical" && keyword.coverage === "none"
       ).length;
-      const missingDiff = currentMissing - checkpoint.missingCritical.length;
+      const missingDiff = currentMissing - missingCritical.length;
       const missingChange =
         missingDiff === 0
           ? "no change"
@@ -101,7 +108,7 @@ export function buildAtsReportText({
         `ATS Readiness: ${checkpoint.readiness} -> ${analysis.scores.readiness} (${signed(readinessDelta)})`
       );
       lines.push(
-        `Missing must-haves: ${checkpoint.missingCritical.length} -> ${currentMissing} (${missingChange})`
+        `Missing must-haves: ${missingCritical.length} -> ${currentMissing} (${missingChange})`
       );
 
       const progress = buildAtsProgressComparison(checkpoint, analysis);
