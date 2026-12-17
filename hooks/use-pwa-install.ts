@@ -37,9 +37,14 @@ export function usePwaInstall() {
 
   const promptInstall = useCallback(async () => {
     if (!deferredPrompt) return;
-    await deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    setDeferredPrompt(null);
+    try {
+      await deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+    } catch {
+      // Some browsers reject if the prompt was already used or dismissed.
+    } finally {
+      setDeferredPrompt(null);
+    }
   }, [deferredPrompt]);
 
   const snoozeInstallPrompt = useCallback(() => {

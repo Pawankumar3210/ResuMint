@@ -53,7 +53,14 @@ export function useDownload() {
       // mid-composite (a real, reported visual bug). Two animation frames
       // guarantees a real paint has completed before the heavy work begins.
       await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          resolve();
+        };
+        window.setTimeout(finish, 100);
+        requestAnimationFrame(() => requestAnimationFrame(finish));
       });
 
       try {

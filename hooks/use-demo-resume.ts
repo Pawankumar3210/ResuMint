@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useResume } from "./use-resume";
 import { EMPTY_RESUME } from "@/constants/resume-defaults";
 import { DEMO_RESUME } from "@/constants/demo-resume";
@@ -31,10 +31,18 @@ export { demoLoadState };
 export function useDemoResume() {
   const { resume, setResume } = useResume();
   const [isLoadingDemo, setIsLoadingDemo] = useState(false);
-  const cancelRef = useRef(false);
+  const runIdRef = useRef(0);
+
+  useEffect(
+    () => () => {
+      runIdRef.current += 1;
+      demoLoadState.active = false;
+    },
+    []
+  );
 
   const loadDemoResume = useCallback(async () => {
-    cancelRef.current = false;
+    const runId = ++runIdRef.current;
     setIsLoadingDemo(true);
     demoLoadState.active = true;
 
@@ -53,20 +61,25 @@ export function useDemoResume() {
       setResume(building);
 
       for (const key of FILL_ORDER) {
-        if (cancelRef.current) return;
+        if (runIdRef.current !== runId) return;
         // Intentional: this IS the staged reveal, each step must paint
         // before the next begins, so awaiting sequentially is correct here.
         await new Promise((resolve) => setTimeout(resolve, STEP_DELAY_MS));
+        if (runIdRef.current !== runId) return;
         building = { ...building, [key]: DEMO_RESUME[key] };
         setResume(building);
       }
     } finally {
-      // One more tick so BuilderHeader's percentage-watching effect
-      // (triggered by the final setResume above) has already run and
-      // observed demoLoadState.active === true before we clear it.
-      await new Promise((resolve) => setTimeout(resolve, STEP_DELAY_MS));
-      demoLoadState.active = false;
-      setIsLoadingDemo(false);
+      if (runIdRef.current === runId) {
+        // One more tick so BuilderHeader's percentage-watching effect
+        // (triggered by the final setResume above) has already run and
+        // observed demoLoadState.active === true before we clear it.
+        await new Promise((resolve) => setTimeout(resolve, STEP_DELAY_MS));
+        if (runIdRef.current === runId) {
+          demoLoadState.active = false;
+          setIsLoadingDemo(false);
+        }
+      }
     }
   }, [
     resume.template,
