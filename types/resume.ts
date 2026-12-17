@@ -225,9 +225,9 @@ export interface Resume {
   onePageFit?: boolean;
   /** Visual template style: "classic" (single-column serif) or "modern" (two-column sans-serif). */
   template: ResumeTemplate;
-  /** ATS-safe font for Classic template. Defaults to "garamond". */
+  /** ATS-safe font for Classic template. Defaults to "computer-modern". */
   classicFont?: ClassicFont;
-  /** ATS-safe font for Modern template. Defaults to "inter". */
+  /** ATS-safe font for Modern template. Defaults to "computer-modern". */
   modernFont?: ModernFont;
   /** Vertical rhythm and spacing density ("compact" | "standard" | "relaxed"). Defaults to "standard". */
   density?: ResumeDensity;

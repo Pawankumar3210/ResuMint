@@ -189,6 +189,50 @@ test("resume menu keeps long names readable and open while scrolling", async ({ 
   await expect(menu).toBeVisible();
 });
 
+test("Computer Modern defaults apply to both templates and the live preview fits its panel", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await waitForBuilder(page);
+
+  const paper = page.locator(".resume-paper");
+  const previewMetrics = () =>
+    page.evaluate(() => {
+      const paperEl = document.querySelector(".resume-paper");
+      const outer = paperEl?.closest(".resume-scale-outer");
+      const scroller = outer?.parentElement;
+      if (!paperEl || !outer || !scroller) return null;
+      const paperRect = paperEl.getBoundingClientRect();
+      const outerRect = outer.getBoundingClientRect();
+      const scrollerRect = scroller.getBoundingClientRect();
+      return {
+        outerWidth: outerRect.width,
+        paperLeft: paperRect.left,
+        paperRight: paperRect.right,
+        scrollerLeft: scrollerRect.left,
+        scrollerRight: scrollerRect.right,
+        clientWidth: scroller.clientWidth,
+        scrollWidth: scroller.scrollWidth,
+      };
+    });
+
+  for (const template of ["Classic", "Modern"] as const) {
+    await page.getByRole("radio", { name: template, exact: true }).click();
+    await expect(paper).toHaveCSS("font-family", /CMU Serif/);
+    await expect.poll(async () => {
+      const metrics = await previewMetrics();
+      if (!metrics) return null;
+      return {
+        fitsWidth:
+          metrics.scrollWidth <= metrics.clientWidth + 1 &&
+          metrics.paperLeft >= metrics.scrollerLeft - 1 &&
+          metrics.paperRight <= metrics.scrollerRight + 1,
+        renderedWidth: metrics.outerWidth > 400,
+      };
+    }).toEqual({ fitsWidth: true, renderedWidth: true });
+  }
+});
+
 test("dialog restores focus and body scroll after closing", async ({ page }) => {
   await waitForBuilder(page);
   const downloadButton = page.getByRole("button", { name: "Download resume" });

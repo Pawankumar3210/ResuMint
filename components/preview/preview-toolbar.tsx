@@ -22,6 +22,8 @@ import {
   CLASSIC_FONTS,
   MODERN_FONTS,
   DENSITY_OPTIONS,
+  DEFAULT_CLASSIC_FONT,
+  DEFAULT_MODERN_FONT,
 } from "@/constants/resume-defaults";
 import { encodeResumeToHash } from "@/utils/shareResume";
 import { preloadA4PreviewAssets } from "@/utils/a4Preview";
@@ -86,8 +88,8 @@ export function PreviewToolbar({
 
   const activeFontId =
     currentTemplate === "modern"
-      ? (resume.modernFont ?? "inter")
-      : (resume.classicFont ?? "garamond");
+      ? (resume.modernFont ?? DEFAULT_MODERN_FONT)
+      : (resume.classicFont ?? DEFAULT_CLASSIC_FONT);
 
   const activeFontLabel =
     (currentTemplate === "modern" ? MODERN_FONTS : CLASSIC_FONTS).find(
@@ -228,8 +230,8 @@ export function PreviewToolbar({
                       {(currentTemplate === "modern" ? MODERN_FONTS : CLASSIC_FONTS).map((font) => {
                         const isActive =
                           currentTemplate === "modern"
-                            ? (resume.modernFont ?? "inter") === font.id
-                            : (resume.classicFont ?? "garamond") === font.id;
+                            ? (resume.modernFont ?? DEFAULT_MODERN_FONT) === font.id
+                            : (resume.classicFont ?? DEFAULT_CLASSIC_FONT) === font.id;
                         return (
                           <button
                             key={font.id}

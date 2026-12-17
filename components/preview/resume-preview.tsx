@@ -336,15 +336,15 @@ export function ResumePreview() {
         className="min-h-0 flex-1 overflow-auto overscroll-auto"
         style={{ touchAction: "pan-x pan-y" }}
       >
-        <div
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           className="resume-scale-outer mx-auto"
           style={{ width: scaledWidth || undefined, height: scaledHeight || undefined }}
         >
-          <motion.div
+          <div
             ref={paperWrapperRef}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
             className="resume-scale-wrapper rounded-card shadow-[0_20px_60px_-15px_rgba(0,0,0,0.4)]"
             style={{
               width: RESUME_PAPER_WIDTH_PX,
@@ -358,8 +358,8 @@ export function ResumePreview() {
             }}
           >
             <ResumePaper resume={resume} />
-          </motion.div>
-        </div>
+          </div>
+        </motion.div>
       </div>
 
       {/* Mobile-only floating zoom control -- allows zooming in/out and snapping

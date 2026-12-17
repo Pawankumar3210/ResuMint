@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { Document, Page, Text, View, StyleSheet, Font, Link } from "@react-pdf/renderer";
 import type { CustomSection, Resume, ReorderableSectionId } from "@/types/resume";
 import type { PageLayout } from "@/types/export";
+import { DEFAULT_CLASSIC_FONT, DEFAULT_MODERN_FONT } from "@/constants/resume-defaults";
 import {
   formatDateRange,
   getContactItems,
@@ -113,7 +114,7 @@ export function ResumePdfDocument({
     return isCompact ? styles.compact : isRelaxed ? styles.relaxed : styles.normal;
   })();
   const useComputerModern =
-    (isModern ? resume.modernFont ?? "inter" : resume.classicFont ?? "garamond") === "computer-modern";
+    (isModern ? resume.modernFont ?? DEFAULT_MODERN_FONT : resume.classicFont ?? DEFAULT_CLASSIC_FONT) === "computer-modern";
   const s = useComputerModern ? applyComputerModernStyles(selectedStyle) : selectedStyle;
   const base = useComputerModern ? applyComputerModernStyles(baseStyles) : baseStyles;
   const dateFontFamily = isModern ? "Helvetica-Bold" : "Times-Bold";

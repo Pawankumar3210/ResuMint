@@ -16,4 +16,7 @@ export interface SavedResume {
 export interface ResumeStore {
   resumes: SavedResume[];
   activeId: string;
+  /** Tracks one-time default migrations so an older persisted default can
+   *  move to Computer Modern without overriding fonts chosen afterward. */
+  fontDefaultsVersion?: number;
 }

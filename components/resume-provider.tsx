@@ -454,6 +454,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
     (name?: string) => {
       const id = createId();
       setStoreRaw((prevStore) => ({
+        ...prevStore,
         resumes: [
           ...prevStore.resumes,
           {
@@ -481,6 +482,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
           desiredName
         );
         return {
+          ...prevStore,
           resumes: [
             ...prevStore.resumes,
             { id, name: uniqueName, data: safeData, updatedAt: Date.now() },
@@ -500,6 +502,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
         const source = prevStore.resumes.find((r) => r.id === id);
         if (!source) return prevStore;
         return {
+          ...prevStore,
           resumes: [
             ...prevStore.resumes,
             { id: newId, name: `${source.name} (Copy)`, data: source.data, updatedAt: Date.now() },
@@ -533,7 +536,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
         const activeId = prevStore.activeId === id ? remaining[0].id : prevStore.activeId;
         historyRef.current.delete(id);
         lastPushRef.current.delete(id);
-        return { resumes: remaining, activeId };
+        return { ...prevStore, resumes: remaining, activeId };
       });
     },
     [setStoreRaw]
@@ -565,6 +568,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
     // Rewrite this tab's store so the other tab sees this choice rather
     // than continuing to think its version is the saved one.
     setStoreRaw((previous) => ({
+      ...previous,
       resumes: previous.resumes.map((saved) => ({ ...saved })),
       activeId: previous.activeId,
     }));

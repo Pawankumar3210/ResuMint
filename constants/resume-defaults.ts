@@ -47,6 +47,10 @@ export const DEFAULT_PHONE_PREFIX = "+91 ";
  *  people can rename the section to "Summary", "About", etc. */
 export const DEFAULT_SUMMARY_TITLE = "Professional Summary";
 
+export const DEFAULT_CLASSIC_FONT: ClassicFont = "computer-modern";
+export const DEFAULT_MODERN_FONT: ModernFont = "computer-modern";
+const CURRENT_FONT_DEFAULTS_VERSION = 2;
+
 export const EMPTY_RESUME: Resume = {
   personal: {
     fullName: "",
@@ -90,12 +94,12 @@ export const EMPTY_RESUME: Resume = {
   hideEmptySections: false,
   onePageFit: false,
   template: "classic",
-  classicFont: "garamond",
-  modernFont: "inter",
+  classicFont: DEFAULT_CLASSIC_FONT,
+  modernFont: DEFAULT_MODERN_FONT,
   density: "standard",
 };
 
-const COMPUTER_MODERN_FONT =
+export const COMPUTER_MODERN_FONT_FAMILY =
   '"CMU Serif", "Latin Modern Roman", "Computer Modern", Georgia, serif';
 
 export const CLASSIC_FONTS: { id: ClassicFont; label: string; fontFamily: string }[] = [
@@ -103,7 +107,7 @@ export const CLASSIC_FONTS: { id: ClassicFont; label: string; fontFamily: string
   { id: "merriweather", label: "Merriweather", fontFamily: '"Merriweather", Georgia, serif' },
   { id: "times", label: "Times New Roman", fontFamily: '"Times New Roman", Times, "Liberation Serif", serif' },
   { id: "lora", label: "Lora", fontFamily: '"Lora", Georgia, serif' },
-  { id: "computer-modern", label: "Computer Modern", fontFamily: COMPUTER_MODERN_FONT },
+  { id: "computer-modern", label: "Computer Modern", fontFamily: COMPUTER_MODERN_FONT_FAMILY },
 ];
 
 export const MODERN_FONTS: { id: ModernFont; label: string; fontFamily: string }[] = [
@@ -111,7 +115,7 @@ export const MODERN_FONTS: { id: ModernFont; label: string; fontFamily: string }
   { id: "geist", label: "Geist Sans", fontFamily: 'var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
   { id: "roboto", label: "Roboto", fontFamily: '"Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
   { id: "opensans", label: "Open Sans", fontFamily: '"Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
-  { id: "computer-modern", label: "Computer Modern", fontFamily: COMPUTER_MODERN_FONT },
+  { id: "computer-modern", label: "Computer Modern", fontFamily: COMPUTER_MODERN_FONT_FAMILY },
 ];
 
 export const DENSITY_OPTIONS: { id: ResumeDensity; label: string; description: string }[] = [
@@ -547,10 +551,10 @@ export function mergeResumeWithDefaults(loaded: unknown, fallback: Resume): Resu
       : fallback.template ?? "classic",
     classicFont: typeof record.classicFont === "string" && CLASSIC_FONT_IDS.has(record.classicFont)
       ? (record.classicFont as ClassicFont)
-      : fallback.classicFont ?? "garamond",
+      : fallback.classicFont ?? DEFAULT_CLASSIC_FONT,
     modernFont: typeof record.modernFont === "string" && MODERN_FONT_IDS.has(record.modernFont)
       ? (record.modernFont as ModernFont)
-      : fallback.modernFont ?? "inter",
+      : fallback.modernFont ?? DEFAULT_MODERN_FONT,
     density: record.density === "compact" || record.density === "relaxed" || record.density === "standard"
       ? (record.density as ResumeDensity)
       : fallback.density ?? "standard",
@@ -570,6 +574,7 @@ export const DEFAULT_RESUME_ID = "default";
 export const DEFAULT_RESUME_STORE: ResumeStore = {
   resumes: [{ id: DEFAULT_RESUME_ID, name: "My Resume", data: EMPTY_RESUME, updatedAt: 0 }],
   activeId: DEFAULT_RESUME_ID,
+  fontDefaultsVersion: CURRENT_FONT_DEFAULTS_VERSION,
 };
 
 /** The localStorage key used before multi-resume support existed -- a
@@ -609,11 +614,22 @@ export function normalizeResumeStore(loaded: unknown): ResumeStore | null {
     typeof store.activeId === "string" && resumes.some((r) => r.id === store.activeId)
       ? store.activeId
       : resumes[0].id;
-  return { resumes, activeId };
+  const fontDefaultsVersion =
+    typeof store.fontDefaultsVersion === "number" &&
+    Number.isFinite(store.fontDefaultsVersion)
+      ? store.fontDefaultsVersion
+      : CURRENT_FONT_DEFAULTS_VERSION;
+  return { resumes, activeId, fontDefaultsVersion };
 }
 
-function mergeResumeStoreWithDefaults(loaded: unknown, fallback: ResumeStore): ResumeStore {
-  return normalizeResumeStore(loaded) ?? fallback;
+function migrateLegacyDefaultFonts(resume: Resume): Resume {
+  return {
+    ...resume,
+    classicFont:
+      resume.classicFont === "garamond" ? DEFAULT_CLASSIC_FONT : resume.classicFont,
+    modernFont:
+      resume.modernFont === "inter" ? DEFAULT_MODERN_FONT : resume.modernFont,
+  };
 }
 
 /**
@@ -629,8 +645,25 @@ function mergeResumeStoreWithDefaults(loaded: unknown, fallback: ResumeStore): R
  *    rather than silently discarding it.
  */
 export function migrateResumeStore(loaded: unknown, fallback: ResumeStore): ResumeStore {
-  const normalized = mergeResumeStoreWithDefaults(loaded, fallback);
-  if (normalized !== fallback) return normalized;
+  const raw = asRecord(loaded);
+  const storedVersion =
+    raw &&
+    typeof raw.fontDefaultsVersion === "number" &&
+    Number.isFinite(raw.fontDefaultsVersion)
+      ? raw.fontDefaultsVersion
+      : 0;
+  const normalized = normalizeResumeStore(loaded);
+  if (normalized) {
+    if (storedVersion >= CURRENT_FONT_DEFAULTS_VERSION) return normalized;
+    return {
+      ...normalized,
+      resumes: normalized.resumes.map((saved) => ({
+        ...saved,
+        data: migrateLegacyDefaultFonts(saved.data),
+      })),
+      fontDefaultsVersion: CURRENT_FONT_DEFAULTS_VERSION,
+    };
+  }
 
   try {
     if (typeof window !== "undefined") {
@@ -638,12 +671,16 @@ export function migrateResumeStore(loaded: unknown, fallback: ResumeStore): Resu
       if (legacyRaw) {
         const legacyData = mergeResumeWithDefaults(JSON.parse(legacyRaw), EMPTY_RESUME);
         const id = createId();
-        return { resumes: [{ id, name: "My Resume", data: legacyData, updatedAt: Date.now() }], activeId: id };
+        return {
+          resumes: [{ id, name: "My Resume", data: legacyData, updatedAt: Date.now() }],
+          activeId: id,
+          fontDefaultsVersion: CURRENT_FONT_DEFAULTS_VERSION,
+        };
       }
     }
   } catch {
     // Corrupt legacy data -- fall through to the fresh default store.
   }
 
-  return normalized;
+  return { ...fallback, fontDefaultsVersion: CURRENT_FONT_DEFAULTS_VERSION };
 }

@@ -12,6 +12,7 @@ const {
   DEFAULT_PHONE_PREFIX,
   DEFAULT_SKILL_CATEGORIES,
   normalizeResumeStore,
+  migrateResumeStore,
 } = await load("constants/resume-defaults.ts");
 
 test("resume normalization repairs every malformed persisted field", () => {
@@ -140,8 +141,8 @@ test("resume normalization repairs every malformed persisted field", () => {
 
   assert.equal(resume.hideEmptySections, false);
   assert.equal(resume.template, "classic");
-  assert.equal(resume.classicFont, "garamond");
-  assert.equal(resume.modernFont, "inter");
+  assert.equal(resume.classicFont, "computer-modern");
+  assert.equal(resume.modernFont, "computer-modern");
   assert.equal(resume.density, "standard");
 });
 
@@ -190,4 +191,70 @@ test("unsafe resume ids are replaced so object-keyed UI state stays safe", () =>
     assert.notEqual(saved.id, "prototype");
   }
   assert.equal(store.activeId, store.resumes[0].id);
+});
+
+
+test("Computer Modern is the default font for both templates unless a valid font was saved", () => {
+  assert.equal(EMPTY_RESUME.classicFont, "computer-modern");
+  assert.equal(EMPTY_RESUME.modernFont, "computer-modern");
+
+  const store = normalizeResumeStore({
+    resumes: [
+      {
+        id: "custom-fonts",
+        name: "Custom Fonts",
+        data: { classicFont: "lora", modernFont: "geist" },
+        updatedAt: 1,
+      },
+    ],
+    activeId: "custom-fonts",
+  });
+
+  assert.ok(store);
+  assert.equal(store.resumes[0].data.classicFont, "lora");
+  assert.equal(store.resumes[0].data.modernFont, "geist");
+});
+
+
+test("the stored legacy default fonts migrate once and later choices are kept", () => {
+  const legacy = migrateResumeStore(
+    {
+      resumes: [
+        {
+          id: "legacy",
+          name: "Legacy",
+          data: { classicFont: "garamond", modernFont: "inter" },
+          updatedAt: 1,
+        },
+      ],
+      activeId: "legacy",
+    },
+    {
+      resumes: [{ id: "fallback", name: "Fallback", data: EMPTY_RESUME, updatedAt: 0 }],
+      activeId: "fallback",
+    }
+  );
+
+  assert.equal(legacy.resumes[0].data.classicFont, "computer-modern");
+  assert.equal(legacy.resumes[0].data.modernFont, "computer-modern");
+  assert.equal(typeof legacy.fontDefaultsVersion, "number");
+
+  const chosen = migrateResumeStore(
+    {
+      resumes: [
+        {
+          id: "chosen",
+          name: "Chosen",
+          data: { classicFont: "garamond", modernFont: "inter" },
+          updatedAt: 1,
+        },
+      ],
+      activeId: "chosen",
+      fontDefaultsVersion: legacy.fontDefaultsVersion,
+    },
+    legacy
+  );
+
+  assert.equal(chosen.resumes[0].data.classicFont, "garamond");
+  assert.equal(chosen.resumes[0].data.modernFont, "inter");
 });

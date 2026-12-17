@@ -2,7 +2,13 @@
 
 import { Fragment } from "react";
 import type { CustomSection, Resume, ReorderableSectionId } from "@/types/resume";
-import { CLASSIC_FONTS, MODERN_FONTS } from "@/constants/resume-defaults";
+import {
+  CLASSIC_FONTS,
+  COMPUTER_MODERN_FONT_FAMILY,
+  DEFAULT_CLASSIC_FONT,
+  DEFAULT_MODERN_FONT,
+  MODERN_FONTS,
+} from "@/constants/resume-defaults";
 import {
   formatDateRange,
   getProjectLinks,
@@ -113,8 +119,8 @@ export function ResumePaper({ resume }: { resume: Resume }) {
   const isRelaxed = density === "relaxed";
 
   const activeFontFamily = isModern
-    ? MODERN_FONTS.find((f) => f.id === (resume.modernFont ?? "inter"))?.fontFamily ?? '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    : CLASSIC_FONTS.find((f) => f.id === (resume.classicFont ?? "garamond"))?.fontFamily ?? '"EB Garamond", Garamond, "Cormorant Garamond", Georgia, serif';
+    ? MODERN_FONTS.find((f) => f.id === (resume.modernFont ?? DEFAULT_MODERN_FONT))?.fontFamily ?? COMPUTER_MODERN_FONT_FAMILY
+    : CLASSIC_FONTS.find((f) => f.id === (resume.classicFont ?? DEFAULT_CLASSIC_FONT))?.fontFamily ?? COMPUTER_MODERN_FONT_FAMILY;
 
   const articleClass = isModern
     ? isCompact

@@ -36,16 +36,21 @@ export function PagePreviewDialog({
   const [attempt, setAttempt] = useState(0);
   const [stage, setStage] = useState<PreviewStage>("generating");
   const [layout, setLayout] = useState<PageLayout>("one");
+  const [wasOpen, setWasOpen] = useState(open);
 
-  const handleClose = () => {
-    setPdf(null);
-    setNumPages(0);
-    setStatus("loading");
-    setStage("generating");
-    setAttempt(0);
-    setLayout("one");
-    onClose();
-  };
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setPdf(null);
+      setNumPages(0);
+      setStatus("loading");
+      setStage("generating");
+      setAttempt(0);
+      setLayout("one");
+    }
+  }
+
+  const handleClose = () => onClose();
 
   useEffect(() => {
     if (!open) return;
@@ -257,9 +262,9 @@ export function PagePreviewDialog({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="mx-auto flex aspect-[210/297] w-full max-w-[820px] items-center justify-center rounded-sm bg-white shadow-[0_16px_45px_-18px_rgba(0,0,0,0.55)]"
+              className="mx-auto flex aspect-[210/297] w-full max-w-[820px] items-center justify-center rounded-sm border border-glass-border bg-muted/40 shadow-[0_16px_45px_-18px_rgba(0,0,0,0.35)]"
             >
-              <div className="flex flex-col items-center gap-2 text-sm text-zinc-500">
+              <div className="flex flex-col items-center gap-2 text-sm text-foreground-secondary">
                 <Loader2 size={22} className="animate-spin" />
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.span
