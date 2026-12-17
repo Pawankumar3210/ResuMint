@@ -7,7 +7,7 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { useResume } from "@/hooks/use-resume";
 import { BuilderHeader } from "./builder-header";
 import { BuilderSidebar } from "./builder-sidebar";
-import type { SectionId } from "@/types/resume";
+import { SECTION_IDS, type SectionId } from "@/types/resume";
 
 const BUILDER_UI_KEY = "resumint:builder-ui:v1";
 
@@ -17,6 +17,35 @@ interface BuilderUiState {
 }
 
 const EMPTY_BUILDER_UI: Record<string, BuilderUiState> = {};
+const VALID_BUILDER_SECTIONS = new Set<string>(SECTION_IDS);
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function normalizeBuilderUi(loaded: unknown): Record<string, BuilderUiState> {
+  if (!loaded || typeof loaded !== "object" || Array.isArray(loaded)) {
+    return EMPTY_BUILDER_UI;
+  }
+
+  const normalized: Record<string, BuilderUiState> = {};
+  for (const [resumeId, value] of Object.entries(loaded)) {
+    if (UNSAFE_KEYS.has(resumeId) || !value || typeof value !== "object" || Array.isArray(value)) {
+      continue;
+    }
+    const state = value as Partial<BuilderUiState>;
+    const activeSection =
+      state.activeSection === null ||
+      (typeof state.activeSection === "string" && VALID_BUILDER_SECTIONS.has(state.activeSection))
+        ? state.activeSection
+        : "personal";
+    normalized[resumeId] = {
+      activeSection,
+      scrollTop:
+        typeof state.scrollTop === "number" && Number.isFinite(state.scrollTop)
+          ? Math.max(0, state.scrollTop)
+          : 0,
+    };
+  }
+  return normalized;
+}
 
 /**
  * Owns only the "which section is expanded" state. Resume data itself
@@ -31,7 +60,8 @@ export function ResumeBuilder() {
     hydrated: builderUiHydrated,
   } = useLocalStorage<Record<string, BuilderUiState>>(
     BUILDER_UI_KEY,
-    EMPTY_BUILDER_UI
+    EMPTY_BUILDER_UI,
+    normalizeBuilderUi
   );
   const [activeSection, setActiveSection] = useState<string | null>("personal");
   const scrollerRef = useRef<HTMLDivElement>(null);

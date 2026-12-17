@@ -28,9 +28,44 @@ interface PreviewUiState {
 }
 
 const EMPTY_PREVIEW_UI: Record<string, PreviewUiState> = {};
+const UNSAFE_PREVIEW_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 function clampZoom(value: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +value.toFixed(2)));
+}
+
+function normalizePreviewUi(loaded: unknown): Record<string, PreviewUiState> {
+  if (!loaded || typeof loaded !== "object" || Array.isArray(loaded)) {
+    return EMPTY_PREVIEW_UI;
+  }
+
+  const normalized: Record<string, PreviewUiState> = {};
+  for (const [resumeId, value] of Object.entries(loaded)) {
+    if (
+      UNSAFE_PREVIEW_KEYS.has(resumeId) ||
+      !value ||
+      typeof value !== "object" ||
+      Array.isArray(value)
+    ) {
+      continue;
+    }
+    const state = value as Partial<PreviewUiState>;
+    normalized[resumeId] = {
+      zoomLevel:
+        typeof state.zoomLevel === "number" && Number.isFinite(state.zoomLevel)
+          ? clampZoom(state.zoomLevel)
+          : 1,
+      scrollTop:
+        typeof state.scrollTop === "number" && Number.isFinite(state.scrollTop)
+          ? Math.max(0, state.scrollTop)
+          : 0,
+      scrollLeft:
+        typeof state.scrollLeft === "number" && Number.isFinite(state.scrollLeft)
+          ? Math.max(0, state.scrollLeft)
+          : 0,
+    };
+  }
+  return normalized;
 }
 
 /**
@@ -52,7 +87,8 @@ export function ResumePreview() {
     hydrated: previewUiHydrated,
   } = useLocalStorage<Record<string, PreviewUiState>>(
     PREVIEW_UI_KEY,
-    EMPTY_PREVIEW_UI
+    EMPTY_PREVIEW_UI,
+    normalizePreviewUi
   );
 
   const [downloadOpen, setDownloadOpen] = useState(false);
