@@ -67,6 +67,34 @@ test("migration repairs malformed records and rejects incomplete ones", () => {
   assert.equal(store.applications[0].appliedAt, "");
 });
 
+test("migration replaces duplicate ids and invalid timestamps", () => {
+  const store = migrateApplicationStore({
+    version: 1,
+    applications: [
+      {
+        id: "same",
+        company: "Acme",
+        role: "Engineer",
+        updatedAt: Number.NaN,
+      },
+      {
+        id: "same",
+        company: "Beta",
+        role: "Designer",
+        createdAt: Infinity,
+        updatedAt: 123,
+      },
+    ],
+  });
+
+  assert.equal(store.applications.length, 2);
+  assert.notEqual(store.applications[0].id, store.applications[1].id);
+  for (const application of store.applications) {
+    assert.equal(Number.isFinite(application.createdAt), true);
+    assert.equal(Number.isFinite(application.updatedAt), true);
+  }
+});
+
 test("application stats separate active, interview, offer, and due follow-ups", () => {
   const today = new Date().toISOString().slice(0, 10);
   const applications = [
@@ -99,6 +127,28 @@ test("CSV export quotes fields and neutralizes spreadsheet formulas", () => {
   assert.match(csv, /"Engineer, ""Platform"""/);
   assert.match(csv, /"line one\nline two"/);
   assert.match(csv, /^"Company","Role","Stage"/);
+});
+
+test("CSV export neutralizes formulas hidden behind leading whitespace", () => {
+  const record = createApplicationRecord(draft(), "app-1");
+  record.company = "   =HYPERLINK(\"https://bad\")";
+  record.role = "  -Engineer";
+
+  const csv = applicationsToCsv([record]);
+  assert.match(csv, /"'   =HYPERLINK\(""https:\/\/bad""\)"/);
+  assert.match(csv, /"'  -Engineer"/);
+
+  const drafts = parseApplicationsCsv(csv);
+  assert.equal(drafts[0].company, '=HYPERLINK("https://bad")');
+  assert.equal(drafts[0].role, "-Engineer");
+});
+
+test("CSV export never throws for invalid stored timestamps", () => {
+  const record = createApplicationRecord(draft(), "app-1");
+  record.updatedAt = Number.NaN;
+
+  assert.doesNotThrow(() => applicationsToCsv([record]));
+  assert.equal(applicationsToCsv([record]).endsWith(',""'), true);
 });
 
 test("JSON export is versioned and contains every application", () => {

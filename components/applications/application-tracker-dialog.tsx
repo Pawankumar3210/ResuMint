@@ -39,6 +39,7 @@ import {
   applicationStats,
   applicationsFilename,
   applicationsToCsv,
+  isApplicationStage,
   parseApplicationsImport,
   serializeApplications,
 } from "@/utils/applications";
@@ -142,6 +143,7 @@ function ApplicationForm({
       ...draft,
       company,
       role,
+      stage: isApplicationStage(draft.stage) ? draft.stage : "saved",
       resumeName: linkedResumeName,
     });
   };
@@ -194,7 +196,7 @@ function ApplicationForm({
           </label>
           <select
             id="application-stage"
-            value={APPLICATION_STAGE_META[draft.stage].label}
+            value={(APPLICATION_STAGE_META[draft.stage] ?? APPLICATION_STAGE_META.saved).label}
             onChange={(event) =>
               patch({ stage: stageFromLabel(event.target.value) })
             }
@@ -759,10 +761,10 @@ export function ApplicationTrackerDialog({
                                 <span
                                   className={cn(
                                     "rounded-chip border px-2 py-0.5 text-[10px] font-medium",
-                                    STAGE_BADGE[application.stage]
+                                    STAGE_BADGE[application.stage] ?? STAGE_BADGE.saved
                                   )}
                                 >
-                                  {APPLICATION_STAGE_META[application.stage].label}
+                                  {(APPLICATION_STAGE_META[application.stage] ?? APPLICATION_STAGE_META.saved).label}
                                 </span>
                               </span>
                               <span className="mt-0.5 block text-sm text-foreground-secondary">

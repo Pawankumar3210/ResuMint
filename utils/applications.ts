@@ -5,6 +5,7 @@ import type {
   JobApplicationDraft,
 } from "@/types/application";
 import { APPLICATION_STAGES } from "@/types/application";
+import { createId } from "@/lib/id";
 
 export const APPLICATION_STORAGE_KEY = "resumint:applications:v1";
 export const MAX_APPLICATION_IMPORT_BYTES = 2 * 1024 * 1024;
@@ -39,6 +40,16 @@ function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+function validTimestamp(value: unknown, fallback: number): number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    !Number.isNaN(new Date(value).getTime())
+  )
+    ? value
+    : fallback;
+}
+
 function normalizedStage(value: unknown): ApplicationStage {
   return isApplicationStage(value) ? value : "saved";
 }
@@ -68,10 +79,8 @@ function normalizeApplication(loaded: unknown): JobApplication | null {
     notes: text(candidate.notes),
     nextAction: text(candidate.nextAction),
     nextActionDate: text(candidate.nextActionDate),
-    createdAt:
-      typeof candidate.createdAt === "number" ? candidate.createdAt : now,
-    updatedAt:
-      typeof candidate.updatedAt === "number" ? candidate.updatedAt : now,
+    createdAt: validTimestamp(candidate.createdAt, now),
+    updatedAt: validTimestamp(candidate.updatedAt, now),
   };
 }
 
@@ -90,10 +99,16 @@ export function migrateApplicationStore(
     : null;
   if (!source) return fallback;
 
-  const applications = source
-    .map(normalizeApplication)
-    .filter((application): application is JobApplication => application !== null)
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+  const applications: JobApplication[] = [];
+  const seenIds = new Set<string>();
+  for (const entry of source) {
+    const application = normalizeApplication(entry);
+    if (!application) continue;
+    if (seenIds.has(application.id)) application.id = createId();
+    seenIds.add(application.id);
+    applications.push(application);
+  }
+  applications.sort((a, b) => b.updatedAt - a.updatedAt);
 
   return { version: 1, applications };
 }
@@ -143,10 +158,17 @@ export function applicationStats(applications: JobApplication[]) {
   };
 }
 
+function formatExportTimestamp(value: number): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+}
+
 function csvCell(value: string | number): string {
   const raw = String(value ?? "");
-  // Neutralize spreadsheet formula injection before quoting.
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  // Neutralize spreadsheet formula injection before quoting. Leading
+  // whitespace/control characters are included because spreadsheets may
+  // still evaluate a formula after them.
+  const safe = /^[\s\u0000-\u001f]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
@@ -169,7 +191,7 @@ export function applicationsToCsv(applications: JobApplication[]): string {
   const rows = applications.map((application) => [
     application.company,
     application.role,
-    APPLICATION_STAGE_META[application.stage].label,
+    APPLICATION_STAGE_META[application.stage]?.label ?? "Saved",
     application.appliedAt,
     application.location,
     application.source,
@@ -179,7 +201,7 @@ export function applicationsToCsv(applications: JobApplication[]): string {
     application.nextActionDate,
     application.notes,
     application.jobDescription,
-    new Date(application.updatedAt).toISOString(),
+    formatExportTimestamp(application.updatedAt),
   ]);
   return [header, ...rows]
     .map((row) => row.map(csvCell).join(","))
@@ -348,7 +370,7 @@ function normalizeHeader(value: string): string {
 }
 
 function unprotectCsvCell(value: string): string {
-  return /^'[=+\-@]/.test(value) ? value.slice(1) : value;
+  return /^'[\s\u0000-\u001f]*[=+\-@]/.test(value) ? value.slice(1) : value;
 }
 
 export function parseApplicationsCsv(input: string): JobApplicationDraft[] {
