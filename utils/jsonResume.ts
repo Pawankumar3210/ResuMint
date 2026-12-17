@@ -91,11 +91,14 @@ export function exportToJsonResume(resume: Resume): Record<string, unknown> {
     });
   }
 
-  // Group skills by category for JSON Resume's skills array format
-  const skillsByCategory: Record<string, string[]> = {};
+  // Group skills by category for JSON Resume's skills array format. A Map
+  // keeps custom category ids (which are user-editable strings) from
+  // colliding with Object prototype keys.
+  const skillsByCategory = new Map<string, string[]>();
   for (const skill of skills) {
-    if (!skillsByCategory[skill.category]) skillsByCategory[skill.category] = [];
-    skillsByCategory[skill.category].push(skill.label);
+    const bucket = skillsByCategory.get(skill.category) ?? [];
+    bucket.push(skill.label);
+    skillsByCategory.set(skill.category, bucket);
   }
 
   return {
@@ -132,9 +135,9 @@ export function exportToJsonResume(resume: Resume): Record<string, unknown> {
           endDate: formatJsonResumeDate(edu.endYear, edu.endMonth),
         }))
       : [],
-    skills: (resume.skillCategories ?? []).filter((cat) => (skillsByCategory[cat.id] ?? []).length > 0).map((cat) => ({
+    skills: (resume.skillCategories ?? []).filter((cat) => (skillsByCategory.get(cat.id) ?? []).length > 0).map((cat) => ({
       name: cat.label,
-      keywords: skillsByCategory[cat.id],
+      keywords: skillsByCategory.get(cat.id) ?? [],
     })),
     projects: projects.map((p) => ({
       name: p.name,

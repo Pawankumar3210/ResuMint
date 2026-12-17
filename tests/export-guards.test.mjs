@@ -142,3 +142,20 @@ test("JSON Resume round-trips an optional coding profile without treating it as 
   assert.equal(imported.data.personal?.codingProfile, "leetcode.com/u/aaravmehta");
   assert.equal(imported.data.personal?.portfolio, "");
 });
+
+test("JSON Resume export is safe for prototype-named custom skill categories", () => {
+  const resume = {
+    ...EMPTY_RESUME,
+    skills: [{ id: "skill-1", label: "React", category: "__proto__" }],
+    skillCategories: [{ id: "__proto__", label: "Custom Stack" }],
+    sectionOrder: ["skills"],
+  };
+
+  let exported;
+  assert.doesNotThrow(() => {
+    exported = exportToJsonResume(resume);
+  });
+  assert.deepEqual(exported.skills, [
+    { name: "Custom Stack", keywords: ["React"] },
+  ]);
+});

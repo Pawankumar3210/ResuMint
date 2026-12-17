@@ -127,10 +127,13 @@ export function SkillsSection() {
         {categories.map((cat, index) => {
           // Fall back to SKILL_CATEGORY_META for placeholder/suggestions on
           // the four built-in categories; custom ones get a generic prompt.
-          const meta = SKILL_CATEGORY_META[cat.id] ?? {
-            placeholder: "Type a skill and press Enter",
-            suggestions: [],
-          };
+          const meta =
+            Object.prototype.hasOwnProperty.call(SKILL_CATEGORY_META, cat.id)
+              ? SKILL_CATEGORY_META[cat.id]
+              : {
+                  placeholder: "Type a skill and press Enter",
+                  suggestions: [],
+                };
           const catSkills = resume.skills.filter((s) => s.category === cat.id);
           const isFirst = index === 0;
           const isLast = index === categories.length - 1;
