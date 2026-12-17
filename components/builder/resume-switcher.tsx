@@ -307,10 +307,10 @@ export function ResumeSwitcher() {
         aria-label={`Resume list: ${activeResume?.name ?? "My Resume"}`}
         title={activeResume?.name ?? "My Resume"}
         className="flex min-h-11 max-w-[130px] items-center gap-1.5 rounded-button border border-glass-border
-                   bg-muted/50 px-3 py-2 text-sm font-medium text-foreground transition-all
+                   bg-muted/50 px-2 py-2 text-sm font-medium text-foreground transition-all
                    hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
                    motion-safe:active:scale-[0.98]
-                   sm:max-w-[180px]"
+                   @min-[470px]:px-3 sm:max-w-[180px]"
       >
         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
         <span className="truncate">{activeResume?.name ?? "My Resume"}</span>

@@ -101,11 +101,11 @@ export function BuilderHeader() {
             onClick={() => setAtsInsightsOpen(true)}
             aria-label="Open ATS Insights"
             title="Compare your resume with a job description"
-            className="flex shrink-0 items-center gap-2 rounded-button border border-primary/35 bg-primary/5 px-2 py-2 text-xs font-medium text-foreground transition-all duration-200 hover:border-primary/55 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_24px_-2px_var(--color-primary)] focus-visible:ring-2 focus-visible:ring-primary/40 motion-safe:active:scale-95 @min-[576px]:px-4 @min-[576px]:text-sm sm:hover:shadow-[0_0_28px_-2px_var(--color-primary)]"
+            className="flex min-h-11 shrink-0 items-center gap-2 rounded-button border border-primary/35 bg-primary/5 px-2.5 py-2 text-sm font-medium text-foreground transition-all duration-200 hover:border-primary/55 hover:bg-primary/10 hover:text-primary hover:shadow-[0_0_24px_-2px_var(--color-primary)] focus-visible:ring-2 focus-visible:ring-primary/40 motion-safe:active:scale-95 @min-[576px]:px-4 sm:hover:shadow-[0_0_28px_-2px_var(--color-primary)]"
           >
             <ScanSearch
               size={15}
-              className="@min-[420px]:hidden @min-[470px]:block sm:h-4 sm:w-4"
+              className="@min-[420px]:hidden @min-[500px]:block sm:h-4 sm:w-4"
             />
             <span className="hidden @min-[390px]:inline">ATS Insights</span>
           </button>
@@ -114,9 +114,9 @@ export function BuilderHeader() {
             onClick={() => openApplicationTracker()}
             aria-label="Open application tracker"
             title="Track job applications and follow-ups"
-            className="flex shrink-0 items-center gap-1.5 rounded-button border border-glass-border px-2 py-2 text-xs font-medium text-foreground transition-all duration-200 hover:border-primary/35 hover:bg-primary/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 motion-safe:active:scale-95 @min-[576px]:px-3 @min-[576px]:text-sm"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-button border border-glass-border px-1.5 py-2 text-sm font-medium text-foreground transition-all duration-200 hover:border-primary/35 hover:bg-primary/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 motion-safe:active:scale-95 @min-[576px]:px-3"
           >
-            <Briefcase size={15} className="@min-[420px]:hidden @min-[470px]:block" />
+            <Briefcase size={15} className="@min-[420px]:hidden @min-[500px]:block" />
             <span className="hidden @min-[420px]:inline">Applications</span>
           </button>
           <ResumeSwitcher />
@@ -124,7 +124,7 @@ export function BuilderHeader() {
             type="button"
             onClick={() => setImportOpen(true)}
             aria-label="Import resume"
-            className="flex shrink-0 items-center gap-1.5 rounded-button px-3 py-1.5 text-xs font-medium text-foreground transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-95 @min-[420px]:px-2 @min-[576px]:px-3"
+            className="flex shrink-0 items-center gap-1.5 rounded-button px-3 py-1.5 text-xs font-medium text-foreground transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-95 @min-[420px]:px-1 @min-[576px]:px-3"
           >
             <Upload size={13} />
             <span className="hidden sm:inline">Import Resume</span>
