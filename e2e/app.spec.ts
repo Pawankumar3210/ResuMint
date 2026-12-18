@@ -425,6 +425,71 @@ test("import keeps every builder section available but hides empty sections from
   await expect(page.locator("article h2", { hasText: "Projects" })).toHaveCount(0);
 });
 
+test("light theme uses the warm stone background for the page and dialogs", async ({ page }) => {
+  await waitForBuilder(page);
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await expect(page.locator("html")).toHaveClass(/light/);
+  const stone = "rgb(227, 220, 207)";
+  await expect(page.locator("body")).toHaveCSS("background-color", stone);
+
+  await page.getByRole("button", { name: "Download resume" }).click();
+  const downloadDialog = page.getByRole("dialog", { name: "Download Resume" });
+  await expect(downloadDialog).toBeVisible();
+  await expect(downloadDialog).toHaveCSS("background-color", stone);
+  await expect(downloadDialog.getByRole("heading", { name: "Download Resume" })).toHaveCSS(
+    "color",
+    "rgb(0, 0, 0)"
+  );
+  await expect(
+    downloadDialog.getByText("Choose a filename and format for your resume.")
+  ).toHaveCSS("color", "rgb(24, 24, 27)");
+  await page.keyboard.press("Escape");
+  await expect(downloadDialog).toBeHidden();
+
+  await page.getByRole("button", { name: "Import resume" }).click();
+  const importDialog = page.getByRole("dialog", { name: "Import Resume" });
+  await expect(importDialog).toBeVisible();
+  await expect(importDialog).toHaveCSS("background-color", stone);
+  await page.keyboard.press("Escape");
+  await expect(importDialog).toBeHidden();
+
+  await page.getByRole("button", { name: "Open ATS Insights" }).click();
+  const atsDialog = page.getByRole("dialog", { name: "ATS Insights" });
+  await expect(atsDialog).toBeVisible();
+  await expect(atsDialog).toHaveCSS("background-color", stone);
+  await page.keyboard.press("Escape");
+  await expect(atsDialog).toBeHidden();
+
+  await page.getByRole("button", { name: "Open application tracker" }).click();
+  const trackerDialog = page.getByRole("dialog", { name: "Application Tracker" });
+  await expect(trackerDialog).toBeVisible();
+  await expect(trackerDialog).toHaveCSS("background-color", stone);
+  await page.keyboard.press("Escape");
+  await expect(trackerDialog).toBeHidden();
+
+  await page.getByRole("button", { name: /Search tools/ }).click();
+  const commandPalette = page.getByRole("dialog", { name: "Command palette" });
+  await expect(commandPalette).toBeVisible();
+  await expect(commandPalette).toHaveCSS("background-color", stone);
+  const commandInput = commandPalette.getByPlaceholder("Type a command...");
+  await expect(commandInput).toHaveCSS("color", "rgb(0, 0, 0)");
+  const placeholderColor = await commandInput.evaluate(
+    (element) => getComputedStyle(element, "::placeholder").color
+  );
+  expect(placeholderColor).toBe("rgba(0, 0, 0, 0.74)");
+  await page.keyboard.press("Escape");
+  await expect(commandPalette).toBeHidden();
+
+  await page.getByRole("button", { name: "Team Udbhav" }).click();
+  const teamDialog = page.getByRole("dialog", { name: "Team Udbhav" });
+  await expect(teamDialog).toBeVisible();
+  await expect(teamDialog).toHaveCSS("background-color", stone);
+  await teamDialog.getByRole("button", { name: /Special Thanks/ }).click();
+  const thanksDialog = page.getByRole("dialog", { name: "Special Thanks" });
+  await expect(thanksDialog).toBeVisible();
+  await expect(thanksDialog).toHaveCSS("background-color", stone);
+});
+
 test("footer keeps the dotted backdrop and all 15 special-thanks links", async ({ page }) => {
   await waitForBuilder(page);
 

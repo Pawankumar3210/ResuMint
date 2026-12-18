@@ -140,21 +140,20 @@
 }
 
 .light {
-  --background: #fffdd0;
+  --background: #e3dccf;
   --foreground: #09090b;
   --foreground-secondary: #52525b;
 
   /* Wordmark two-tone, sampled directly from the reference logo (median
-     of several pixels to avoid anti-aliasing skew). Both clear contrast
-     against this background: navy 15.38:1, teal 3.37:1 (teal is large
-     brand text, so the 3:1 large-text threshold applies). */
+     of several pixels to avoid anti-aliasing skew). Deepened slightly to
+     hold contrast on the warm stone canvas: navy 12.69:1, teal 3.40:1
+     (teal is large brand text, so the 3:1 large-text threshold applies). */
   --brand-resu: #121838;
-  --brand-mint: #1e937f;
+  --brand-mint: #1a8372;
 
-  /* Darkened from the original #0d9488 (teal-600): white button text on
-     that value measured 3.74:1, below the 4.5:1 AA threshold for normal
-     text. #0f766e (teal-700) measures 5.47:1. */
-  --primary: #0f766e;
+  /* Deepened from #0f766e so teal text clears AA on the stone canvas
+     (4.54:1); white button text measures 6.19:1. */
+  --primary: #0c6d65;
   --primary-foreground: #ffffff;
   --accent: #0891b2;
   --glow-purple: #7c3aed;
@@ -190,7 +189,7 @@
 
   --card: rgba(9, 9, 11, 0.05);
   --card-foreground: #09090b;
-  --popover: #ffffff;
+  --popover: var(--background);
   --popover-foreground: #09090b;
   --muted: rgba(9, 9, 11, 0.07);
   --muted-foreground: #52525b;
@@ -203,6 +202,24 @@
 
   /* Cream, matching --background exactly -- see the :root comment above. */
   --header-bg: var(--background);
+}
+
+/* Dialog interiors use ink-black text on the warm stone canvas: the
+   secondary grey that works on the page reads washed out once the panel
+   and blurred backdrop share the same tone, so every line inside a
+   dialog gets a much darker value. Placeholders are kept slightly softer
+   than filled values but still clearly legible. */
+.light [role="dialog"] {
+  --foreground: #000000;
+  --popover-foreground: #000000;
+  --foreground-secondary: #18181b;
+  --muted-foreground: #27272a;
+}
+
+.light [role="dialog"] input::placeholder,
+.light [role="dialog"] textarea::placeholder {
+  color: rgba(0, 0, 0, 0.74);
+  opacity: 1;
 }
 
 /* ---------------------------------------------------------------------- */
@@ -652,9 +669,8 @@ body,
 
 /* ---------------------------------------------------------------------- */
 /* Team Udbhav credits modal                                              */
-/* Deliberately hardcoded (not theme-token) colors throughout -- this is  */
-/* a fixed-branded panel meant to read identically whether the site      */
-/* itself is in light or dark mode, rather than adapting to it.          */
+/* Dark theme uses a fixed deep-navy branded panel; the `.light` overrides */
+/* below adopt the warm stone canvas so every dialog matches the page.    */
 /* ---------------------------------------------------------------------- */
 .team-dialog-card {
   position: relative;
@@ -1055,6 +1071,154 @@ body,
   outline-offset: -1px;
   background: rgba(255, 255, 255, 0.04);
   color: #f8fafc;
+}
+
+/* Light theme: keep the Team Udbhav dialogs on the same warm stone canvas
+   as every other dialog, with ink-toned text and softened borders. */
+.light .team-dialog-card {
+  border-color: rgba(9, 9, 11, 0.16);
+  background: var(--background);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.35) inset,
+    0 24px 60px rgba(9, 9, 11, 0.18);
+}
+
+.light .team-dialog-close {
+  border-color: rgba(9, 9, 11, 0.16);
+  background: rgba(9, 9, 11, 0.04);
+  color: var(--foreground-secondary);
+}
+
+.light .team-dialog-close:hover {
+  border-color: rgba(9, 9, 11, 0.28);
+  background: rgba(9, 9, 11, 0.09);
+  color: var(--foreground);
+}
+
+.light .team-dialog-close:focus-visible,
+.light .team-member-link:focus-visible,
+.light .team-thanks-trigger:focus-visible,
+.light .team-thanks-dialog-close:focus-visible,
+.light .team-thanks-link:focus-visible {
+  outline-color: var(--primary);
+}
+
+.light .team-dialog-halo {
+  background: radial-gradient(
+    circle,
+    rgba(12, 109, 101, 0.18),
+    rgba(26, 131, 114, 0.06) 42%,
+    transparent 68%
+  );
+}
+
+.light .team-dialog-logo-ring img {
+  border-color: var(--background);
+}
+
+.light .team-dialog-title {
+  color: var(--foreground);
+}
+
+.light .team-dialog-subtitle {
+  color: var(--foreground-secondary);
+}
+
+.light .team-dialog-rule {
+  background: linear-gradient(90deg, transparent, rgba(12, 109, 101, 0.42), transparent);
+}
+
+.light .team-dialog-list,
+.light .team-member-row {
+  border-color: rgba(9, 9, 11, 0.12);
+}
+
+.light .team-member-name {
+  color: var(--foreground);
+}
+
+.light .team-member-link {
+  border-color: rgba(9, 9, 11, 0.14);
+  background: rgba(9, 9, 11, 0.04);
+  color: var(--foreground-secondary);
+}
+
+.light .team-member-link:hover {
+  border-color: rgba(9, 9, 11, 0.24);
+  background: rgba(9, 9, 11, 0.08);
+  color: var(--foreground);
+}
+
+.light .team-thanks-trigger {
+  border-color: rgba(9, 9, 11, 0.14);
+  background: rgba(9, 9, 11, 0.04);
+  color: var(--foreground-secondary);
+}
+
+.light .team-thanks-trigger:hover {
+  border-color: rgba(9, 9, 11, 0.24);
+  background: rgba(9, 9, 11, 0.08);
+  color: var(--foreground);
+}
+
+.light .team-thanks-trigger-count {
+  border-color: rgba(9, 9, 11, 0.14);
+  background: rgba(9, 9, 11, 0.04);
+  color: var(--foreground-secondary);
+}
+
+.light .team-thanks-trigger:hover .team-thanks-trigger-count {
+  border-color: rgba(9, 9, 11, 0.22);
+  background: rgba(9, 9, 11, 0.08);
+  color: var(--foreground);
+}
+
+.light .team-thanks-dialog {
+  border-color: rgba(9, 9, 11, 0.16);
+  background: var(--background);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.35) inset,
+    0 24px 60px rgba(9, 9, 11, 0.18);
+}
+
+.light .team-thanks-dialog-close {
+  border-color: rgba(9, 9, 11, 0.16);
+  background: rgba(9, 9, 11, 0.04);
+  color: var(--foreground-secondary);
+}
+
+.light .team-thanks-dialog-close:hover {
+  border-color: rgba(9, 9, 11, 0.28);
+  background: rgba(9, 9, 11, 0.09);
+  color: var(--foreground);
+}
+
+.light .team-thanks-dialog-eyebrow {
+  color: var(--primary);
+}
+
+.light .team-thanks-dialog-title {
+  color: var(--foreground);
+}
+
+.light .team-thanks-dialog-subtitle {
+  color: var(--foreground-secondary);
+}
+
+.light .team-thanks-dialog-rule {
+  background: linear-gradient(90deg, rgba(12, 109, 101, 0.55), transparent);
+}
+
+.light .team-thanks-link {
+  color: var(--foreground-secondary);
+  text-decoration-color: rgba(9, 9, 11, 0.25);
+}
+
+.light .team-thanks-link:hover,
+.light .team-thanks-link:focus-visible {
+  background: rgba(9, 9, 11, 0.07);
+  color: var(--foreground);
+  text-decoration-color: rgba(12, 109, 101, 0.55);
 }
 
 @media (min-width: 640px) {

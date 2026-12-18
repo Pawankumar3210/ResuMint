@@ -288,7 +288,7 @@ export function CommandPalette() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -8 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="glass-surface relative w-full max-w-lg overflow-hidden rounded-dialog shadow-2xl"
+            className="relative w-full max-w-lg overflow-hidden rounded-dialog border border-glass-border bg-popover text-popover-foreground shadow-2xl"
           >
             <div className="flex items-center gap-2.5 border-b border-glass-border px-4 py-3.5">
               <Search size={16} className="text-foreground-secondary" />
