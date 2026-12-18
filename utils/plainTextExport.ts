@@ -1,7 +1,14 @@
 import type { CustomSection, Resume, ReorderableSectionId } from "@/types/resume";
 import {
   formatDateRange,
+  getAchievementsHeading,
+  getCertificationsHeading,
+  getDeclarationHeading,
+  getExperienceHeading,
+  getLanguagesHeading,
   getProjectLinks,
+  getProjectsHeading,
+  getSkillsHeading,
   getSummaryHeading,
   joinNonEmpty,
   splitDescriptionBullets,
@@ -30,8 +37,11 @@ export function buildResumePlainText(resume: Resume): string {
     education,
     educationEnabled,
     experience,
+    experienceEnabled,
     projects,
+    projectsEnabled,
     skills,
+    skillsEnabled,
     certifications,
     certificationsEnabled,
     achievements,
@@ -117,8 +127,8 @@ export function buildResumePlainText(resume: Resume): string {
     },
 
     experience: () => {
-      if (experience.length === 0) return;
-      heading("Experience");
+      if (!experienceEnabled || experience.length === 0) return;
+      heading(getExperienceHeading(resume));
       experience.forEach((e, i) => {
         if (i > 0) blank();
         const title = `${e.role || "Role"}${e.organization ? ` — ${e.organization}` : ""}`;
@@ -133,8 +143,8 @@ export function buildResumePlainText(resume: Resume): string {
     },
 
     projects: () => {
-      if (projects.length === 0) return;
-      heading("Projects");
+      if (!projectsEnabled || projects.length === 0) return;
+      heading(getProjectsHeading(resume));
       projects.forEach((p, i) => {
         if (i > 0) blank();
         const title = p.name || "Project";
@@ -155,8 +165,8 @@ export function buildResumePlainText(resume: Resume): string {
     },
 
     skills: () => {
-      if (skills.length === 0) return;
-      heading("Skills");
+      if (!skillsEnabled || skills.length === 0) return;
+      heading(getSkillsHeading(resume));
       (resume.skillCategories ?? []).forEach((cat) => {
         const items = skills.filter((s) => s.category === cat.id);
         if (items.length === 0) return;
@@ -166,7 +176,7 @@ export function buildResumePlainText(resume: Resume): string {
 
     certifications: () => {
       if (!certificationsEnabled || certifications.length === 0) return;
-      heading("Certifications");
+      heading(getCertificationsHeading(resume));
       certifications.forEach((c) => {
         const title = `${c.name || "Certification"}${c.organization ? ` — ${c.organization}` : ""}`;
         const date = joinNonEmpty([c.month, c.year]);
@@ -176,19 +186,19 @@ export function buildResumePlainText(resume: Resume): string {
 
     achievements: () => {
       if (!achievementsEnabled || achievements.length === 0) return;
-      heading("Achievements");
+      heading(getAchievementsHeading(resume));
       achievements.forEach((a) => lines.push(`- ${a.text}`));
     },
 
     languages: () => {
       if (!languagesEnabled || languages.length === 0) return;
-      heading("Languages");
+      heading(getLanguagesHeading(resume));
       lines.push(languages.map((l) => l.label).join(", "));
     },
 
     declaration: () => {
       if (!declaration.enabled || !declaration.text.trim()) return;
-      heading("Declaration");
+      heading(getDeclarationHeading(resume));
       lines.push(declaration.text.trim());
 
       if (declaration.showPlace || declaration.showDate) {

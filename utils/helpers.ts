@@ -1,4 +1,13 @@
-import { DEFAULT_SUMMARY_TITLE } from "@/constants/resume-defaults";
+import {
+  DEFAULT_ACHIEVEMENTS_TITLE,
+  DEFAULT_CERTIFICATIONS_TITLE,
+  DEFAULT_DECLARATION_TITLE,
+  DEFAULT_EXPERIENCE_TITLE,
+  DEFAULT_LANGUAGES_TITLE,
+  DEFAULT_PROJECTS_TITLE,
+  DEFAULT_SKILLS_TITLE,
+  DEFAULT_SUMMARY_TITLE,
+} from "@/constants/resume-defaults";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 
 export function formatDateRange(
@@ -24,6 +33,36 @@ export function joinNonEmpty(parts: (string | undefined | null)[], separator = "
  *  person hasn't renamed it (or has temporarily cleared the field). */
 export function getSummaryHeading(summary: { title?: string }): string {
   return summary.title?.trim() || DEFAULT_SUMMARY_TITLE;
+}
+
+/** Heading for the experience section, falling back to "Experience" when
+ *  the person hasn't renamed it (or has temporarily cleared the field). */
+export function getExperienceHeading(resume: { experienceTitle?: string }): string {
+  return resume.experienceTitle?.trim() || DEFAULT_EXPERIENCE_TITLE;
+}
+
+export function getProjectsHeading(resume: { projectsTitle?: string }): string {
+  return resume.projectsTitle?.trim() || DEFAULT_PROJECTS_TITLE;
+}
+
+export function getSkillsHeading(resume: { skillsTitle?: string }): string {
+  return resume.skillsTitle?.trim() || DEFAULT_SKILLS_TITLE;
+}
+
+export function getCertificationsHeading(resume: { certificationsTitle?: string }): string {
+  return resume.certificationsTitle?.trim() || DEFAULT_CERTIFICATIONS_TITLE;
+}
+
+export function getAchievementsHeading(resume: { achievementsTitle?: string }): string {
+  return resume.achievementsTitle?.trim() || DEFAULT_ACHIEVEMENTS_TITLE;
+}
+
+export function getLanguagesHeading(resume: { languagesTitle?: string }): string {
+  return resume.languagesTitle?.trim() || DEFAULT_LANGUAGES_TITLE;
+}
+
+export function getDeclarationHeading(resume: { declarationTitle?: string }): string {
+  return resume.declarationTitle?.trim() || DEFAULT_DECLARATION_TITLE;
 }
 
 const BULLET_PREFIX_RE = /^\s*(?:[•●▪◦‣]|[-–—*]\s+|\d+[.)]\s+)\s*/;

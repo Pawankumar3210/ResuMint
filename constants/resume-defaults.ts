@@ -46,6 +46,13 @@ export const DEFAULT_PHONE_PREFIX = "+91 ";
 /** Default heading for the summary section. It's ordinary editable text --
  *  people can rename the section to "Summary", "About", etc. */
 export const DEFAULT_SUMMARY_TITLE = "Professional Summary";
+export const DEFAULT_EXPERIENCE_TITLE = "Experience";
+export const DEFAULT_PROJECTS_TITLE = "Projects";
+export const DEFAULT_SKILLS_TITLE = "Skills";
+export const DEFAULT_CERTIFICATIONS_TITLE = "Certifications";
+export const DEFAULT_ACHIEVEMENTS_TITLE = "Achievements";
+export const DEFAULT_LANGUAGES_TITLE = "Languages";
+export const DEFAULT_DECLARATION_TITLE = "Declaration";
 
 export const DEFAULT_CLASSIC_FONT: ClassicFont = "computer-modern";
 export const DEFAULT_MODERN_FONT: ModernFont = "computer-modern";
@@ -66,15 +73,24 @@ export const EMPTY_RESUME: Resume = {
   summaryEnabled: true,
   education: [],
   educationEnabled: true,
+  experienceTitle: DEFAULT_EXPERIENCE_TITLE,
+  experienceEnabled: true,
   experience: [],
   projects: [],
+  projectsTitle: DEFAULT_PROJECTS_TITLE,
+  projectsEnabled: true,
   skills: [],
+  skillsTitle: DEFAULT_SKILLS_TITLE,
+  skillsEnabled: true,
   skillCategories: DEFAULT_SKILL_CATEGORIES,
   certifications: [],
+  certificationsTitle: DEFAULT_CERTIFICATIONS_TITLE,
   certificationsEnabled: true,
   achievements: [],
+  achievementsTitle: DEFAULT_ACHIEVEMENTS_TITLE,
   achievementsEnabled: true,
   languages: [],
+  languagesTitle: DEFAULT_LANGUAGES_TITLE,
   languagesEnabled: true,
   declaration: {
     enabled: false,
@@ -87,6 +103,7 @@ export const EMPTY_RESUME: Resume = {
     showSignatureName: false,
     signatureName: "",
   },
+  declarationTitle: DEFAULT_DECLARATION_TITLE,
   custom: { enabled: false, title: "", body: "", layout: "text", entries: [], column: "right" },
   custom2: { enabled: false, title: "", body: "", layout: "text", entries: [], column: "right" },
   custom3: { enabled: false, title: "", body: "", layout: "text", entries: [], column: "right" },
@@ -131,7 +148,7 @@ export const SECTION_META: Record<
   personal: { label: "Personal Details" },
   summary: { label: DEFAULT_SUMMARY_TITLE, optional: true },
   education: { label: "Education", optional: true },
-  experience: { label: "Experience" },
+  experience: { label: DEFAULT_EXPERIENCE_TITLE },
   projects: { label: "Projects" },
   skills: { label: "Skills" },
   certifications: { label: "Certifications", optional: true },
@@ -529,17 +546,27 @@ export function mergeResumeWithDefaults(loaded: unknown, fallback: Resume): Resu
     summaryEnabled: booleanOr(record.summaryEnabled, fallback.summaryEnabled),
     education: normalizeEducation(record.education, fallback.education),
     educationEnabled: booleanOr(record.educationEnabled, fallback.educationEnabled),
+    experienceTitle: nonEmptyStringOr(record.experienceTitle, fallback.experienceTitle || DEFAULT_EXPERIENCE_TITLE),
     experience: normalizeExperience(record.experience, fallback.experience),
+    experienceEnabled: booleanOr(record.experienceEnabled, fallback.experienceEnabled),
     projects: normalizeProjects(record.projects, fallback.projects),
+    projectsTitle: nonEmptyStringOr(record.projectsTitle, fallback.projectsTitle || DEFAULT_PROJECTS_TITLE),
+    projectsEnabled: booleanOr(record.projectsEnabled, fallback.projectsEnabled),
     skills: normalizeSkills(record.skills, fallback.skills),
+    skillsTitle: nonEmptyStringOr(record.skillsTitle, fallback.skillsTitle || DEFAULT_SKILLS_TITLE),
+    skillsEnabled: booleanOr(record.skillsEnabled, fallback.skillsEnabled),
     skillCategories: normalizeSkillCategories(record.skillCategories, fallback.skillCategories),
     certifications: normalizeCertifications(record.certifications, fallback.certifications),
+    certificationsTitle: nonEmptyStringOr(record.certificationsTitle, fallback.certificationsTitle || DEFAULT_CERTIFICATIONS_TITLE),
     certificationsEnabled: booleanOr(record.certificationsEnabled, fallback.certificationsEnabled),
     achievements: normalizeAchievements(record.achievements, fallback.achievements),
+    achievementsTitle: nonEmptyStringOr(record.achievementsTitle, fallback.achievementsTitle || DEFAULT_ACHIEVEMENTS_TITLE),
     achievementsEnabled: booleanOr(record.achievementsEnabled, fallback.achievementsEnabled),
     languages: normalizeLanguages(record.languages, fallback.languages),
+    languagesTitle: nonEmptyStringOr(record.languagesTitle, fallback.languagesTitle || DEFAULT_LANGUAGES_TITLE),
     languagesEnabled: booleanOr(record.languagesEnabled, fallback.languagesEnabled),
     declaration: normalizeDeclaration(record.declaration, fallback.declaration),
+    declarationTitle: nonEmptyStringOr(record.declarationTitle, fallback.declarationTitle || DEFAULT_DECLARATION_TITLE),
     custom: normalizeCustomSection(record.custom, fallback.custom),
     custom2: normalizeCustomSection(record.custom2, fallback.custom2),
     custom3: normalizeCustomSection(record.custom3, fallback.custom3),

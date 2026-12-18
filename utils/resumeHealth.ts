@@ -32,6 +32,9 @@ function containsMetric(text: string): boolean {
  */
 export function getResumeHealth(resume: Resume): { score: number; checks: HealthCheck[] } {
   const checks: HealthCheck[] = [];
+  const experience = resume.experienceEnabled ? resume.experience : [];
+  const projects = resume.projectsEnabled ? resume.projects : [];
+  const summaryText = resume.summaryEnabled ? resume.summary.text : "";
 
   // ATS Compatibility -- always true for ResuMint's single-column,
   // no-table, no-image template, but stated explicitly so users see it.
@@ -39,9 +42,9 @@ export function getResumeHealth(resume: Resume): { score: number; checks: Health
 
   // Formatting -- flags entries missing their primary identifying field.
   const incompleteEntries =
-    resume.education.some((e) => !e.institution.trim()) ||
-    resume.experience.some((e) => !e.organization.trim() || !e.role.trim()) ||
-    resume.projects.some((p) => !p.name.trim());
+    (resume.educationEnabled && resume.education.some((e) => !e.institution.trim())) ||
+    experience.some((e) => !e.organization.trim() || !e.role.trim()) ||
+    projects.some((p) => !p.name.trim());
   checks.push({
     id: "formatting",
     label: "Good Formatting",
@@ -51,9 +54,9 @@ export function getResumeHealth(resume: Resume): { score: number; checks: Health
 
   // Length -- rough word-count heuristic for "fits comfortably on 1-2 pages".
   const wordCount = [
-    resume.summary.text,
-    ...resume.experience.map((e) => e.description),
-    ...resume.projects.map((p) => p.description),
+    summaryText,
+    ...experience.map((e) => e.description),
+    ...projects.map((p) => p.description),
   ]
     .join(" ")
     .trim()
@@ -72,7 +75,7 @@ export function getResumeHealth(resume: Resume): { score: number; checks: Health
   });
 
   // Summary quality
-  const summaryLen = resume.summary.text.trim().length;
+  const summaryLen = summaryText.trim().length;
   checks.push({
     id: "summary",
     label: "Summary Quality",
@@ -81,7 +84,7 @@ export function getResumeHealth(resume: Resume): { score: number; checks: Health
   });
 
   // Action verbs across experience descriptions
-  const actionable = resume.experience.filter((e) => e.description.trim());
+  const actionable = experience.filter((e) => e.description.trim());
   const verbRatio =
     actionable.length === 0
       ? 1
@@ -94,7 +97,7 @@ export function getResumeHealth(resume: Resume): { score: number; checks: Health
   });
 
   // Metrics across experience + projects
-  const metricSources = [...resume.experience.map((e) => e.description), ...resume.projects.map((p) => p.description)].filter(Boolean);
+  const metricSources = [...experience.map((e) => e.description), ...projects.map((p) => p.description)].filter(Boolean);
   const hasMetrics = metricSources.length === 0 || metricSources.some(containsMetric);
   checks.push({
     id: "metrics",

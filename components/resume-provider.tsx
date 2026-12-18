@@ -78,19 +78,25 @@ export interface ResumeContextValue {
   duplicateEducation: (id: string) => void;
   setEducationEnabled: (enabled: boolean) => void;
 
+  setExperienceTitle: (title: string) => void;
   addExperience: () => void;
   updateExperience: (id: string, patch: Partial<ExperienceEntry>) => void;
   removeExperience: (id: string) => void;
   moveExperience: (id: string, direction: "up" | "down") => void;
   duplicateExperience: (id: string) => void;
+  setExperienceEnabled: (enabled: boolean) => void;
 
+  setProjectsTitle: (title: string) => void;
   addProject: () => void;
   updateProject: (id: string, patch: Partial<ProjectEntry>) => void;
   removeProject: (id: string) => void;
   moveProject: (id: string, direction: "up" | "down") => void;
   duplicateProject: (id: string) => void;
+  setProjectsEnabled: (enabled: boolean) => void;
 
   addSkill: (label: string, category: SkillCategory) => string | null;
+  setSkillsTitle: (title: string) => void;
+  setSkillsEnabled: (enabled: boolean) => void;
   addSkills: (skills: { label: string; category: SkillCategory }[]) => SkillItem[];
   updateSkill: (id: string, patch: Partial<SkillItem>) => void;
   removeSkill: (id: string) => void;
@@ -103,6 +109,7 @@ export interface ResumeContextValue {
   updateSkillCategory: (id: string, label: string) => void;
   moveSkillCategory: (id: string, direction: "up" | "down") => void;
 
+  setCertificationsTitle: (title: string) => void;
   addCertification: () => void;
   updateCertification: (id: string, patch: Partial<CertificationEntry>) => void;
   removeCertification: (id: string) => void;
@@ -110,16 +117,19 @@ export interface ResumeContextValue {
   duplicateCertification: (id: string) => void;
   setCertificationsEnabled: (enabled: boolean) => void;
 
+  setAchievementsTitle: (title: string) => void;
   addAchievement: (text: string) => void;
   updateAchievement: (id: string, patch: Partial<AchievementEntry>) => void;
   removeAchievement: (id: string) => void;
   moveAchievement: (id: string, direction: "up" | "down") => void;
   setAchievementsEnabled: (enabled: boolean) => void;
 
+  setLanguagesTitle: (title: string) => void;
   addLanguage: (label: string) => void;
   removeLanguage: (id: string) => void;
   setLanguagesEnabled: (enabled: boolean) => void;
 
+  setDeclarationTitle: (title: string) => void;
   updateDeclaration: (patch: Partial<Declaration>) => void;
 
   updateCustomSection: (patch: Partial<CustomSection>) => void;
@@ -619,6 +629,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       duplicateEducation: (id) => duplicateEntry("education", id),
       setEducationEnabled: (enabled) => commit((prev) => ({ ...prev, educationEnabled: enabled })),
 
+      setExperienceTitle: (title) => commit((prev) => ({ ...prev, experienceTitle: title })),
       addExperience: () =>
         addEntry("experience", {
           id: createId(),
@@ -638,7 +649,9 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       removeExperience: (id) => removeEntry("experience", id),
       moveExperience: (id, direction) => moveEntry("experience", id, direction),
       duplicateExperience: (id) => duplicateEntry("experience", id),
+      setExperienceEnabled: (enabled) => commit((prev) => ({ ...prev, experienceEnabled: enabled })),
 
+      setProjectsTitle: (title) => commit((prev) => ({ ...prev, projectsTitle: title })),
       addProject: () =>
         addEntry("projects", {
           id: createId(),
@@ -659,6 +672,10 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       removeProject: (id) => removeEntry("projects", id),
       moveProject: (id, direction) => moveEntry("projects", id, direction),
       duplicateProject: (id) => duplicateEntry("projects", id),
+      setProjectsEnabled: (enabled) => commit((prev) => ({ ...prev, projectsEnabled: enabled })),
+
+      setSkillsTitle: (title) => commit((prev) => ({ ...prev, skillsTitle: title })),
+      setSkillsEnabled: (enabled) => commit((prev) => ({ ...prev, skillsEnabled: enabled })),
 
       addSkill: (label, category) => {
         const trimmed = label.trim();
@@ -749,6 +766,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
         }, { discrete: true });
       },
 
+      setCertificationsTitle: (title) => commit((prev) => ({ ...prev, certificationsTitle: title })),
       addCertification: () =>
         addEntry("certifications", {
           id: createId(),
@@ -763,6 +781,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       duplicateCertification: (id) => duplicateEntry("certifications", id),
       setCertificationsEnabled: (enabled) => commit((prev) => ({ ...prev, certificationsEnabled: enabled })),
 
+      setAchievementsTitle: (title) => commit((prev) => ({ ...prev, achievementsTitle: title })),
       addAchievement: (text) => {
         if (!text.trim()) return;
         addEntry("achievements", { id: createId(), text: text.trim() });
@@ -772,6 +791,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       moveAchievement: (id, direction) => moveEntry("achievements", id, direction),
       setAchievementsEnabled: (enabled) => commit((prev) => ({ ...prev, achievementsEnabled: enabled })),
 
+      setLanguagesTitle: (title) => commit((prev) => ({ ...prev, languagesTitle: title })),
       addLanguage: (label) => {
         if (!label.trim()) return;
         addEntry("languages", { id: createId(), label: label.trim() });
@@ -779,6 +799,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
       removeLanguage: (id) => removeEntry("languages", id),
       setLanguagesEnabled: (enabled) => commit((prev) => ({ ...prev, languagesEnabled: enabled })),
 
+      setDeclarationTitle: (title) => commit((prev) => ({ ...prev, declarationTitle: title })),
       updateDeclaration: (patch) => patchField("declaration", patch),
 
       updateCustomSection: (patch) => patchField("custom", patch),

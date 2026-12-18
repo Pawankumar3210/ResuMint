@@ -50,6 +50,7 @@ export function estimateExperienceMonths(resume: Resume): {
   months: number;
   incomplete: number;
 } {
+  if (!resume.experienceEnabled) return { months: 0, incomplete: 0 };
   const intervals: { start: number; end: number }[] = [];
   let incomplete = 0;
 

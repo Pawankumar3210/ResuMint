@@ -4,7 +4,16 @@ import { Accordion, AccordionItem } from "@/components/ui/accordion";
 import { useCompletion } from "@/hooks/use-completion";
 import { useResume } from "@/hooks/use-resume";
 import { SECTION_META } from "@/constants/resume-defaults";
-import { getSummaryHeading } from "@/utils/helpers";
+import {
+  getAchievementsHeading,
+  getCertificationsHeading,
+  getDeclarationHeading,
+  getExperienceHeading,
+  getLanguagesHeading,
+  getProjectsHeading,
+  getSkillsHeading,
+  getSummaryHeading,
+} from "@/utils/helpers";
 
 import { PersonalDetailsSection } from "@/components/sections/Personal/PersonalDetailsSection";
 import { ProfessionalSummarySection } from "@/components/sections/Summary/ProfessionalSummarySection";
@@ -59,7 +68,25 @@ export function BuilderSidebar({
           <AccordionItem
             key={id}
             id={id}
-            title={id === "summary" ? getSummaryHeading(resume.summary) : SECTION_META[id].label}
+            title={
+              id === "summary"
+                ? getSummaryHeading(resume.summary)
+                : id === "experience"
+                  ? getExperienceHeading(resume)
+                  : id === "projects"
+                    ? getProjectsHeading(resume)
+                    : id === "skills"
+                      ? getSkillsHeading(resume)
+                      : id === "certifications"
+                        ? getCertificationsHeading(resume)
+                        : id === "achievements"
+                          ? getAchievementsHeading(resume)
+                          : id === "languages"
+                            ? getLanguagesHeading(resume)
+                            : id === "declaration"
+                              ? getDeclarationHeading(resume)
+                              : SECTION_META[id].label
+            }
             status={statuses[id]}
             onMoveUp={() => moveSection(id, "up")}
             onMoveDown={() => moveSection(id, "down")}

@@ -50,6 +50,7 @@ export function getSectionStatus(resume: Resume, section: SectionId): SectionSta
     }
 
     case "experience": {
+      if (!resume.experienceEnabled) return "empty";
       if (resume.experience.length === 0) return "empty";
       const complete = resume.experience.every(
         (e) =>
@@ -62,6 +63,7 @@ export function getSectionStatus(resume: Resume, section: SectionId): SectionSta
     }
 
     case "projects": {
+      if (!resume.projectsEnabled) return "empty";
       if (resume.projects.length === 0) return "empty";
       const complete = resume.projects.every(
         (p) => isNonEmpty(p.name) && isNonEmpty(p.description)
@@ -70,6 +72,7 @@ export function getSectionStatus(resume: Resume, section: SectionId): SectionSta
     }
 
     case "skills": {
+      if (!resume.skillsEnabled) return "empty";
       if (resume.skills.length === 0) return "empty";
       return resume.skills.length >= 3 ? "complete" : "partial";
     }

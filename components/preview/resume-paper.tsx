@@ -11,7 +11,14 @@ import {
 } from "@/constants/resume-defaults";
 import {
   formatDateRange,
+  getAchievementsHeading,
+  getCertificationsHeading,
+  getDeclarationHeading,
+  getExperienceHeading,
+  getLanguagesHeading,
   getProjectLinks,
+  getProjectsHeading,
+  getSkillsHeading,
   getSummaryHeading,
   joinNonEmpty,
   splitDescriptionBullets,
@@ -97,8 +104,11 @@ export function ResumePaper({ resume }: { resume: Resume }) {
     education,
     educationEnabled,
     experience,
+    experienceEnabled,
     projects,
+    projectsEnabled,
     skills,
+    skillsEnabled,
     certifications,
     certificationsEnabled,
     achievements,
@@ -343,10 +353,10 @@ export function ResumePaper({ resume }: { resume: Resume }) {
       ) : null,
 
     experience: () =>
-      hideEmptySections && experience.length === 0 ? null : (
-      <PlaceholderSection
+      experienceEnabled && !(hideEmptySections && experience.length === 0) ? (
+        <PlaceholderSection
         key="experience"
-        title="Experience"
+        title={getExperienceHeading(resume)}
         hasContent={experience.length > 0}
         placeholder="Add internships, leadership, or work. Use bullet points starting with verbs and include numbers."
         sectionGap={sectionGap}
@@ -376,13 +386,13 @@ export function ResumePaper({ resume }: { resume: Resume }) {
           ))}
         </div>
       </PlaceholderSection>
-    ),
+      ) : null,
 
     projects: () =>
-      hideEmptySections && projects.length === 0 ? null : (
+      projectsEnabled && !(hideEmptySections && projects.length === 0) ? (
       <PlaceholderSection
         key="projects"
-        title="Projects"
+        title={getProjectsHeading(resume)}
         hasContent={projects.length > 0}
         placeholder="Show 2-3 of your best projects with the stack used and a link. Focus on impact."
         sectionGap={sectionGap}
@@ -432,13 +442,13 @@ export function ResumePaper({ resume }: { resume: Resume }) {
           })}
         </div>
       </PlaceholderSection>
-    ),
+      ) : null,
 
     skills: () =>
-      hideEmptySections && skills.length === 0 ? null : (
+      skillsEnabled && !(hideEmptySections && skills.length === 0) ? (
       <PlaceholderSection
         key="skills"
-        title="Skills"
+        title={getSkillsHeading(resume)}
         hasContent={skills.length > 0}
         placeholder="Languages: JavaScript, Python...  |  Frameworks: React, Node...  |  Tools: Git, Docker..."
         sectionGap={sectionGap}
@@ -468,13 +478,13 @@ export function ResumePaper({ resume }: { resume: Resume }) {
           })}
         </div>
       </PlaceholderSection>
-    ),
+      ) : null,
 
     certifications: () =>
       certificationsEnabled ? (
         <PlaceholderSection
           key="certifications"
-          title="Certifications"
+          title={getCertificationsHeading(resume)}
           hasContent={certifications.length > 0}
           placeholder="AWS Certified Developer — Amazon (2024)  |  Winner, Smart India Hackathon (2023)"
           sectionGap={sectionGap}
@@ -514,7 +524,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
       achievementsEnabled ? (
         <PlaceholderSection
           key="achievements"
-          title="Achievements"
+          title={getAchievementsHeading(resume)}
           hasContent={achievements.length > 0}
           placeholder="Add awards, honors, or competition wins."
           sectionGap={sectionGap}
@@ -535,7 +545,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
       languagesEnabled ? (
         <PlaceholderSection
           key="languages"
-          title="Languages"
+          title={getLanguagesHeading(resume)}
           hasContent={languages.length > 0}
           placeholder="e.g. English, Hindi"
           sectionGap={sectionGap}
@@ -547,7 +557,7 @@ export function ResumePaper({ resume }: { resume: Resume }) {
 
     declaration: () =>
       declaration.enabled && declaration.text.trim() ? (
-        <Section key="declaration" title="Declaration" sectionGap={sectionGap} sectionTitleClass={sectionTitleClass}>
+        <Section key="declaration" title={getDeclarationHeading(resume)} sectionGap={sectionGap} sectionTitleClass={sectionTitleClass}>
           <p className="whitespace-pre-line">{declaration.text}</p>
           {(declaration.showPlace || declaration.showDate || declaration.showSignature) && (
             <div

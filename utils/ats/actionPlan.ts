@@ -6,7 +6,7 @@ import type {
 } from "@/types/ats";
 import type { Resume } from "@/types/resume";
 import {
-  ATS_SECTION_LABELS,
+  atsSectionLabel,
   matchKeywordInResume,
   type ResumeEvidenceSegment,
 } from "./resumeIndex";
@@ -38,34 +38,36 @@ function locationTarget(location: AtsKeywordLocation): Target {
 }
 
 function firstResumeTarget(resume: Resume): Target {
-  const experience = resume.experience.find(
-    (entry) => entry.role.trim() || entry.organization.trim() || entry.description.trim()
-  );
+  const experience = resume.experienceEnabled
+    ? resume.experience.find(
+        (entry) => entry.role.trim() || entry.organization.trim() || entry.description.trim()
+      )
+    : undefined;
   if (experience) {
     const entryLabel = [experience.role, experience.organization]
       .filter(Boolean)
       .join(" · ");
+    const heading = atsSectionLabel(resume, "experience");
     return {
       section: "experience",
-      label: entryLabel
-        ? `${ATS_SECTION_LABELS.experience} · ${entryLabel}`
-        : ATS_SECTION_LABELS.experience,
+      label: entryLabel ? `${heading} · ${entryLabel}` : heading,
     };
   }
 
-  const project = resume.projects.find(
-    (entry) => entry.name.trim() || entry.description.trim()
-  );
+  const project = resume.projectsEnabled
+    ? resume.projects.find((entry) => entry.name.trim() || entry.description.trim())
+    : undefined;
   if (project) {
+    const heading = atsSectionLabel(resume, "projects");
     return {
       section: "projects",
       label: project.name.trim()
-        ? `${ATS_SECTION_LABELS.projects} · ${project.name.trim()}`
-        : ATS_SECTION_LABELS.projects,
+        ? `${heading} · ${project.name.trim()}`
+        : heading,
     };
   }
 
-  return { section: "skills", label: ATS_SECTION_LABELS.skills };
+  return { section: "skills", label: atsSectionLabel(resume, "skills") };
 }
 
 function findRelatedContext(

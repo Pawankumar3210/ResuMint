@@ -2822,7 +2822,10 @@ export function parseResumeText(rawText: string): ParsedResumeResult {
       else experience.push(entry);
     }
   }
-  if (experience.length) data.experience = experience;
+  if (experience.length) {
+    data.experience = experience;
+    data.experienceEnabled = true;
+  }
   if (volunteerEntries.length) {
     const customEntries = volunteerEntries.map(toCustomSectionEntry);
     data.custom = {
@@ -2844,13 +2847,17 @@ export function parseResumeText(rawText: string): ParsedResumeResult {
       if (entry) projects.push(entry);
     }
   }
-  if (projects.length) data.projects = projects;
+  if (projects.length) {
+    data.projects = projects;
+    data.projectsEnabled = true;
+  }
 
   const skillLines = linesForTarget(sections.captures, "skills");
   if (skillLines.length) {
     const parsedSkills = parseSkills(skillLines);
     if (parsedSkills.skills.length) {
       data.skills = parsedSkills.skills;
+      data.skillsEnabled = true;
       data.skillCategories = parsedSkills.categories;
     }
   }

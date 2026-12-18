@@ -14,6 +14,15 @@ import {
 } from "./context";
 import { findTermSpans, makeSnippet, normalizeSearch } from "./normalize";
 import {
+  getAchievementsHeading,
+  getCertificationsHeading,
+  getExperienceHeading,
+  getLanguagesHeading,
+  getProjectsHeading,
+  getSkillsHeading,
+  getSummaryHeading,
+} from "@/utils/helpers";
+import {
   customEntryHeading,
   formatCustomEntryDateRange,
   getCustomSectionEntries,
@@ -47,6 +56,18 @@ export const ATS_SECTION_LABELS: Record<AtsSection, string> = {
   custom: "Custom Section",
 };
 
+export function atsSectionLabel(resume: Resume, section: AtsSection): string {
+  if (section === "summary") return getSummaryHeading(resume.summary);
+  if (section === "experience") return getExperienceHeading(resume);
+  if (section === "projects") return getProjectsHeading(resume);
+  if (section === "skills") return getSkillsHeading(resume);
+  if (section === "education") return "Education";
+  if (section === "certifications") return getCertificationsHeading(resume);
+  if (section === "achievements") return getAchievementsHeading(resume);
+  if (section === "languages") return getLanguagesHeading(resume);
+  return "Custom Section";
+}
+
 const COVERAGE_RANK: Record<AtsCoverage, number> = {
   none: 0,
   skills: 1,
@@ -73,7 +94,7 @@ export function buildResumeEvidence(resume: Resume): ResumeEvidenceSegment[] {
     if (!clean) return;
     segments.push({
       section,
-      sectionLabel: ATS_SECTION_LABELS[section],
+      sectionLabel: atsSectionLabel(resume, section),
       entryLabel,
       text: clean,
       coverage,
@@ -82,17 +103,17 @@ export function buildResumeEvidence(resume: Resume): ResumeEvidenceSegment[] {
 
   if (resume.summaryEnabled) add("summary", resume.summary.text, "strong");
 
-  for (const entry of resume.experience) {
+  if (resume.experienceEnabled) for (const entry of resume.experience) {
     const label = [entry.role, entry.organization].filter(Boolean).join(" · ");
     add(
       "experience",
       joinFields([entry.role, entry.organization, entry.type, entry.description]),
       "strong",
-      label || "Experience"
+      label || getExperienceHeading(resume)
     );
   }
 
-  for (const project of resume.projects) {
+  if (resume.projectsEnabled) for (const project of resume.projects) {
     add(
       "projects",
       joinFields([project.name, project.techStack, project.description]),
@@ -106,7 +127,7 @@ export function buildResumeEvidence(resume: Resume): ResumeEvidenceSegment[] {
     categoryLabels.set(category.id, category.label);
   }
 
-  for (const skill of resume.skills) {
+  if (resume.skillsEnabled) for (const skill of resume.skills) {
     add(
       "skills",
       skill.label,

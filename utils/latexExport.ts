@@ -1,6 +1,17 @@
 import type { CustomSection, Resume } from "@/types/resume";
 import type { PageLayout } from "@/types/export";
-import { getSummaryHeading, splitDescriptionBullets, withLinkScheme } from "@/utils/helpers";
+import {
+  getAchievementsHeading,
+  getCertificationsHeading,
+  getDeclarationHeading,
+  getExperienceHeading,
+  getLanguagesHeading,
+  getProjectsHeading,
+  getSkillsHeading,
+  getSummaryHeading,
+  splitDescriptionBullets,
+  withLinkScheme,
+} from "@/utils/helpers";
 import { isPhoneCountryCodeOnly } from "@/utils/resumeValidation";
 import { getCodingProfileLabel } from "@/utils/codingProfiles";
 import {
@@ -66,8 +77,11 @@ export function generateLatexResume(resume: Resume, layout: PageLayout = "two"):
     education,
     educationEnabled = true,
     experience,
+    experienceEnabled = true,
     projects,
+    projectsEnabled = true,
     skills,
+    skillsEnabled = true,
     skillCategories = [],
     certifications,
     certificationsEnabled = true,
@@ -219,9 +233,9 @@ export function generateLatexResume(resume: Resume, layout: PageLayout = "two"):
     },
 
     experience: () => {
-      if (experience.length === 0) return;
+      if (!experienceEnabled || experience.length === 0) return;
       lines.push("%-----------EXPERIENCE-----------");
-      lines.push("\\section{Experience}");
+      lines.push(`\\section{${escapeLatex(getExperienceHeading(resume))}}`);
       experience.forEach((exp) => {
         const start = formatDate(exp.startMonth, exp.startYear);
         const end = exp.current ? "Present" : formatDate(exp.endMonth, exp.endYear);
@@ -248,9 +262,9 @@ export function generateLatexResume(resume: Resume, layout: PageLayout = "two"):
     },
 
     projects: () => {
-      if (projects.length === 0) return;
+      if (!projectsEnabled || projects.length === 0) return;
       lines.push("%-----------PROJECTS-----------");
-      lines.push("\\section{Projects}");
+      lines.push(`\\section{${escapeLatex(getProjectsHeading(resume))}}`);
       projects.forEach((proj) => {
         const tech = proj.techStack?.trim() ? `\\emph{\\small ${escapeLatex(proj.techStack.trim())}}` : "";
         const projectLinks = [
@@ -295,9 +309,9 @@ export function generateLatexResume(resume: Resume, layout: PageLayout = "two"):
     },
 
     skills: () => {
-      if (skills.length === 0) return;
+      if (!skillsEnabled || skills.length === 0) return;
       lines.push("%-----------PROGRAMMING SKILLS-----------");
-      lines.push("\\section{Technical Skills}");
+      lines.push(`\\section{${escapeLatex(getSkillsHeading(resume))}}`);
       lines.push("\\begin{itemize}[leftmargin=0.15in, label={}]");
       lines.push("    \\small{\\item{");
       const categoryRows: string[] = [];
@@ -314,7 +328,7 @@ export function generateLatexResume(resume: Resume, layout: PageLayout = "two"):
     certifications: () => {
       if (!certificationsEnabled || certifications.length === 0) return;
       lines.push("%-----------CERTIFICATIONS-----------");
-      lines.push("\\section{Certifications}");
+      lines.push(`\\section{${escapeLatex(getCertificationsHeading(resume))}}`);
       lines.push("\\begin{itemize}[leftmargin=0.15in, label={$\\bullet$}]");
       certifications.forEach((c) => {
         const date = [c.month, c.year].filter(Boolean).join(" ");
@@ -327,7 +341,7 @@ export function generateLatexResume(resume: Resume, layout: PageLayout = "two"):
     achievements: () => {
       if (!achievementsEnabled || achievements.length === 0) return;
       lines.push("%-----------ACHIEVEMENTS-----------");
-      lines.push("\\section{Achievements}");
+      lines.push(`\\section{${escapeLatex(getAchievementsHeading(resume))}}`);
       lines.push("\\begin{itemize}[leftmargin=0.15in, label={$\\bullet$}]");
       achievements.forEach((a) => {
         lines.push(`    \\item\\small{${escapeLatex(a.text)}}`);
@@ -338,14 +352,14 @@ export function generateLatexResume(resume: Resume, layout: PageLayout = "two"):
     languages: () => {
       if (!languagesEnabled || languages.length === 0) return;
       lines.push("%-----------LANGUAGES-----------");
-      lines.push("\\section{Languages}");
+      lines.push(`\\section{${escapeLatex(getLanguagesHeading(resume))}}`);
       lines.push(`\\small{${escapeLatex(languages.map((l) => l.label).join(", "))}}`, "");
     },
 
     declaration: () => {
       if (!declaration.enabled || !declaration.text.trim()) return;
       lines.push("%-----------DECLARATION-----------");
-      lines.push("\\section{Declaration}");
+      lines.push(`\\section{${escapeLatex(getDeclarationHeading(resume))}}`);
       lines.push(`\\small{${escapeLatex(declaration.text)}}`, "");
       if (declaration.showPlace || declaration.showDate || declaration.showSignature) {
         lines.push("\\vspace{6pt}");

@@ -17,8 +17,15 @@ import type { CustomSection, Resume, ReorderableSectionId } from "@/types/resume
 import type { PageLayout } from "@/types/export";
 import {
   formatDateRange,
+  getAchievementsHeading,
+  getCertificationsHeading,
   getContactItems,
+  getDeclarationHeading,
+  getExperienceHeading,
+  getLanguagesHeading,
   getProjectLinks,
+  getProjectsHeading,
+  getSkillsHeading,
   getSummaryHeading,
   joinNonEmpty,
   splitDescriptionBullets,
@@ -126,8 +133,11 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     education,
     educationEnabled = true,
     experience,
+    experienceEnabled = true,
     projects,
+    projectsEnabled = true,
     skills,
+    skillsEnabled = true,
     certifications,
     certificationsEnabled,
     achievements,
@@ -442,8 +452,8 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     },
 
     experience: () => {
-      if (experience.length === 0) return [];
-      const nodes: DocxNode[] = [sectionTitle("Experience")];
+      if (!experienceEnabled || experience.length === 0) return [];
+      const nodes: DocxNode[] = [sectionTitle(getExperienceHeading(resume))];
       experience.forEach((e) => {
         const title = `${e.role || "Role"}${e.organization ? ` — ${e.organization}` : ""}`;
         nodes.push(
@@ -467,8 +477,8 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     },
 
     projects: () => {
-      if (projects.length === 0) return [];
-      const nodes: DocxNode[] = [sectionTitle("Projects")];
+      if (!projectsEnabled || projects.length === 0) return [];
+      const nodes: DocxNode[] = [sectionTitle(getProjectsHeading(resume))];
       projects.forEach((p) => {
         const dateRange = p.showDates
           ? formatDateRange(p.startMonth, p.startYear, p.endMonth, p.endYear, p.current)
@@ -499,8 +509,8 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
     },
 
     skills: () => {
-      if (skills.length === 0) return [];
-      const nodes: DocxNode[] = [sectionTitle("Skills")];
+      if (!skillsEnabled || skills.length === 0) return [];
+      const nodes: DocxNode[] = [sectionTitle(getSkillsHeading(resume))];
       (resume.skillCategories ?? []).forEach((cat) => {
         const items = skills.filter((s) => s.category === cat.id);
         if (items.length === 0) return;
@@ -536,7 +546,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
 
     certifications: () => {
       if (!certificationsEnabled || certifications.length === 0) return [];
-      const nodes: DocxNode[] = [sectionTitle("Certifications")];
+      const nodes: DocxNode[] = [sectionTitle(getCertificationsHeading(resume))];
       certifications.forEach((c) => {
         if (isModern) {
           nodes.push(
@@ -577,7 +587,7 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
 
     achievements: () => {
       if (!achievementsEnabled || achievements.length === 0) return [];
-      const nodes: DocxNode[] = [sectionTitle("Achievements")];
+      const nodes: DocxNode[] = [sectionTitle(getAchievementsHeading(resume))];
       achievements.forEach((a) => {
         nodes.push(
           new Paragraph({
@@ -592,12 +602,12 @@ export function buildResumeDocx(resume: Resume, layout: PageLayout): Document {
 
     languages: () => {
       if (!languagesEnabled || languages.length === 0) return [];
-      return [sectionTitle("Languages"), bodyPara(languages.map((l) => l.label).join(", "), { color: COLOR_BODY })];
+      return [sectionTitle(getLanguagesHeading(resume)), bodyPara(languages.map((l) => l.label).join(", "), { color: COLOR_BODY })];
     },
 
     declaration: () => {
       if (!declaration.enabled || !declaration.text.trim()) return [];
-      const nodes: DocxNode[] = [sectionTitle("Declaration"), bodyPara(declaration.text, { color: COLOR_BODY })];
+      const nodes: DocxNode[] = [sectionTitle(getDeclarationHeading(resume)), bodyPara(declaration.text, { color: COLOR_BODY })];
 
       const { showPlace, showDate, showSignature, showSignatureName, signatureName } = declaration;
       if (showPlace || showDate || showSignature) {

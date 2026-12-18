@@ -184,11 +184,22 @@ export interface Resume {
   summaryEnabled: boolean;
   education: EducationEntry[];
   educationEnabled: boolean;
+  /** Optional heading override for the Experience section. Defaults to "Experience". */
+  experienceTitle?: string;
   experience: ExperienceEntry[];
+  experienceEnabled: boolean;
   projects: ProjectEntry[];
+  /** Optional heading override for the Projects section. Defaults to "Projects". */
+  projectsTitle?: string;
+  projectsEnabled: boolean;
   skills: SkillItem[];
+  /** Optional heading override for the Skills section. Defaults to "Skills". */
+  skillsTitle?: string;
+  skillsEnabled: boolean;
   skillCategories: SkillCategoryConfig[];
   certifications: CertificationEntry[];
+  /** Optional heading override for the Certifications section. Defaults to "Certifications". */
+  certificationsTitle?: string;
   /** Lets the whole Certifications section be hidden even if entries
    *  exist, the same way Declaration.enabled/achievementsEnabled work --
    *  defaults to true so existing resumes with certifications already
@@ -196,15 +207,21 @@ export interface Resume {
    *  turn it off. */
   certificationsEnabled: boolean;
   achievements: AchievementEntry[];
+  /** Optional heading override for the Achievements section. Defaults to "Achievements". */
+  achievementsTitle?: string;
   /** Lets the whole Achievements section be hidden even if entries exist,
    *  the same way Declaration.enabled works -- defaults to true so
    *  existing resumes with achievements already saved keep showing them
    *  unchanged; this only adds the option to turn it off. */
   achievementsEnabled: boolean;
   languages: LanguageItem[];
+  /** Optional heading override for the Languages section. Defaults to "Languages". */
+  languagesTitle?: string;
   /** Same pattern as certificationsEnabled/achievementsEnabled. */
   languagesEnabled: boolean;
   declaration: Declaration;
+  /** Optional heading override for the Declaration section. Defaults to "Declaration". */
+  declarationTitle?: string;
   custom: CustomSection;
   custom2: CustomSection;
   custom3: CustomSection;

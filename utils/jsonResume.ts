@@ -17,8 +17,15 @@ import { ExperienceType } from "@/types/resume";
 import { createId } from "@/lib/id";
 import { downloadBlob } from "@/lib/download-file";
 import {
+  DEFAULT_ACHIEVEMENTS_TITLE,
+  DEFAULT_CERTIFICATIONS_TITLE,
+  DEFAULT_DECLARATION_TITLE,
+  DEFAULT_EXPERIENCE_TITLE,
+  DEFAULT_LANGUAGES_TITLE,
+  DEFAULT_PROJECTS_TITLE,
   DEFAULT_SECTION_ORDER,
   DEFAULT_SKILL_CATEGORIES,
+  DEFAULT_SKILLS_TITLE,
   DEFAULT_SUMMARY_TITLE,
 } from "@/constants/resume-defaults";
 import type { ParsedResumeResult } from "./resumeParser";
@@ -55,8 +62,11 @@ export function exportToJsonResume(resume: Resume): Record<string, unknown> {
     education,
     educationEnabled,
     experience,
+    experienceEnabled,
     projects,
+    projectsEnabled,
     skills,
+    skillsEnabled,
     certifications,
     certificationsEnabled,
     achievements,
@@ -116,14 +126,16 @@ export function exportToJsonResume(resume: Resume): Record<string, unknown> {
       location: personal.location ? { city: personal.location, address: personal.location } : undefined,
       profiles: profiles.length > 0 ? profiles : undefined,
     },
-    work: experience.map((exp) => ({
+    work: experienceEnabled
+      ? experience.map((exp) => ({
       name: exp.organization,
       position: exp.role,
       location: exp.location || undefined,
       summary: exp.description,
       startDate: formatJsonResumeDate(exp.startYear, exp.startMonth),
       endDate: exp.current ? undefined : formatJsonResumeDate(exp.endYear, exp.endMonth),
-    })),
+    }))
+      : [],
     education: educationEnabled
       ? education.map((edu) => ({
           institution: edu.institution,
@@ -135,18 +147,24 @@ export function exportToJsonResume(resume: Resume): Record<string, unknown> {
           endDate: formatJsonResumeDate(edu.endYear, edu.endMonth),
         }))
       : [],
-    skills: (resume.skillCategories ?? []).filter((cat) => (skillsByCategory.get(cat.id) ?? []).length > 0).map((cat) => ({
-      name: cat.label,
-      keywords: skillsByCategory.get(cat.id) ?? [],
-    })),
-    projects: projects.map((p) => ({
-      name: p.name,
-      description: p.description,
-      keywords: p.techStack ? p.techStack.split(",").map((t) => t.trim()).filter(Boolean) : [],
-      url: p.liveUrl || p.githubUrl || undefined,
-      startDate: p.showDates ? formatJsonResumeDate(p.startYear, p.startMonth) : undefined,
-      endDate: p.showDates && !p.current ? formatJsonResumeDate(p.endYear, p.endMonth) : undefined,
-    })),
+    skills: skillsEnabled
+      ? (resume.skillCategories ?? [])
+          .filter((cat) => (skillsByCategory.get(cat.id) ?? []).length > 0)
+          .map((cat) => ({
+            name: cat.label,
+            keywords: skillsByCategory.get(cat.id) ?? [],
+          }))
+      : [],
+    projects: projectsEnabled
+      ? projects.map((p) => ({
+          name: p.name,
+          description: p.description,
+          keywords: p.techStack ? p.techStack.split(",").map((t) => t.trim()).filter(Boolean) : [],
+          url: p.liveUrl || p.githubUrl || undefined,
+          startDate: p.showDates ? formatJsonResumeDate(p.startYear, p.startMonth) : undefined,
+          endDate: p.showDates && !p.current ? formatJsonResumeDate(p.endYear, p.endMonth) : undefined,
+        }))
+      : [],
     certificates: certificationsEnabled
       ? certifications.map((c) => ({
           name: c.name,
@@ -729,16 +747,26 @@ function normalizeDirectResume(parsed: Record<string, unknown>): {
     summaryEnabled: asBool(parsed.summaryEnabled, !!summary.text),
     education,
     educationEnabled: asBool(parsed.educationEnabled, education.length > 0),
+    experienceTitle: asString(parsed.experienceTitle) || undefined,
     experience,
+    experienceEnabled: asBool(parsed.experienceEnabled, experience.length > 0),
     projects,
+    projectsTitle: asString(parsed.projectsTitle) || undefined,
+    projectsEnabled: asBool(parsed.projectsEnabled, projects.length > 0),
     skills,
+    skillsTitle: asString(parsed.skillsTitle) || undefined,
+    skillsEnabled: asBool(parsed.skillsEnabled, skills.length > 0),
     skillCategories,
     certifications,
+    certificationsTitle: asString(parsed.certificationsTitle) || undefined,
     certificationsEnabled: asBool(parsed.certificationsEnabled, certifications.length > 0),
     achievements,
+    achievementsTitle: asString(parsed.achievementsTitle) || undefined,
     achievementsEnabled: asBool(parsed.achievementsEnabled, achievements.length > 0),
     languages,
+    languagesTitle: asString(parsed.languagesTitle) || undefined,
     languagesEnabled: asBool(parsed.languagesEnabled, languages.length > 0),
+    declarationTitle: asString(parsed.declarationTitle) || undefined,
   };
 
   if (declaration) data.declaration = declaration;
@@ -915,16 +943,26 @@ export function parseJsonResume(jsonString: string): ParsedResumeResult {
     summaryEnabled: !!summary.text,
     education,
     educationEnabled: education.length > 0,
+    experienceTitle: DEFAULT_EXPERIENCE_TITLE,
     experience,
+    experienceEnabled: experience.length > 0,
     projects,
+    projectsTitle: DEFAULT_PROJECTS_TITLE,
+    projectsEnabled: projects.length > 0,
     skills,
+    skillsTitle: DEFAULT_SKILLS_TITLE,
+    skillsEnabled: skills.length > 0,
     skillCategories,
     certifications,
+    certificationsTitle: DEFAULT_CERTIFICATIONS_TITLE,
     certificationsEnabled: certifications.length > 0,
     achievements,
+    achievementsTitle: DEFAULT_ACHIEVEMENTS_TITLE,
     achievementsEnabled: achievements.length > 0,
     languages,
+    languagesTitle: DEFAULT_LANGUAGES_TITLE,
     languagesEnabled: languages.length > 0,
+    declarationTitle: DEFAULT_DECLARATION_TITLE,
   };
 
   return {

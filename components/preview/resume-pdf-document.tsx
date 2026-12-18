@@ -5,8 +5,15 @@ import type { PageLayout } from "@/types/export";
 import { DEFAULT_CLASSIC_FONT, DEFAULT_MODERN_FONT } from "@/constants/resume-defaults";
 import {
   formatDateRange,
+  getAchievementsHeading,
+  getCertificationsHeading,
   getContactItems,
+  getDeclarationHeading,
+  getExperienceHeading,
+  getLanguagesHeading,
   getProjectLinks,
+  getProjectsHeading,
+  getSkillsHeading,
   getSummaryHeading,
   joinNonEmpty,
   splitDescriptionBullets,
@@ -128,8 +135,11 @@ export function ResumePdfDocument({
     education,
     educationEnabled,
     experience,
+    experienceEnabled,
     projects,
+    projectsEnabled,
     skills,
+    skillsEnabled,
     certifications,
     certificationsEnabled,
     achievements,
@@ -311,8 +321,8 @@ export function ResumePdfDocument({
       ) : null,
 
     experience: () =>
-      experience.length > 0 ? (
-        <Section key="experience" title="Experience" s={s}>
+      experienceEnabled && experience.length > 0 ? (
+        <Section key="experience" title={getExperienceHeading(resume)} s={s}>
           {experience.map((e) => (
             <View key={e.id} style={s.entry} wrap={false}>
               <View style={base.entryHeadRow}>
@@ -360,8 +370,8 @@ export function ResumePdfDocument({
       ) : null,
 
     projects: () =>
-      projects.length > 0 ? (
-        <Section key="projects" title="Projects" s={s}>
+      projectsEnabled && projects.length > 0 ? (
+        <Section key="projects" title={getProjectsHeading(resume)} s={s}>
           {projects.map((p) => {
             const dateRange = p.showDates
               ? formatDateRange(p.startMonth, p.startYear, p.endMonth, p.endYear, p.current)
@@ -418,8 +428,8 @@ export function ResumePdfDocument({
       ) : null,
 
     skills: () =>
-      skills.length > 0 ? (
-        <Section key="skills" title="Skills" s={s}>
+      skillsEnabled && skills.length > 0 ? (
+        <Section key="skills" title={getSkillsHeading(resume)} s={s}>
           {(resume.skillCategories ?? []).map((cat) => {
             const items = skills.filter((sk) => sk.category === cat.id);
             if (items.length === 0) return null;
@@ -442,7 +452,7 @@ export function ResumePdfDocument({
 
     certifications: () =>
       certificationsEnabled && certifications.length > 0 ? (
-        <Section key="certifications" title="Certifications" s={s}>
+        <Section key="certifications" title={getCertificationsHeading(resume)} s={s}>
           {isOnePage && !isModern ? (
             <Text style={s.body}>
               {certifications
@@ -482,7 +492,7 @@ export function ResumePdfDocument({
 
     achievements: () =>
       achievementsEnabled && achievements.length > 0 ? (
-        <Section key="achievements" title="Achievements" s={s}>
+        <Section key="achievements" title={getAchievementsHeading(resume)} s={s}>
           {achievements.map((a) => (
             <Text key={a.id} style={s.bullet}>
               •  {a.text}
@@ -493,14 +503,14 @@ export function ResumePdfDocument({
 
     languages: () =>
       languagesEnabled && languages.length > 0 ? (
-        <Section key="languages" title="Languages" s={s}>
+        <Section key="languages" title={getLanguagesHeading(resume)} s={s}>
           <Text style={s.body}>{languages.map((l) => l.label).join(", ")}</Text>
         </Section>
       ) : null,
 
     declaration: () =>
       declaration.enabled && declaration.text.trim() ? (
-        <Section key="declaration" title="Declaration" s={s}>
+        <Section key="declaration" title={getDeclarationHeading(resume)} s={s}>
           <Text style={s.body}>{declaration.text}</Text>
           {(declaration.showPlace || declaration.showDate || declaration.showSignature) && (
             <View

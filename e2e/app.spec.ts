@@ -425,6 +425,100 @@ test("import keeps every builder section available but hides empty sections from
   await expect(page.locator("article h2", { hasText: "Projects" })).toHaveCount(0);
 });
 
+test("Experience title and section checkboxes control the resume preview", async ({ page }) => {
+  await waitForBuilder(page);
+  await page.getByRole("button", { name: "Try demo resume" }).click();
+  await expect(page.getByRole("button", { name: "Try demo resume" })).toBeEnabled();
+
+  const preview = page.locator("article");
+  await expect(preview.getByText("The Sparks Foundation")).toBeVisible();
+  await expect(preview.locator("h2", { hasText: "Experience" })).toBeVisible();
+  await expect(preview.locator("h2", { hasText: "Projects" })).toBeVisible();
+  await expect(preview.locator("h2", { hasText: "Skills" })).toBeVisible();
+
+  await page.locator("#accordion-trigger-experience").click();
+  const titleInput = page.getByLabel("Section Title", { exact: true });
+  await expect(titleInput).toBeVisible();
+  await titleInput.fill("Work History");
+  await expect(preview.locator("h2", { hasText: "Work History" })).toBeVisible();
+  await expect(page.locator("#accordion-trigger-experience")).toContainText("Work History");
+
+  const experienceToggle = page.getByRole("checkbox", {
+    name: "Include an experience section on my resume",
+  });
+  await experienceToggle.uncheck();
+  await expect(preview.locator("h2", { hasText: "Work History" })).toHaveCount(0);
+
+  await page.locator("#accordion-trigger-projects").click();
+  const projectsToggle = page.getByRole("checkbox", {
+    name: "Include a projects section on my resume",
+  });
+  await projectsToggle.uncheck();
+  await expect(preview.locator("h2", { hasText: "Projects" })).toHaveCount(0);
+
+  await page.locator("#accordion-trigger-skills").click();
+  const skillsToggle = page.getByRole("checkbox", {
+    name: "Include a skills section on my resume",
+  });
+  await skillsToggle.uncheck();
+  await expect(preview.locator("h2", { hasText: "Skills" })).toHaveCount(0);
+
+  await page.reload();
+  await waitForBuilder(page);
+  await expect(page.locator("article h2", { hasText: "Work History" })).toHaveCount(0);
+  await expect(page.locator("article h2", { hasText: "Projects" })).toHaveCount(0);
+  await expect(page.locator("article h2", { hasText: "Skills" })).toHaveCount(0);
+
+  await expect(page.locator("#accordion-trigger-experience")).toContainText("Work History");
+  await page.locator("#accordion-trigger-experience").click();
+  const persistedToggle = page.getByRole("checkbox", {
+    name: "Include an experience section on my resume",
+  });
+  await expect(persistedToggle).not.toBeChecked();
+  await persistedToggle.check();
+  await expect(page.locator("article h2", { hasText: "Work History" })).toBeVisible();
+});
+
+test("editable titles for the six selected sections update the preview and persist", async ({ page }) => {
+  await waitForBuilder(page);
+  await page.getByRole("button", { name: "Try demo resume" }).click();
+  await expect(page.getByRole("button", { name: "Try demo resume" })).toBeEnabled();
+
+  const preview = page.locator("article");
+  const titleCases = [
+    { id: "projects", title: "Selected Projects" },
+    { id: "skills", title: "Technical Skills" },
+    { id: "certifications", title: "Certifications & Courses" },
+    { id: "achievements", title: "Key Achievements" },
+    { id: "languages", title: "Spoken Languages" },
+    { id: "declaration", title: "Candidate Declaration" },
+  ];
+
+  for (const { id, title } of titleCases) {
+    const trigger = page.locator(`#accordion-trigger-${id}`);
+    await trigger.click();
+    const panel = page.locator(`#accordion-panel-${id}`);
+    const titleInput = panel.getByLabel("Section Title", { exact: true });
+    await expect(titleInput).toBeVisible();
+    await titleInput.fill(title);
+    await expect(preview.locator("h2", { hasText: title })).toBeVisible();
+    await expect(trigger).toContainText(title);
+  }
+
+  await page.locator("#accordion-trigger-education").click();
+  await expect(page.locator("#accordion-panel-education")).toBeVisible();
+  await expect(
+    page.locator("#accordion-panel-education").getByLabel("Section Title", { exact: true })
+  ).toHaveCount(0);
+
+  await page.reload();
+  await waitForBuilder(page);
+  for (const { id, title } of titleCases) {
+    await expect(page.locator(`#accordion-trigger-${id}`)).toContainText(title);
+    await expect(preview.locator("h2", { hasText: title })).toBeVisible();
+  }
+});
+
 test("light theme uses the warm stone background for the page and dialogs", async ({ page }) => {
   await waitForBuilder(page);
   await page.getByRole("button", { name: "Switch to light theme" }).click();

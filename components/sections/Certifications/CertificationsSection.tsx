@@ -3,6 +3,7 @@
 import { AnimatePresence } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useResume } from "@/hooks/use-resume";
+import { getCertificationsHeading } from "@/utils/helpers";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ export function CertificationsSection() {
     removeCertification,
     moveCertification,
     duplicateCertification,
+    setCertificationsTitle,
     setCertificationsEnabled,
   } = useResume();
 
@@ -34,6 +36,14 @@ export function CertificationsSection() {
       </label>
 
       <CollapsibleReveal show={resume.certificationsEnabled}>
+        <Input
+          label="Section Title"
+          value={resume.certificationsTitle ?? ""}
+          onChange={(e) => setCertificationsTitle(e.target.value)}
+          onBlur={() => setCertificationsTitle(getCertificationsHeading(resume))}
+          placeholder="e.g. Certifications, Licenses & Certificates"
+          hint="This heading appears above your certifications on the resume."
+        />
         <AnimatePresence initial={false}>
           {resume.certifications.map((entry, index) => (
             <EntryCard

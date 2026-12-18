@@ -1,8 +1,15 @@
 import type { Resume } from "@/types/resume";
 import { ExperienceType } from "@/types/resume";
 import {
+  DEFAULT_ACHIEVEMENTS_TITLE,
+  DEFAULT_CERTIFICATIONS_TITLE,
+  DEFAULT_DECLARATION_TITLE,
+  DEFAULT_EXPERIENCE_TITLE,
+  DEFAULT_LANGUAGES_TITLE,
+  DEFAULT_PROJECTS_TITLE,
   DEFAULT_SECTION_ORDER,
   DEFAULT_SKILL_CATEGORIES,
+  DEFAULT_SKILLS_TITLE,
   DEFAULT_SUMMARY_TITLE,
 } from "@/constants/resume-defaults";
 
@@ -43,6 +50,8 @@ export const DEMO_RESUME: Resume = {
     },
   ],
   educationEnabled: true,
+  experienceTitle: DEFAULT_EXPERIENCE_TITLE,
+  experienceEnabled: true,
   experience: [
     {
       id: "demo-exp-1",
@@ -75,6 +84,8 @@ export const DEMO_RESUME: Resume = {
       current: true,
     },
   ],
+  projectsTitle: DEFAULT_PROJECTS_TITLE,
+  projectsEnabled: true,
   projects: [
     {
       id: "demo-proj-1",
@@ -109,6 +120,8 @@ export const DEMO_RESUME: Resume = {
       current: false,
     },
   ],
+  skillsTitle: DEFAULT_SKILLS_TITLE,
+  skillsEnabled: true,
   skills: [
     { id: "demo-skill-1", label: "JavaScript", category: "languages" },
     { id: "demo-skill-2", label: "TypeScript", category: "languages" },
@@ -132,15 +145,19 @@ export const DEMO_RESUME: Resume = {
       year: "2026",
     },
   ],
+  certificationsTitle: DEFAULT_CERTIFICATIONS_TITLE,
   certificationsEnabled: true,
   achievements: [{ id: "demo-ach-1", text: "Winner of SIH India Hackathon 2025" }],
+  achievementsTitle: DEFAULT_ACHIEVEMENTS_TITLE,
   achievementsEnabled: true,
   languages: [
     { id: "demo-lang-1", label: "English" },
     { id: "demo-lang-2", label: "Kannada" },
     { id: "demo-lang-3", label: "Hindi" },
   ],
+  languagesTitle: DEFAULT_LANGUAGES_TITLE,
   languagesEnabled: true,
+  declarationTitle: DEFAULT_DECLARATION_TITLE,
   declaration: {
     enabled: true,
     text: "I hereby declare that the information provided above is true to the best of my knowledge.",

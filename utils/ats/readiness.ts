@@ -28,6 +28,9 @@ function wordCount(text: string): number {
 export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
   const checks: AtsReadinessCheck[] = [];
   const { personal } = resume;
+  const experience = resume.experienceEnabled ? resume.experience : [];
+  const projects = resume.projectsEnabled ? resume.projects : [];
+  const skillsList = resume.skillsEnabled ? resume.skills : [];
 
   const hasEmail = personal.email.trim().length > 0;
   const hasPhone = personal.phone.trim().length > 0;
@@ -74,10 +77,10 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
     targetSection: "summary",
   });
 
-  const experienceEntries = resume.experience.filter(
+  const experienceEntries = experience.filter(
     (entry) => entry.role.trim() || entry.organization.trim() || entry.description.trim()
   );
-  const projectEntries = resume.projects.filter(
+  const projectEntries = projects.filter(
     (project) => project.name.trim() || project.description.trim()
   );
   checks.push({
@@ -106,8 +109,8 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
   });
 
   const impactSources = [
-    ...resume.experience.map((entry) => entry.description),
-    ...resume.projects.map((project) => project.description),
+    ...experience.map((entry) => entry.description),
+    ...projects.map((project) => project.description),
   ].filter((text) => text.trim().length > 0);
   const metricSources = impactSources.filter(hasMetric);
   const metricRatio = impactSources.length
@@ -136,7 +139,7 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
     targetSection: "experience",
   });
 
-  const skillCount = resume.skills.filter((skill) => skill.label.trim()).length;
+  const skillCount = skillsList.filter((skill) => skill.label.trim()).length;
   checks.push({
     id: "skills",
     label: "Skills section",
@@ -155,7 +158,7 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
     targetSection: "skills",
   });
 
-  const datedExperience = resume.experience.filter(
+  const datedExperience = experience.filter(
     (entry) => entry.startYear.trim() || entry.role.trim() || entry.organization.trim()
   );
   const incompleteDates = datedExperience.filter(
@@ -188,7 +191,7 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
     targetSection: "experience",
   });
 
-  const descriptions = resume.experience
+  const descriptions = experience
     .map((entry) => entry.description.trim())
     .filter(Boolean);
   const verbCount = descriptions.filter((description) =>
@@ -241,9 +244,9 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
     personal.phone,
     personal.location,
     resume.summary.text,
-    ...resume.experience.flatMap((entry) => [entry.role, entry.organization, entry.description]),
-    ...resume.projects.flatMap((project) => [project.name, project.description, project.techStack]),
-    ...resume.skills.map((skill) => skill.label),
+    ...experience.flatMap((entry) => [entry.role, entry.organization, entry.description]),
+    ...projects.flatMap((project) => [project.name, project.description, project.techStack]),
+    ...skillsList.map((skill) => skill.label),
   ].join(" ");
   const placeholder =
     /\b(lorem ipsum|john doe|jane doe|your name|your email|example\.com|123 main street)\b/i.test(
@@ -265,8 +268,8 @@ export function buildAtsReadiness(resume: Resume): AtsReadinessCheck[] {
 
   const contentWordCount =
     wordCount(resume.summary.text) +
-    resume.experience.reduce((sum, entry) => sum + wordCount(entry.description), 0) +
-    resume.projects.reduce((sum, project) => sum + wordCount(project.description), 0) +
+    experience.reduce((sum, entry) => sum + wordCount(entry.description), 0) +
+    projects.reduce((sum, project) => sum + wordCount(project.description), 0) +
     resume.achievements.reduce((sum, item) => sum + wordCount(item.text), 0);
 
   checks.push({

@@ -1,6 +1,7 @@
 "use client";
 
 import { useResume } from "@/hooks/use-resume";
+import { getDeclarationHeading } from "@/utils/helpers";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { CollapsibleReveal } from "@/components/ui/collapsible-reveal";
@@ -9,7 +10,7 @@ const DEFAULT_DECLARATION =
   "I hereby declare that the information provided above is true to the best of my knowledge.";
 
 export function DeclarationSection() {
-  const { resume, updateDeclaration } = useResume();
+  const { resume, setDeclarationTitle, updateDeclaration } = useResume();
   const { enabled, text, place, date, showPlace, showDate, showSignature, showSignatureName, signatureName } =
     resume.declaration;
 
@@ -31,6 +32,14 @@ export function DeclarationSection() {
       </label>
 
       <CollapsibleReveal show={enabled}>
+        <Input
+          label="Section Title"
+          value={resume.declarationTitle ?? ""}
+          onChange={(e) => setDeclarationTitle(e.target.value)}
+          onBlur={() => setDeclarationTitle(getDeclarationHeading(resume))}
+          placeholder="e.g. Declaration, Statement"
+          hint="This heading appears above your declaration on the resume."
+        />
         <Textarea
           label="Declaration Text"
           value={text}

@@ -221,34 +221,46 @@ export function useImportResume() {
     }
     if (selection.experience && result.data.experience) {
       next.experience = result.data.experience;
+      next.experienceEnabled = true;
+      if (result.data.experienceTitle) next.experienceTitle = result.data.experienceTitle;
       imported.add("experience");
     }
     if (selection.projects && result.data.projects) {
       next.projects = result.data.projects;
+      next.projectsEnabled = true;
+      if (result.data.projectsTitle) next.projectsTitle = result.data.projectsTitle;
       imported.add("projects");
     }
     if (selection.skills && result.data.skills) {
       next.skills = result.data.skills;
+      next.skillsEnabled = true;
       if (result.data.skillCategories?.length) next.skillCategories = result.data.skillCategories;
+      if (result.data.skillsTitle) next.skillsTitle = result.data.skillsTitle;
       imported.add("skills");
     }
     if (selection.certifications && result.data.certifications) {
       next.certifications = result.data.certifications;
       next.certificationsEnabled = true;
+      if (result.data.certificationsTitle) {
+        next.certificationsTitle = result.data.certificationsTitle;
+      }
       imported.add("certifications");
     }
     if (selection.achievements && result.data.achievements) {
       next.achievements = result.data.achievements;
       next.achievementsEnabled = true;
+      if (result.data.achievementsTitle) next.achievementsTitle = result.data.achievementsTitle;
       imported.add("achievements");
     }
     if (selection.languages && result.data.languages) {
       next.languages = result.data.languages;
       next.languagesEnabled = true;
+      if (result.data.languagesTitle) next.languagesTitle = result.data.languagesTitle;
       imported.add("languages");
     }
     if (selection.declaration && result.data.declaration) {
       next.declaration = { ...result.data.declaration, enabled: true };
+      if (result.data.declarationTitle) next.declarationTitle = result.data.declarationTitle;
       imported.add("declaration");
     }
     for (const id of CUSTOM_SECTION_IDS) {
@@ -273,6 +285,9 @@ export function useImportResume() {
       // Achievements, etc. appear as placeholder sections after the real data.
       next.summaryEnabled = isNonEmpty(next.summary.text);
       next.educationEnabled = next.education.length > 0;
+      next.experienceEnabled = next.experience.length > 0;
+      next.projectsEnabled = next.projects.length > 0;
+      next.skillsEnabled = next.skills.length > 0;
       next.certificationsEnabled = next.certifications.length > 0;
       next.achievementsEnabled = next.achievements.length > 0;
       next.languagesEnabled = next.languages.length > 0;

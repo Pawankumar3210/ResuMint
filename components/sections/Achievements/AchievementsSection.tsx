@@ -4,6 +4,8 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus, X, ChevronUp, ChevronDown } from "lucide-react";
 import { useResume } from "@/hooks/use-resume";
+import { getAchievementsHeading } from "@/utils/helpers";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CollapsibleReveal } from "@/components/ui/collapsible-reveal";
 
@@ -14,6 +16,7 @@ export function AchievementsSection() {
     updateAchievement,
     removeAchievement,
     moveAchievement,
+    setAchievementsTitle,
     setAchievementsEnabled,
   } = useResume();
   const [draft, setDraft] = useState("");
@@ -37,6 +40,14 @@ export function AchievementsSection() {
       </label>
 
       <CollapsibleReveal show={resume.achievementsEnabled}>
+        <Input
+          label="Section Title"
+          value={resume.achievementsTitle ?? ""}
+          onChange={(e) => setAchievementsTitle(e.target.value)}
+          onBlur={() => setAchievementsTitle(getAchievementsHeading(resume))}
+          placeholder="e.g. Achievements, Awards & Honors"
+          hint="This heading appears above your achievements on the resume."
+        />
         <div className="flex gap-2">
           <input
             value={draft}
