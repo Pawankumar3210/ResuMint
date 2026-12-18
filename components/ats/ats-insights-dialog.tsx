@@ -332,6 +332,36 @@ export function AtsInsightsDialog({
     [addSkills, resume]
   );
 
+  const handleApplySafeFixes = useCallback(
+    ({
+      keywords,
+      useClassicLayout,
+    }: {
+      keywords: AtsKeyword[];
+      useClassicLayout: boolean;
+    }): SkillItem[] => {
+      const added = keywords.length > 0 ? handleAddSkills(keywords) : [];
+      if (useClassicLayout) {
+        setTemplate("classic");
+      }
+      if (useClassicLayout && added.length > 0) {
+        showToast(
+          `Added ${added.length} must-have ${added.length === 1 ? "skill" : "skills"} and switched to the Classic layout.`,
+          "success"
+        );
+      } else if (useClassicLayout) {
+        showToast("Switched to the Classic layout for easier ATS parsing.", "success");
+      } else if (added.length > 0) {
+        showToast(
+          `Added ${added.length} must-have ${added.length === 1 ? "skill" : "skills"} to Skills.`,
+          "success"
+        );
+      }
+      return added;
+    },
+    [handleAddSkills, setTemplate, showToast]
+  );
+
   const handleUpdateAddedSkillCategory = useCallback(
     (id: string, category: string) => {
       updateSkill(id, { category });
@@ -820,12 +850,13 @@ export function AtsInsightsDialog({
                   checkpointMatchesJob={checkpointMatchesCurrentJob}
                   canAddSkill={canAddSkill}
                   onAddSkill={handleAddSkill}
-                  onAddSkills={handleAddSkills}
                   onUpdateAddedSkillCategory={handleUpdateAddedSkillCategory}
                   onRemoveAddedSkills={handleRemoveAddedSkills}
                   addedSkills={addedSkills}
                   onAddedSkillsChange={setAddedSkills}
                   skillCategories={resume.skillCategories ?? []}
+                  isModernLayout={resume.template === "modern"}
+                  onApplySafeFixes={handleApplySafeFixes}
                   onJumpToSection={handleJumpToSection}
                   onSaveCheckpoint={handleSaveCheckpoint}
                   onClearCheckpoint={handleClearCheckpoint}

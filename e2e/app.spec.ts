@@ -829,6 +829,107 @@ test("ATS layout quick fix applies Classic immediately", async ({ page }) => {
   await expect(switchClassic).toHaveCount(0);
 });
 
+test("safe ATS fixes preview exact changes and apply together", async ({ page }) => {
+  await waitForBuilder(page);
+  const modern = page.getByRole("radio", { name: "Modern", exact: true });
+  await modern.click();
+  await expect(modern).toHaveAttribute("aria-checked", "true");
+
+  const beforeSkills = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem("resumint:resume-store") ?? "{}");
+    const active = store.resumes?.find(
+      (resume: { id: string }) => resume.id === store.activeId
+    );
+    return active?.data?.skills?.length ?? 0;
+  });
+
+  const dialog = page.getByRole("dialog", { name: "ATS Insights" });
+  await page.getByRole("button", { name: "Open ATS Insights" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Job description", { exact: true }).fill(SAMPLE_JOB_DESCRIPTION);
+  await dialog.getByRole("button", { name: "Analyze match", exact: true }).click();
+
+  const reviewButton = dialog.getByRole("button", { name: /Review safe fixes \(\d+\)/ });
+  await expect(reviewButton).toBeVisible();
+  const reviewLabel = await reviewButton.innerText();
+  const totalSafeFixes = Number(reviewLabel.match(/\((\d+)\)/)?.[1] ?? 0);
+  expect(totalSafeFixes).toBeGreaterThanOrEqual(2);
+  await reviewButton.click();
+
+  const preview = dialog.getByRole("region", { name: "Safe ATS fixes preview" });
+  await expect(preview).toBeVisible();
+  await expect(preview.getByText(/Nothing is applied until you confirm/)).toBeVisible();
+
+  const skillChecks = preview.getByRole("checkbox", { name: /^Add .+ to Skills/ });
+  const layoutCheck = preview.getByRole("checkbox", {
+    name: /Switch layout from Modern to Classic/,
+  });
+  expect(await skillChecks.count()).toBe(totalSafeFixes - 1);
+  await expect(layoutCheck).toBeChecked();
+  for (const checkbox of await skillChecks.all()) {
+    await expect(checkbox).toBeChecked();
+  }
+
+  const changeSummary = preview.locator('[aria-live="polite"]');
+  await expect(changeSummary).toContainText("What will change");
+  await expect(changeSummary).toContainText("Skills: add");
+  await expect(changeSummary).toContainText("Layout: Modern → Classic");
+
+  await layoutCheck.uncheck();
+  await expect(changeSummary).not.toContainText("Layout: Modern → Classic");
+  for (const checkbox of await skillChecks.all()) {
+    await checkbox.uncheck();
+  }
+  await expect(changeSummary).toContainText("Nothing selected.");
+  await expect(
+    preview.getByRole("button", { name: "Apply 0 safe fixes" })
+  ).toBeDisabled();
+
+  for (const checkbox of await skillChecks.all()) {
+    await checkbox.check();
+  }
+  await layoutCheck.check();
+  await preview
+    .getByRole("button", { name: `Apply ${totalSafeFixes} safe fixes` })
+    .click();
+
+  await expect(
+    page.getByText(/Added \d+ must-have skills? and switched to the Classic layout\./)
+  ).toBeVisible();
+  await expect(
+    page.getByRole("radio", { name: "Classic", exact: true })
+  ).toHaveAttribute("aria-checked", "true");
+  await expect(
+    dialog.getByRole("region", { name: "Review added skills" })
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("region", { name: "Safe ATS fixes preview" })
+  ).toHaveCount(0);
+
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const store = JSON.parse(localStorage.getItem("resumint:resume-store") ?? "{}");
+        const active = store.resumes?.find(
+          (resume: { id: string }) => resume.id === store.activeId
+        );
+        return active?.data?.skills?.length ?? 0;
+      })
+    )
+    .toBeGreaterThan(beforeSkills);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const store = JSON.parse(localStorage.getItem("resumint:resume-store") ?? "{}");
+        const active = store.resumes?.find(
+          (resume: { id: string }) => resume.id === store.activeId
+        );
+        return active?.data?.template;
+      })
+    )
+    .toBe("classic");
+});
+
 test("ATS checks and keyword rows expose quick fixes and remember the open section", async ({ page }) => {
   await waitForBuilder(page);
 

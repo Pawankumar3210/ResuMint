@@ -16,6 +16,7 @@ import {
   Lightbulb,
   ListPlus,
   Minus,
+  Sparkles,
   Trash2,
   TrendingDown,
   TrendingUp,
@@ -34,6 +35,7 @@ import type {
 } from "@/types/ats";
 import type { SkillCategoryConfig, SkillItem } from "@/types/resume";
 import { cn } from "@/lib/utils";
+import { resolveSkillCategoryForKeyword } from "@/utils/ats/keyword-actions";
 import { buildAtsProgressComparison } from "@/utils/ats/progress";
 import { AtsConfidenceBadge } from "./ats-confidence-badge";
 
@@ -130,31 +132,37 @@ function ActionPlanSection({
   keywords,
   canAddSkill,
   onAddSkill,
-  onAddSkills,
   addableGaps,
   onUpdateAddedSkillCategory,
   onRemoveAddedSkills,
   addedSkills,
   onAddedSkillsChange,
   skillCategories,
+  isModernLayout,
+  onApplySafeFixes,
   onJumpToSection,
 }: {
   steps: AtsActionStep[];
   keywords: AtsKeyword[];
   canAddSkill: (keyword: AtsKeyword) => boolean;
   onAddSkill: (keyword: AtsKeyword) => SkillItem | null;
-  onAddSkills: (keywords: AtsKeyword[]) => SkillItem[];
   addableGaps: AtsKeyword[];
   onUpdateAddedSkillCategory: (id: string, category: string) => void;
   onRemoveAddedSkills: (ids: string[]) => void;
   addedSkills: SkillItem[];
   onAddedSkillsChange: (skills: SkillItem[]) => void;
   skillCategories: SkillCategoryConfig[];
+  isModernLayout: boolean;
+  onApplySafeFixes: (changes: {
+    keywords: AtsKeyword[];
+    useClassicLayout: boolean;
+  }) => SkillItem[];
   onJumpToSection: (section: AtsSection) => void;
 }) {
   const [showAll, setShowAll] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const [bulkConfirming, setBulkConfirming] = useState(false);
+  const [safeFixesOpen, setSafeFixesOpen] = useState(false);
+  const [unselectedFixes, setUnselectedFixes] = useState<Record<string, boolean>>({});
   const reviewRef = useRef<HTMLDivElement>(null);
   const previousAddedCountRef = useRef(0);
   const lastAdded = addedSkills;
@@ -178,7 +186,6 @@ function ActionPlanSection({
   const handleConfirmAdd = (keyword: AtsKeyword) => {
     const added = onAddSkill(keyword);
     setConfirmingId(null);
-    setBulkConfirming(false);
     if (added) {
       onAddedSkillsChange([
         ...lastAdded.filter((skill) => skill.id !== added.id),
@@ -187,10 +194,42 @@ function ActionPlanSection({
     }
   };
 
-  const handleConfirmAddAll = () => {
-    const added = onAddSkills(addableGaps);
-    setBulkConfirming(false);
+  const safeFixes = [
+    ...addableGaps.map((keyword) => ({
+      id: `skill:${keyword.id}`,
+      kind: "skill" as const,
+      keyword,
+    })),
+    ...(isModernLayout
+      ? [{ id: "layout:classic", kind: "layout" as const }]
+      : []),
+  ];
+  const selectedSafeFixes = safeFixes.filter(
+    (fix) => unselectedFixes[fix.id] !== true
+  );
+  const selectedKeywords = selectedSafeFixes.flatMap((fix) =>
+    fix.kind === "skill" ? [fix.keyword] : []
+  );
+  const selectedClassicLayout = selectedSafeFixes.some(
+    (fix) => fix.kind === "layout"
+  );
+
+  const toggleSafeFix = (id: string) => {
+    setUnselectedFixes((current) => ({
+      ...current,
+      [id]: current[id] !== true,
+    }));
+  };
+
+  const handleApplySafeFixes = () => {
+    if (selectedSafeFixes.length === 0) return;
+    const added = onApplySafeFixes({
+      keywords: selectedKeywords,
+      useClassicLayout: selectedClassicLayout,
+    });
+    setSafeFixesOpen(false);
     setConfirmingId(null);
+    setUnselectedFixes({});
     if (added.length > 0) {
       const addedIds = new Set(added.map((skill) => skill.id));
       onAddedSkillsChange([
@@ -284,7 +323,6 @@ function ActionPlanSection({
               variant="ghost"
               size="sm"
               onClick={() => {
-                setBulkConfirming(false);
                 setConfirmingId(isConfirming ? null : step.id);
               }}
               aria-expanded={isConfirming}
@@ -353,46 +391,144 @@ function ActionPlanSection({
               {steps.length} action{steps.length === 1 ? "" : "s"}
             </span>
           )}
-          {addableGaps.length > 1 && (
+          {safeFixes.length > 0 && (
             <Button
               variant="secondary"
               size="sm"
               onClick={() => {
                 setConfirmingId(null);
-                setBulkConfirming((current) => !current);
+                setSafeFixesOpen((current) => !current);
               }}
-              aria-expanded={bulkConfirming}
-              aria-controls={bulkConfirming ? "ats-bulk-add-confirm" : undefined}
+              aria-expanded={safeFixesOpen}
+              aria-controls={safeFixesOpen ? "ats-safe-fixes-preview" : undefined}
             >
-              <ListPlus size={13} />
-              Add missing skills ({addableGaps.length})
+              <Sparkles size={13} />
+              {safeFixesOpen ? "Hide safe fixes" : `Review safe fixes (${safeFixes.length})`}
             </Button>
           )}
         </div>
       </div>
 
-      {bulkConfirming && (
+      {safeFixesOpen && safeFixes.length > 0 && (
         <div
-          id="ats-bulk-add-confirm"
-          className="ats-pop mt-3 rounded-input border border-primary/25 bg-primary/5 px-3 py-2.5"
+          id="ats-safe-fixes-preview"
+          role="region"
+          aria-label="Safe ATS fixes preview"
+          className="ats-pop mt-3 rounded-input border border-primary/25 bg-primary/5 px-3 py-3"
         >
-          <p className="text-[12px] font-semibold text-foreground">
-            Add all {addableGaps.length} missing must-have skills?
-          </p>
-          <p className="mt-1 text-[12px] leading-relaxed text-foreground-secondary">
-            This will add{" "}
-            <span className="font-medium text-foreground">
-              {summarizeLabels(addableGaps.map((keyword) => keyword.label))}
+          <div className="flex items-start gap-2">
+            <Sparkles size={14} className="mt-0.5 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <p className="text-[12px] font-semibold text-foreground">
+                Preview safe fixes
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-foreground-secondary">
+                These changes only add missing must-have skills or adjust the template
+                structure. No summary or experience text is rewritten. Nothing is applied
+                until you confirm.
+              </p>
+            </div>
+          </div>
+
+          <fieldset className="mt-2.5">
+            <legend className="sr-only">Choose safe fixes to apply</legend>
+            <ul className="space-y-1.5">
+              {safeFixes.map((fix) => {
+                const checked = unselectedFixes[fix.id] !== true;
+                if (fix.kind === "layout") {
+                  return (
+                    <li key={fix.id}>
+                      <label className="flex cursor-pointer items-start gap-2.5 rounded-input border border-glass-border bg-popover/70 px-2.5 py-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleSafeFix(fix.id)}
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+                        />
+                        <span className="min-w-0">
+                          <span className="block text-[12px] font-medium text-foreground">
+                            Switch layout from Modern to Classic
+                          </span>
+                          <span className="mt-0.5 block text-[11px] leading-relaxed text-foreground-secondary">
+                            Single-column Classic is easier for older ATS parsers to read.
+                          </span>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                }
+
+                const resolvedCategory = resolveSkillCategoryForKeyword(
+                  fix.keyword.category,
+                  skillCategories
+                );
+                const categoryLabel =
+                  skillCategories.find((category) => category.id === resolvedCategory)
+                    ?.label ?? resolvedCategory;
+
+                return (
+                  <li key={fix.id}>
+                    <label className="flex cursor-pointer items-start gap-2.5 rounded-input border border-glass-border bg-popover/70 px-2.5 py-2">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleSafeFix(fix.id)}
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-[12px] font-medium text-foreground">
+                          Add {fix.keyword.label} to Skills
+                        </span>
+                        <span className="mt-0.5 block text-[11px] leading-relaxed text-foreground-secondary">
+                          Category: {categoryLabel ?? "Skills"}. Only include this if you
+                          can genuinely discuss it.
+                        </span>
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+
+          <div
+            aria-live="polite"
+            className="mt-2.5 rounded-input border border-glass-border bg-popover/70 px-2.5 py-2 text-[11px] leading-relaxed text-foreground-secondary"
+          >
+            <span className="font-semibold text-foreground">
+              What will change ({selectedSafeFixes.length}):
             </span>{" "}
-            to your Skills list. Only confirm if you can genuinely discuss each one. You can
-            undo the whole batch.
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Button size="sm" onClick={handleConfirmAddAll}>
-              <ListPlus size={12} />
-              Add all {addableGaps.length}
+            {selectedSafeFixes.length === 0 ? (
+              "Nothing selected."
+            ) : (
+              <>
+                {selectedKeywords.length > 0 && (
+                  <span>
+                    Skills: add{" "}
+                    {summarizeLabels(selectedKeywords.map((keyword) => keyword.label))}
+                    {selectedClassicLayout ? ". " : "."}
+                  </span>
+                )}
+                {selectedClassicLayout && <span>Layout: Modern → Classic.</span>}
+              </>
+            )}
+          </div>
+
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              onClick={handleApplySafeFixes}
+              disabled={selectedSafeFixes.length === 0}
+            >
+              <Sparkles size={12} />
+              Apply {selectedSafeFixes.length} safe{" "}
+              {selectedSafeFixes.length === 1 ? "fix" : "fixes"}
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setBulkConfirming(false)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSafeFixesOpen(false)}
+            >
               Cancel
             </Button>
           </div>
@@ -535,12 +671,16 @@ interface AtsOverviewPanelProps {
   checkpointMatchesJob: boolean;
   canAddSkill: (keyword: AtsKeyword) => boolean;
   onAddSkill: (keyword: AtsKeyword) => SkillItem | null;
-  onAddSkills: (keywords: AtsKeyword[]) => SkillItem[];
   onUpdateAddedSkillCategory: (id: string, category: string) => void;
   onRemoveAddedSkills: (ids: string[]) => void;
   addedSkills: SkillItem[];
   onAddedSkillsChange: (skills: SkillItem[]) => void;
   skillCategories: SkillCategoryConfig[];
+  isModernLayout: boolean;
+  onApplySafeFixes: (changes: {
+    keywords: AtsKeyword[];
+    useClassicLayout: boolean;
+  }) => SkillItem[];
   onJumpToSection: (section: AtsSection) => void;
   onSaveCheckpoint: () => void;
   onClearCheckpoint: () => void;
@@ -554,12 +694,13 @@ export function AtsOverviewPanel({
   checkpointMatchesJob,
   canAddSkill,
   onAddSkill,
-  onAddSkills,
   onUpdateAddedSkillCategory,
   onRemoveAddedSkills,
   addedSkills,
   onAddedSkillsChange,
   skillCategories,
+  isModernLayout,
+  onApplySafeFixes,
   onJumpToSection,
   onSaveCheckpoint,
   onClearCheckpoint,
@@ -620,13 +761,14 @@ export function AtsOverviewPanel({
         keywords={keywords}
         canAddSkill={canAddSkill}
         onAddSkill={onAddSkill}
-        onAddSkills={onAddSkills}
         addableGaps={addableGaps}
         onUpdateAddedSkillCategory={onUpdateAddedSkillCategory}
         onRemoveAddedSkills={onRemoveAddedSkills}
         addedSkills={addedSkills}
         onAddedSkillsChange={onAddedSkillsChange}
         skillCategories={skillCategories}
+        isModernLayout={isModernLayout}
+        onApplySafeFixes={onApplySafeFixes}
         onJumpToSection={onJumpToSection}
       />
 
