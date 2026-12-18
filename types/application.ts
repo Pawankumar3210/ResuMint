@@ -1,3 +1,5 @@
+import type { Resume } from "./resume";
+
 export const APPLICATION_STAGES = [
   "saved",
   "applied",
@@ -9,9 +11,25 @@ export const APPLICATION_STAGES = [
 
 export type ApplicationStage = (typeof APPLICATION_STAGES)[number];
 
-/** One locally stored job application. The resume name is snapshotted so
- *  a record remains understandable if the linked resume is later renamed
- *  or deleted. */
+export interface ApplicationMatchSnapshot {
+  jobMatch: number;
+  readiness: number;
+  matchedKeywords: number;
+  totalKeywords: number;
+  criticalMatched: number;
+  criticalTotal: number;
+  roleTitle?: string;
+}
+
+export interface ApplicationSnapshot {
+  version: 1;
+  capturedAt: number;
+  resume: Resume;
+  resumeName: string;
+  jobDescription: string;
+  match?: ApplicationMatchSnapshot;
+}
+
 export interface JobApplication {
   id: string;
   company: string;
@@ -27,6 +45,7 @@ export interface JobApplication {
   notes: string;
   nextAction: string;
   nextActionDate: string;
+  snapshot?: ApplicationSnapshot;
   createdAt: number;
   updatedAt: number;
 }

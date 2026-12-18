@@ -1,14 +1,18 @@
 import type { Resume } from "@/types/resume";
 
-/** One saved resume in the person's list. Everything lives in
- *  localStorage -- `data` is a complete, independent Resume, never
- *  shared or merged with any other saved resume, so switching between
- *  them can never mix content from one into another. */
+export interface TailoredResumeOrigin {
+  sourceResumeId: string;
+  sourceResumeName: string;
+  createdAt: number;
+  baseline: Resume;
+}
+
 export interface SavedResume {
   id: string;
   name: string;
   data: Resume;
   updatedAt: number;
+  tailoredFrom?: TailoredResumeOrigin;
 }
 
 /** The whole multi-resume localStorage payload: every saved resume, plus

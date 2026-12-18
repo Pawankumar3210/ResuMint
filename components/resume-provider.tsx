@@ -22,13 +22,14 @@ import type {
   ResumeDensity,
 } from "@/types/resume";
 import { ExperienceType } from "@/types/resume";
-import type { SavedResume, ResumeStore } from "@/types/resume-store";
+import type { SavedResume, ResumeStore, TailoredResumeOrigin } from "@/types/resume-store";
 import {
   EMPTY_RESUME,
   DEFAULT_RESUME_STORE,
   mergeResumeWithDefaults,
   migrateResumeStore,
   normalizeResumeStore,
+  normalizeTailoredResumeOrigin,
 } from "@/constants/resume-defaults";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { createId } from "@/lib/id";
@@ -53,7 +54,11 @@ export interface ResumeContextValue {
   activeResumeId: string;
   switchResume: (id: string) => void;
   createResume: (name?: string) => void;
-  createResumeFrom: (data: Resume, name?: string) => string;
+  createResumeFrom: (
+    data: Resume,
+    name?: string,
+    origin?: TailoredResumeOrigin
+  ) => string;
   duplicateResume: (id: string) => void;
   renameResume: (id: string, name: string) => void;
   deleteResume: (id: string) => void;
@@ -481,9 +486,10 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createResumeFrom = useCallback(
-    (data: Resume, name?: string) => {
+    (data: Resume, name?: string, origin?: TailoredResumeOrigin) => {
       const id = createId();
       const safeData = mergeResumeWithDefaults(data, EMPTY_RESUME);
+      const tailoredFrom = normalizeTailoredResumeOrigin(origin);
       setStoreRaw((prevStore) => {
         const desiredName =
           name?.trim() || safeData.personal.fullName.trim() || `Resume ${prevStore.resumes.length + 1}`;
@@ -495,7 +501,13 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
           ...prevStore,
           resumes: [
             ...prevStore.resumes,
-            { id, name: uniqueName, data: safeData, updatedAt: Date.now() },
+            {
+              id,
+              name: uniqueName,
+              data: safeData,
+              updatedAt: Date.now(),
+              ...(tailoredFrom ? { tailoredFrom } : {}),
+            },
           ],
           activeId: id,
         };
@@ -515,7 +527,13 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
           ...prevStore,
           resumes: [
             ...prevStore.resumes,
-            { id: newId, name: `${source.name} (Copy)`, data: source.data, updatedAt: Date.now() },
+            {
+              id: newId,
+              name: `${source.name} (Copy)`,
+              data: source.data,
+              updatedAt: Date.now(),
+              ...(source.tailoredFrom ? { tailoredFrom: source.tailoredFrom } : {}),
+            },
           ],
           activeId: newId,
         };

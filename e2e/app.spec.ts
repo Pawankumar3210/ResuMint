@@ -752,6 +752,52 @@ test("saved ATS target restores and a tailored copy keeps it", async ({ page }) 
   await expect(dialog.getByText("Target saved", { exact: true })).toBeVisible();
 });
 
+test("tailored copy diff persists and compares edits with the original", async ({ page }) => {
+  await waitForBuilder(page);
+  await page.getByRole("button", { name: "Try demo resume" }).click();
+  await expect(page.getByRole("button", { name: "Try demo resume" })).toBeEnabled();
+
+  await page.getByRole("button", { name: "Open ATS Insights" }).click();
+  const ats = page.getByRole("dialog", { name: "ATS Insights" });
+  await ats.getByLabel("Job description", { exact: true }).fill(SAMPLE_JOB_DESCRIPTION);
+  await ats.getByRole("button", { name: "Analyze match", exact: true }).click();
+  await expect(ats.getByText("Target saved", { exact: true })).toBeVisible();
+  await ats.getByRole("button", { name: "Create tailored copy" }).click();
+  await expect(ats).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: /Resume list: My Resume —/ })
+  ).toBeVisible();
+
+  await page.reload();
+  await waitForBuilder(page);
+  const diffButton = page.getByRole("button", { name: "View tailored copy changes" });
+  await expect(diffButton).toBeVisible();
+  await diffButton.click();
+  const diffDialog = page.getByRole("dialog", { name: "Tailored Copy Changes" });
+  await expect(diffDialog).toBeVisible();
+  await expect(diffDialog.getByText("No content changes yet")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(diffDialog).toBeHidden();
+
+  const summaryTrigger = page.locator("#accordion-trigger-summary");
+  if ((await summaryTrigger.getAttribute("aria-expanded")) !== "true") {
+    await summaryTrigger.click();
+  }
+  const summary = page.getByLabel("Summary Text");
+  await expect(summary).toBeVisible();
+  const original = await summary.inputValue();
+  expect(original.length).toBeGreaterThan(0);
+  const added = "Focused on reliable web platforms.";
+  await summary.fill(`${original} ${added}`);
+
+  await diffButton.click();
+  await expect(diffDialog).toBeVisible();
+  await expect(diffDialog.getByText("1 change from the original resume.")).toBeVisible();
+  await expect(diffDialog.getByRole("heading", { name: "Professional summary" })).toBeVisible();
+  await expect(diffDialog.getByText(added)).toBeVisible();
+  await expect(diffDialog).toContainText(original);
+});
+
 test("ATS New target clears the current job description and saved target", async ({ page }) => {
   await waitForBuilder(page);
   const dialog = page.getByRole("dialog", { name: "ATS Insights" });
@@ -1013,6 +1059,9 @@ test("application tracker saves, updates, exports, and restores records", async 
   await expect(tracker).toBeVisible();
 
   await tracker.getByRole("button", { name: "Add application" }).first().click();
+  await expect(
+    tracker.getByText("A resume snapshot will be saved with this application.")
+  ).toBeVisible();
   await tracker.getByLabel("Company").fill("Acme");
   await tracker.getByLabel("Role").fill("Frontend Engineer");
   await tracker.getByLabel("Stage").selectOption({ label: "Applied — Application submitted" });
@@ -1044,6 +1093,19 @@ test("application tracker saves, updates, exports, and restores records", async 
   await page.getByRole("button", { name: "Open application tracker" }).click();
   await expect(page.getByText("Senior Frontend Engineer")).toBeVisible();
   await expect(page.getByText("Referred by Sam")).toBeVisible();
+
+  const savedSnapshotButton = tracker.getByRole("button", {
+    name: "View saved resume snapshot for Acme Senior Frontend Engineer",
+  });
+  await expect(savedSnapshotButton).toBeVisible();
+  await savedSnapshotButton.click();
+  const savedSnapshotDialog = page.getByRole("dialog", { name: "Saved Resume Snapshot" });
+  await expect(savedSnapshotDialog).toBeVisible();
+  await expect(
+    savedSnapshotDialog.getByText("No ATS match score was saved with this snapshot.")
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(savedSnapshotDialog).toBeHidden();
 });
 
 test("application tracker imports CSV and JSON files and skips duplicates", async ({ page }) => {
@@ -1114,10 +1176,30 @@ test("ATS target opens a prefilled application form", async ({ page }) => {
   await expect(tracker.getByLabel("Role")).toHaveValue("Software Engineer");
   await expect(tracker.getByLabel("Job description")).toHaveValue(SAMPLE_JOB_DESCRIPTION);
   expect(await tracker.getByLabel("Linked resume").inputValue()).not.toBe("");
+  await expect(tracker.getByText(/Snapshot saved/)).toBeVisible();
 
   await tracker.getByLabel("Company").fill("Acme");
   await tracker.getByRole("button", { name: "Add application" }).click();
   await expect(tracker.getByText("Acme")).toBeVisible();
   await expect(tracker.getByText("Software Engineer")).toBeVisible();
   await expect(tracker.getByText("My Resume")).toBeVisible();
+
+  const snapshotButton = tracker.getByRole("button", {
+    name: "View saved resume snapshot for Acme Software Engineer",
+  });
+  await expect(snapshotButton).toContainText("% match");
+  await snapshotButton.click();
+  const snapshotDialog = page.getByRole("dialog", { name: "Saved Resume Snapshot" });
+  await expect(snapshotDialog).toBeVisible();
+  await expect(snapshotDialog.getByRole("heading", { name: "Saved resume snapshot" })).toBeVisible();
+  await expect(snapshotDialog.getByText("Acme · Software Engineer", { exact: true })).toBeVisible();
+  await expect(snapshotDialog.getByText("Job match", { exact: true })).toBeVisible();
+  await expect(snapshotDialog.getByText("Critical", { exact: true })).toBeVisible();
+  await expect(snapshotDialog.getByText("No ATS match score was saved with this snapshot.")).toHaveCount(0);
+  await snapshotDialog.getByText("Saved job description").click();
+  await expect(snapshotDialog.locator("details pre")).toContainText("Playwright");
+
+  await page.keyboard.press("Escape");
+  await expect(snapshotDialog).toBeHidden();
+  await expect(tracker).toBeVisible();
 });

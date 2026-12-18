@@ -1,10 +1,14 @@
 import type {
+  ApplicationMatchSnapshot,
+  ApplicationSnapshot,
   ApplicationStage,
   ApplicationStore,
   JobApplication,
   JobApplicationDraft,
 } from "@/types/application";
 import { APPLICATION_STAGES } from "@/types/application";
+import type { Resume } from "@/types/resume";
+import { EMPTY_RESUME, mergeResumeWithDefaults } from "@/constants/resume-defaults";
 import { createId } from "@/lib/id";
 
 export const APPLICATION_STORAGE_KEY = "resumint:applications:v1";
@@ -54,6 +58,105 @@ function normalizedStage(value: unknown): ApplicationStage {
   return isApplicationStage(value) ? value : "saved";
 }
 
+function finiteCount(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? value
+    : null;
+}
+
+function normalizeMatchSnapshot(value: unknown): ApplicationMatchSnapshot | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const jobMatch = finiteCount(record.jobMatch);
+  const readiness = finiteCount(record.readiness);
+  const matchedKeywords = finiteCount(record.matchedKeywords);
+  const totalKeywords = finiteCount(record.totalKeywords);
+  const criticalMatched = finiteCount(record.criticalMatched);
+  const criticalTotal = finiteCount(record.criticalTotal);
+  if (
+    jobMatch === null ||
+    readiness === null ||
+    matchedKeywords === null ||
+    totalKeywords === null ||
+    criticalMatched === null ||
+    criticalTotal === null
+  ) {
+    return null;
+  }
+  const roleTitle = text(record.roleTitle).trim();
+  return {
+    jobMatch: Math.min(100, Math.round(jobMatch)),
+    readiness: Math.min(100, Math.round(readiness)),
+    matchedKeywords: Math.round(matchedKeywords),
+    totalKeywords: Math.round(totalKeywords),
+    criticalMatched: Math.round(criticalMatched),
+    criticalTotal: Math.round(criticalTotal),
+    ...(roleTitle ? { roleTitle } : {}),
+  };
+}
+
+export function normalizeApplicationSnapshot(value: unknown): ApplicationSnapshot | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const capturedAt = validTimestamp(record.capturedAt, 0);
+  if (capturedAt === 0) return null;
+  if (!record.resume || typeof record.resume !== "object" || Array.isArray(record.resume)) {
+    return null;
+  }
+  const resume = mergeResumeWithDefaults(record.resume, EMPTY_RESUME);
+  const resumeName =
+    text(record.resumeName).trim() ||
+    resume.personal.fullName.trim() ||
+    "Resume";
+  const match = normalizeMatchSnapshot(record.match);
+  return {
+    version: 1,
+    capturedAt,
+    resume,
+    resumeName,
+    jobDescription: text(record.jobDescription),
+    ...(match ? { match } : {}),
+  };
+}
+
+export function createApplicationMatchSnapshot(
+  input: Omit<ApplicationMatchSnapshot, "roleTitle"> & { roleTitle?: string }
+): ApplicationMatchSnapshot {
+  const roleTitle = input.roleTitle?.trim();
+  return {
+    jobMatch: Math.min(100, Math.max(0, Math.round(input.jobMatch))),
+    readiness: Math.min(100, Math.max(0, Math.round(input.readiness))),
+    matchedKeywords: Math.max(0, Math.round(input.matchedKeywords)),
+    totalKeywords: Math.max(0, Math.round(input.totalKeywords)),
+    criticalMatched: Math.max(0, Math.round(input.criticalMatched)),
+    criticalTotal: Math.max(0, Math.round(input.criticalTotal)),
+    ...(roleTitle ? { roleTitle } : {}),
+  };
+}
+
+export function createApplicationSnapshot(input: {
+  resume: Resume;
+  resumeName: string;
+  jobDescription: string;
+  match?: ApplicationMatchSnapshot;
+  capturedAt?: number;
+}): ApplicationSnapshot {
+  const resume = mergeResumeWithDefaults(input.resume, EMPTY_RESUME);
+  const resumeName =
+    input.resumeName.trim() ||
+    resume.personal.fullName.trim() ||
+    "Resume";
+  const match = input.match ? normalizeMatchSnapshot(input.match) : null;
+  return {
+    version: 1,
+    capturedAt: input.capturedAt ?? Date.now(),
+    resume,
+    resumeName,
+    jobDescription: input.jobDescription.trim(),
+    ...(match ? { match } : {}),
+  };
+}
+
 function normalizeApplication(loaded: unknown): JobApplication | null {
   if (!loaded || typeof loaded !== "object") return null;
   const candidate = loaded as Partial<JobApplication>;
@@ -64,6 +167,7 @@ function normalizeApplication(loaded: unknown): JobApplication | null {
   if (!company || !role) return null;
 
   const now = Date.now();
+  const snapshot = normalizeApplicationSnapshot(candidate.snapshot);
   return {
     id: candidate.id,
     company,
@@ -79,6 +183,7 @@ function normalizeApplication(loaded: unknown): JobApplication | null {
     notes: text(candidate.notes),
     nextAction: text(candidate.nextAction),
     nextActionDate: text(candidate.nextActionDate),
+    ...(snapshot ? { snapshot } : {}),
     createdAt: validTimestamp(candidate.createdAt, now),
     updatedAt: validTimestamp(candidate.updatedAt, now),
   };
@@ -118,8 +223,10 @@ export function createApplicationRecord(
   id: string,
   now = Date.now()
 ): JobApplication {
+  const { snapshot: rawSnapshot, ...rest } = draft;
+  const snapshot = normalizeApplicationSnapshot(rawSnapshot);
   return {
-    ...draft,
+    ...rest,
     id,
     company: draft.company.trim(),
     role: draft.role.trim(),
@@ -133,6 +240,7 @@ export function createApplicationRecord(
     notes: draft.notes.trim(),
     nextAction: draft.nextAction.trim(),
     nextActionDate: draft.nextActionDate.trim(),
+    ...(snapshot ? { snapshot } : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -248,6 +356,7 @@ function draftFromImportedRecord(raw: Record<string, unknown>): JobApplicationDr
   const company = text(raw.company).trim();
   const role = text(raw.role).trim();
   if (!company || !role) return null;
+  const snapshot = normalizeApplicationSnapshot(raw.snapshot);
 
   return {
     company,
@@ -263,6 +372,7 @@ function draftFromImportedRecord(raw: Record<string, unknown>): JobApplicationDr
     notes: text(raw.notes),
     nextAction: text(raw.nextAction),
     nextActionDate: text(raw.nextActionDate),
+    ...(snapshot ? { snapshot } : {}),
   };
 }
 

@@ -11,13 +11,17 @@ const {
   applicationImportKey,
   applicationStats,
   applicationsToCsv,
+  createApplicationMatchSnapshot,
   createApplicationRecord,
+  createApplicationSnapshot,
   migrateApplicationStore,
+  normalizeApplicationSnapshot,
   parseApplicationsCsv,
   parseApplicationsImport,
   parseApplicationsJson,
   serializeApplications,
 } = await load("utils/applications.ts");
+const { EMPTY_RESUME } = await load("constants/resume-defaults.ts");
 
 function draft(overrides = {}) {
   return {
@@ -253,4 +257,92 @@ test("import duplicate keys ignore case and extra whitespace", () => {
   });
 
   assert.equal(applicationImportKey(first), applicationImportKey(second));
+});
+
+test("application snapshots survive creation, migration, and JSON round-trips", () => {
+  const resume = structuredClone(EMPTY_RESUME);
+  resume.personal.fullName = "Ada Lovelace";
+  resume.summary.text = "Backend engineer building reliable APIs.";
+  resume.skills = [{ id: "s1", label: "Node.js", category: "frameworks" }];
+
+  const snapshot = createApplicationSnapshot({
+    resume,
+    resumeName: "Ada — Backend",
+    jobDescription: "Build reliable Node.js APIs.",
+    match: createApplicationMatchSnapshot({
+      jobMatch: 82,
+      readiness: 74,
+      matchedKeywords: 12,
+      totalKeywords: 20,
+      criticalMatched: 4,
+      criticalTotal: 5,
+      roleTitle: "Backend Engineer",
+    }),
+    capturedAt: 1767225600000,
+  });
+  const record = createApplicationRecord(draft({ snapshot }), "app-snapshot", 123);
+  assert.equal(record.snapshot.capturedAt, 1767225600000);
+  assert.equal(record.snapshot.resume.personal.fullName, "Ada Lovelace");
+  assert.equal(record.snapshot.match.jobMatch, 82);
+  assert.equal(record.snapshot.match.criticalTotal, 5);
+
+  resume.summary.text = "Changed after applying.";
+  assert.equal(record.snapshot.resume.summary.text, "Backend engineer building reliable APIs.");
+
+  const migrated = migrateApplicationStore({
+    version: 1,
+    applications: [JSON.parse(JSON.stringify(record))],
+  });
+  assert.equal(migrated.applications.length, 1);
+  assert.equal(migrated.applications[0].snapshot.resumeName, "Ada — Backend");
+  assert.equal(migrated.applications[0].snapshot.match.matchedKeywords, 12);
+
+  const drafts = parseApplicationsImport(
+    serializeApplications([record]),
+    "ResuMint_Applications_2026-01-01.json"
+  );
+  assert.equal(drafts[0].snapshot.jobDescription, "Build reliable Node.js APIs.");
+  assert.equal(drafts[0].snapshot.match.roleTitle, "Backend Engineer");
+  assert.equal(drafts[0].snapshot.resume.skills[0].label, "Node.js");
+});
+
+test("malformed snapshots are dropped without discarding the application", () => {
+  const invalid = normalizeApplicationSnapshot({
+    version: 1,
+    capturedAt: "not-a-date",
+    resume: {},
+    resumeName: "Broken",
+    jobDescription: "",
+  });
+  assert.equal(invalid, null);
+
+  const missingResume = normalizeApplicationSnapshot({
+    version: 1,
+    capturedAt: 123,
+    resume: "not an object",
+    resumeName: "Broken",
+    jobDescription: "",
+  });
+  assert.equal(missingResume, null);
+
+  const store = migrateApplicationStore({
+    version: 1,
+    applications: [
+      {
+        id: "keep-me",
+        company: "Acme",
+        role: "Engineer",
+        snapshot: { version: 1, capturedAt: null, resume: {}, resumeName: "Bad" },
+      },
+    ],
+  });
+  assert.equal(store.applications.length, 1);
+  assert.equal(store.applications[0].company, "Acme");
+  assert.equal(store.applications[0].snapshot, undefined);
+
+  const record = createApplicationRecord(
+    draft({ snapshot: { version: 1, capturedAt: 0, resume: {}, resumeName: "Bad", jobDescription: "" } }),
+    "app-invalid"
+  );
+  assert.equal(record.snapshot, undefined);
 });

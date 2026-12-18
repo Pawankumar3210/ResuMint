@@ -6,7 +6,9 @@ import {
   CalendarClock,
   ChevronLeft,
   Download,
+  Eye,
   FileJson,
+  FileText,
   Link2,
   Pencil,
   Plus,
@@ -23,6 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
 import { useApplications } from "@/hooks/use-applications";
 import { useAtsTargets } from "@/hooks/use-ats-targets";
+import { MIN_ATS_JOB_DESCRIPTION_LENGTH } from "@/hooks/use-ats-analysis";
 import { useResume } from "@/hooks/use-resume";
 import { useToast } from "@/hooks/use-toast";
 import type {
@@ -39,10 +42,14 @@ import {
   applicationStats,
   applicationsFilename,
   applicationsToCsv,
+  createApplicationMatchSnapshot,
+  createApplicationSnapshot,
   isApplicationStage,
   parseApplicationsImport,
   serializeApplications,
 } from "@/utils/applications";
+import { analyzeResumeAgainstJob } from "@/utils/ats/analyze";
+import { buildResumePlainText } from "@/utils/plainTextExport";
 import { cn } from "@/lib/utils";
 
 const STAGE_BADGE: Record<ApplicationStage, string> = {
@@ -95,7 +102,123 @@ function draftFromApplication(application: JobApplication): JobApplicationDraft 
     notes: application.notes,
     nextAction: application.nextAction,
     nextActionDate: application.nextActionDate,
+    ...(application.snapshot ? { snapshot: application.snapshot } : {}),
   };
+}
+
+function formatSnapshotTimestamp(value: number): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unknown date";
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function ApplicationSnapshotDialog({
+  application,
+  onClose,
+}: {
+  application: JobApplication | null;
+  onClose: () => void;
+}) {
+  const snapshot = application?.snapshot;
+  return (
+    <Dialog
+      open={application !== null}
+      onClose={onClose}
+      title="Saved Resume Snapshot"
+      overlayClassName="z-[70]"
+      className="max-w-2xl"
+    >
+      {application && snapshot ? (
+        <div>
+          <div className="flex items-start gap-3 pr-10">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-button bg-primary/10 text-primary">
+              <FileText size={18} />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                Saved resume snapshot
+              </h2>
+              <p className="mt-0.5 text-sm text-foreground-secondary">
+                {application.company} · {application.role}
+              </p>
+              <p className="mt-0.5 text-xs text-foreground-secondary">
+                {snapshot.resumeName} · saved {formatSnapshotTimestamp(snapshot.capturedAt)}
+              </p>
+            </div>
+          </div>
+
+          {snapshot.match ? (
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                { label: "Job match", value: `${snapshot.match.jobMatch}%` },
+                { label: "Readiness", value: `${snapshot.match.readiness}%` },
+                {
+                  label: "Keywords",
+                  value: `${snapshot.match.matchedKeywords}/${snapshot.match.totalKeywords}`,
+                },
+                {
+                  label: "Critical",
+                  value: `${snapshot.match.criticalMatched}/${snapshot.match.criticalTotal}`,
+                },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="rounded-card border border-glass-border bg-muted/20 px-3 py-2.5"
+                >
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-foreground-secondary">
+                    {stat.label}
+                  </p>
+                  <p className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">
+                    {stat.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-4 rounded-input border border-glass-border bg-muted/20 px-3 py-2 text-xs text-foreground-secondary">
+              No ATS match score was saved with this snapshot.
+            </p>
+          )}
+
+          <p className="mt-3 text-xs leading-relaxed text-foreground-secondary">
+            This is a read-only copy saved when the snapshot was captured. Editing the linked resume
+            later does not change it.
+          </p>
+
+          <div className="mt-3 max-h-[min(46vh,420px)] overflow-y-auto rounded-card border border-glass-border bg-muted/10 p-4">
+            <pre className="whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-foreground">
+              {buildResumePlainText(snapshot.resume)}
+            </pre>
+          </div>
+
+          {snapshot.jobDescription.trim() && (
+            <details className="mt-3 rounded-input border border-glass-border bg-popover/60">
+              <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-foreground-secondary">
+                Saved job description
+              </summary>
+              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words border-t border-glass-border px-3 py-2.5 font-sans text-xs leading-relaxed text-foreground-secondary">
+                {snapshot.jobDescription}
+              </pre>
+            </details>
+          )}
+
+          <div className="mt-4 flex justify-end">
+            <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+              Close
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <p className="text-sm text-foreground-secondary">No snapshot is available for this application.</p>
+      )}
+    </Dialog>
+  );
 }
 
 function ApplicationForm({
@@ -121,10 +244,8 @@ function ApplicationForm({
   const [companyError, setCompanyError] = useState("");
   const [roleError, setRoleError] = useState("");
 
-  const linkedResumeName =
-    resumes.find((resume) => resume.id === draft.resumeId)?.name ??
-    initial?.resumeName ??
-    "";
+  const selectedResume = resumes.find((resume) => resume.id === draft.resumeId);
+  const linkedResumeName = selectedResume?.name ?? initial?.resumeName ?? "";
   const savedTarget = draft.resumeId ? targets[draft.resumeId] : undefined;
 
   const patch = (next: Partial<JobApplicationDraft>) => {
@@ -139,12 +260,43 @@ function ApplicationForm({
     if (!role) setRoleError("Add the role title.");
     if (!company || !role) return;
 
+    const originalResumeId = initial?.resumeId ?? initialDraft?.resumeId;
+    const shouldCapture =
+      selectedResume !== undefined &&
+      (!draft.snapshot ||
+        (originalResumeId !== undefined && originalResumeId !== draft.resumeId));
+
+    let snapshot = draft.snapshot;
+    if (shouldCapture && selectedResume) {
+      const jobDescription = draft.jobDescription.trim();
+      let match;
+      if (jobDescription.length >= MIN_ATS_JOB_DESCRIPTION_LENGTH) {
+        const analysis = analyzeResumeAgainstJob(selectedResume.data, jobDescription);
+        match = createApplicationMatchSnapshot({
+          jobMatch: analysis.scores.jobMatch,
+          readiness: analysis.scores.readiness,
+          matchedKeywords: analysis.scores.matchedKeywords,
+          totalKeywords: analysis.scores.totalKeywords,
+          criticalMatched: analysis.scores.criticalMatched,
+          criticalTotal: analysis.scores.criticalTotal,
+          roleTitle: analysis.roleTitle ?? role,
+        });
+      }
+      snapshot = createApplicationSnapshot({
+        resume: selectedResume.data,
+        resumeName: linkedResumeName,
+        jobDescription,
+        match,
+      });
+    }
+
     onSave({
       ...draft,
       company,
       role,
       stage: isApplicationStage(draft.stage) ? draft.stage : "saved",
       resumeName: linkedResumeName,
+      ...(snapshot ? { snapshot } : { snapshot: undefined }),
     });
   };
 
@@ -282,8 +434,30 @@ function ApplicationForm({
               )}
           </select>
           <p className="text-xs text-foreground-secondary">
-            The resume name is saved with this application.
+            The resume name and a read-only snapshot are saved with this application.
           </p>
+          {draft.snapshot ? (
+            <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-input border border-success/25 bg-success/10 px-2.5 py-1.5 text-[11px] text-foreground-secondary">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck size={12} className="text-success" />
+                Snapshot saved {formatSnapshotTimestamp(draft.snapshot.capturedAt)}
+              </span>
+              <button
+                type="button"
+                onClick={() => patch({ snapshot: undefined })}
+                className="font-medium text-primary underline-offset-2 hover:underline"
+                title="Capture the current resume and job description again when this form is saved"
+              >
+                Recapture on save
+              </button>
+            </div>
+          ) : (
+            selectedResume && (
+              <p className="text-[11px] text-foreground-secondary">
+                A resume snapshot will be saved with this application.
+              </p>
+            )
+          )}
         </div>
         <Input
           label="Next action"
@@ -387,6 +561,7 @@ export function ApplicationTrackerDialog({
   const [query, setQuery] = useState("");
   const [stageFilter, setStageFilter] = useState<ApplicationStage | "all">("all");
   const [deleteTarget, setDeleteTarget] = useState<JobApplication | null>(null);
+  const [snapshotTarget, setSnapshotTarget] = useState<JobApplication | null>(null);
 
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -398,6 +573,7 @@ export function ApplicationTrackerDialog({
       setQuery("");
       setStageFilter("all");
       setDeleteTarget(null);
+      setSnapshotTarget(null);
     } else {
       setSeed(null);
     }
@@ -860,6 +1036,19 @@ export function ApplicationTrackerDialog({
                               <Link2 size={10} /> Job posting
                             </a>
                           )}
+                          {application.snapshot && (
+                            <button
+                              type="button"
+                              onClick={() => setSnapshotTarget(application)}
+                              aria-label={`View saved resume snapshot for ${application.company} ${application.role}`}
+                              className="inline-flex items-center gap-1 rounded-button border border-glass-border px-2 py-0.5 text-[11px] font-medium text-primary transition-colors hover:border-primary/40 hover:bg-primary/5"
+                            >
+                              <Eye size={11} /> View snapshot
+                              {application.snapshot.match
+                                ? ` · ${application.snapshot.match.jobMatch}% match`
+                                : ""}
+                            </button>
+                          )}
                         </div>
                       </article>
                     </li>
@@ -870,6 +1059,11 @@ export function ApplicationTrackerDialog({
           )}
         </div>
       </Dialog>
+
+      <ApplicationSnapshotDialog
+        application={snapshotTarget}
+        onClose={() => setSnapshotTarget(null)}
+      />
 
       <ConfirmDialog
         open={deleteTarget !== null}

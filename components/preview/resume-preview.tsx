@@ -15,6 +15,7 @@ import { PagePreviewDialog } from "./page-preview-dialog";
 import { DownloadDialog } from "@/components/dialogs/download-dialog";
 import { SuccessDialog } from "@/components/dialogs/success-dialog";
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
+import { TailoredDiffDialog } from "@/components/checks/tailored-diff-dialog";
 
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 2.5;
@@ -96,6 +97,7 @@ export function ResumePreview() {
   const [successOpen, setSuccessOpen] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [pagePreviewOpen, setPagePreviewOpen] = useState(false);
+  const [diffOpen, setDiffOpen] = useState(false);
   const [downloadedFilename, setDownloadedFilename] = useState<string | null>(null);
 
   const openDownloadDialog = (initialLayout: "one" | "two") => {
@@ -320,6 +322,7 @@ export function ResumePreview() {
         onDownloadClick={() => openDownloadDialog("one")}
         onClearClick={() => setClearConfirmOpen(true)}
         onPreviewClick={() => setPagePreviewOpen(true)}
+        onDiffClick={() => setDiffOpen(true)}
       />
 
       {/* Two nested wrappers implement "shrink to fit" -- the resume
@@ -440,6 +443,10 @@ export function ResumePreview() {
           setSuccessOpen(true);
           showToast("Resume Downloaded", "success");
         }}
+      />
+      <TailoredDiffDialog
+        open={diffOpen}
+        onClose={() => setDiffOpen(false)}
       />
       <SuccessDialog
         open={successOpen}

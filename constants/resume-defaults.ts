@@ -21,7 +21,7 @@ import type {
   ResumeDensity,
 } from "@/types/resume";
 import { ExperienceType, SECTION_IDS } from "@/types/resume";
-import type { ResumeStore, SavedResume } from "@/types/resume-store";
+import type { ResumeStore, SavedResume, TailoredResumeOrigin } from "@/types/resume-store";
 import { createId } from "@/lib/id";
 
 export const DEFAULT_SKILL_CATEGORIES: SkillCategoryConfig[] = [
@@ -609,11 +609,28 @@ export const DEFAULT_RESUME_STORE: ResumeStore = {
  *  migrateResumeStore, to carry an existing person's resume forward. */
 const LEGACY_STORAGE_KEY = "resumint:resume-draft";
 
-/** Backfills/repairs a resume store loaded from localStorage, the same
- *  way mergeResumeWithDefaults does for a single resume -- each saved
- *  resume's `data` is passed through mergeResumeWithDefaults too, so a
- *  resume saved by an older version of the app is just as safe here as
- *  it already was for the single-resume case. */
+export function normalizeTailoredResumeOrigin(
+  value: unknown
+): TailoredResumeOrigin | undefined {
+  const record = asRecord(value);
+  if (!record) return undefined;
+  const baselineRecord = asRecord(record.baseline);
+  if (!baselineRecord) return undefined;
+  const sourceResumeId = nonEmptyStringOr(record.sourceResumeId, "").trim();
+  const createdAt = finiteNumberOr(record.createdAt, 0);
+  if (!sourceResumeId || createdAt <= 0) return undefined;
+  const sourceResumeName = nonEmptyStringOr(
+    record.sourceResumeName,
+    "Original resume"
+  ).trim();
+  return {
+    sourceResumeId,
+    sourceResumeName,
+    createdAt,
+    baseline: mergeResumeWithDefaults(baselineRecord, EMPTY_RESUME),
+  };
+}
+
 export function normalizeResumeStore(loaded: unknown): ResumeStore | null {
   const store = asRecord(loaded);
   if (!store || !Array.isArray(store.resumes) || store.resumes.length === 0) {
@@ -627,11 +644,13 @@ export function normalizeResumeStore(loaded: unknown): ResumeStore | null {
     const record = asRecord(value);
     if (!record || typeof record.id !== "string") continue;
 
+    const tailoredFrom = normalizeTailoredResumeOrigin(record.tailoredFrom);
     resumes.push({
       id: createUniqueId(record.id, seenIds),
       name: nonEmptyStringOr(record.name, "Untitled Resume"),
       data: mergeResumeWithDefaults(record.data, EMPTY_RESUME),
       updatedAt: finiteNumberOr(record.updatedAt, Date.now()),
+      ...(tailoredFrom ? { tailoredFrom } : {}),
     });
   }
 

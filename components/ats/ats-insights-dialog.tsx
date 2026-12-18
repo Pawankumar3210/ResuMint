@@ -41,6 +41,10 @@ import {
 } from "@/utils/ats/checkpoint";
 import { canAddKeywordToSkills, resolveSkillCategoryForKeyword } from "@/utils/ats/keyword-actions";
 import { buildAtsReportText } from "@/utils/ats/report";
+import {
+  createApplicationMatchSnapshot,
+  createApplicationSnapshot,
+} from "@/utils/applications";
 import { cn } from "@/lib/utils";
 import { AtsJobDescriptionPanel } from "./ats-job-description-panel";
 import { AtsKeywordList } from "./ats-keyword-list";
@@ -232,7 +236,12 @@ export function AtsInsightsDialog({
 
     const role = analysis.roleTitle?.trim();
     const copyName = role ? `${resumeName} — ${role}` : `${resumeName} — Tailored`;
-    const newResumeId = createResumeFrom(resume, copyName);
+    const newResumeId = createResumeFrom(resume, copyName, {
+      sourceResumeId: activeResumeId,
+      sourceResumeName: resumeName,
+      createdAt: Date.now(),
+      baseline: resume,
+    });
     saveTarget(newResumeId, submittedJobDescription);
     handleClose();
     showToast(
@@ -242,6 +251,7 @@ export function AtsInsightsDialog({
       "success"
     );
   }, [
+    activeResumeId,
     analysis,
     createResumeFrom,
     handleClose,
@@ -254,18 +264,35 @@ export function AtsInsightsDialog({
 
   const handleTrackApplication = useCallback(() => {
     if (!analysis || !submittedJobDescription) return;
+    const match = createApplicationMatchSnapshot({
+      jobMatch: analysis.scores.jobMatch,
+      readiness: analysis.scores.readiness,
+      matchedKeywords: analysis.scores.matchedKeywords,
+      totalKeywords: analysis.scores.totalKeywords,
+      criticalMatched: analysis.scores.criticalMatched,
+      criticalTotal: analysis.scores.criticalTotal,
+      roleTitle: analysis.roleTitle,
+    });
+    const snapshot = createApplicationSnapshot({
+      resume,
+      resumeName,
+      jobDescription: submittedJobDescription,
+      match,
+    });
     handleClose();
     onTrackApplication({
       role: analysis.roleTitle?.trim() ?? "",
       jobDescription: submittedJobDescription,
       resumeId: activeResumeId,
       resumeName,
+      snapshot,
     });
   }, [
     activeResumeId,
     analysis,
     handleClose,
     onTrackApplication,
+    resume,
     resumeName,
     submittedJobDescription,
   ]);

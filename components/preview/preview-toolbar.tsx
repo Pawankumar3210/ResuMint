@@ -14,6 +14,7 @@ import {
   Check,
   ChevronDown,
   Eye,
+  GitCompare,
 } from "lucide-react";
 import { useDemoResume } from "@/hooks/use-demo-resume";
 import { useToast } from "@/hooks/use-toast";
@@ -34,21 +35,26 @@ export function PreviewToolbar({
   onDownloadClick,
   onClearClick,
   onPreviewClick,
+  onDiffClick,
 }: {
   onDownloadClick: () => void;
   onClearClick: () => void;
   onPreviewClick: () => void;
+  onDiffClick: () => void;
 }) {
   const { loadDemoResume, isLoadingDemo } = useDemoResume();
   const { showToast } = useToast();
   const {
     resume,
+    resumes,
+    activeResumeId,
     setTemplate,
     setClassicFont,
     setModernFont,
     setDensity,
   } = useResume();
   const currentTemplate = resume.template ?? "classic";
+  const tailoredOrigin = resumes.find((saved) => saved.id === activeResumeId)?.tailoredFrom;
 
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const appearanceRef = useRef<HTMLDivElement>(null);
@@ -111,6 +117,18 @@ export function PreviewToolbar({
             Resume Preview
           </motion.span>
         </h2>
+        {tailoredOrigin && (
+          <button
+            type="button"
+            onClick={onDiffClick}
+            aria-label="View tailored copy changes"
+            title={`Compare this tailored copy with “${tailoredOrigin.sourceResumeName}”`}
+            className="flex items-center gap-1.5 rounded-button border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:border-primary/50 hover:bg-primary/15 motion-safe:active:scale-95"
+          >
+            <GitCompare size={13} />
+            <span className="hidden sm:inline">Original</span>
+          </button>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-[7.6px] text-[11.78px] leading-[1.33]">
